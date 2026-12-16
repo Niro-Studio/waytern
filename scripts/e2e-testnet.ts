@@ -132,8 +132,8 @@ Circle does not publish a programmatic mint for this faucet.`, 2);
       evidenceUrl: "https://example.com/waytern-e2e-acceptance",
       releaseCondition: "Release the test USDC after the acceptance link is approved.",
       spots: [
-        { name: "Cycle", perk: "E2E perk", priceUsdc: spotUsdc },
-        { name: "Cancel", perk: "Cancelled before funding", priceUsdc: spotUsdc },
+        { name: "Cycle", covers: "Testnet cycle", sponsorGets: "E2E perk", priceUsdc: spotUsdc },
+        { name: "Cancel", covers: "Cancelled before funding", sponsorGets: "Name on the test page", priceUsdc: spotUsdc },
       ],
     },
     { network: "testnet", isExample: true },

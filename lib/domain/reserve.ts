@@ -16,7 +16,14 @@ const OPEN = ["pending", "funded", "approved", "disbursed"] as const;
 
 export async function reserveSpot(
   db: Database,
-  input: { spotId: string; sponsorAddress: string; now?: Date },
+  input: {
+    spotId: string;
+    sponsorAddress: string;
+    sponsorName?: string | null;
+    sponsorUrl?: string | null;
+    sponsorLogoUrl?: string | null;
+    now?: Date;
+  },
   probe: ChainProbe,
 ): Promise<{ spot: Spot; sponsorship: Sponsorship }> {
   const sponsor = assertPublicKey(input.sponsorAddress, "Sponsor address");
@@ -66,6 +73,9 @@ export async function reserveSpot(
       .values({
         spotId: spot.id,
         sponsorAddress: sponsor,
+        sponsorName: input.sponsorName?.trim() || null,
+        sponsorUrl: input.sponsorUrl?.trim() || null,
+        sponsorLogoUrl: input.sponsorLogoUrl?.trim() || null,
         engagementId: engagementId(),
         status: "pending",
         reservedUntil: new Date(now.getTime() + config.reservationTtlSeconds * 1000),

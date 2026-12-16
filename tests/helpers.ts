@@ -65,8 +65,8 @@ export async function makeCampaign(builderAddress: string, price = "100") {
       evidenceUrl: "https://example.com/waytern-test-acceptance",
       releaseCondition: "Release after the acceptance link is approved.",
       spots: [
-        { name: "Flight", perk: "Logo on the page", priceUsdc: price },
-        { name: "Lodging", perk: "Thank-you mention", priceUsdc: price },
+        { name: "Flight", covers: "Round-trip flight", sponsorGets: "Logo on the page", priceUsdc: price },
+        { name: "Lodging", covers: "4 nights near the venue", sponsorGets: "Thank-you mention", priceUsdc: price },
       ],
     },
     { network: "testnet" },

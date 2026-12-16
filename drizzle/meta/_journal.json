@@ -15,6 +15,13 @@
       "when": 1797481900000,
       "tag": "0001_ownership_nonces",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797568000000,
+      "tag": "0002_spot_covers",
+      "breakpoints": true
     }
   ]
 }

@@ -41,9 +41,9 @@ async function main() {
       evidenceUrl: "https://example.com/waytern-demo-acceptance",
       releaseCondition: "The sponsor releases the USDC after reviewing the event-acceptance link, before the trip.",
       spots: [
-        { name: "Flight", perk: "Logo on the campaign page", priceUsdc: "100" },
-        { name: "Lodging", perk: "Thank-you mention in a post", priceUsdc: "100" },
-        { name: "Ticket", perk: "Name listed as a sponsor", priceUsdc: "100" },
+        { name: "Flight", covers: "Round-trip flight SJO → MAD", sponsorGets: "Your logo on the campaign page with a link to your site", priceUsdc: "100" },
+        { name: "Lodging", covers: "4 nights near the venue", sponsorGets: "Thank-you post after the trip", priceUsdc: "100" },
+        { name: "Ticket", covers: "Event pass", sponsorGets: "Your name listed with the other sponsors", priceUsdc: "100" },
       ],
     },
     { network: "testnet", isExample: true, slug: EXAMPLE_SLUG },

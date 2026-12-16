@@ -5,10 +5,21 @@ import { getDb } from "@/lib/db/client";
 import { liveProbe } from "@/lib/domain/live";
 import { reserveSpot } from "@/lib/domain/reserve";
 import { AppError } from "@/lib/errors";
+import { assertHttpUrl } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
-const schema = z.object({ sponsorAddress: z.string().trim().min(56).max(56) });
+const schema = z.object({
+  sponsorAddress: z.string().trim().min(56).max(56),
+  sponsorName: z.string().trim().max(80, "The sponsor name must be 80 characters or fewer.").optional(),
+  sponsorUrl: z.string().trim().max(500, "The site URL must be 500 characters or fewer.").optional(),
+  sponsorLogoUrl: z.string().trim().max(500, "The logo URL must be 500 characters or fewer.").optional(),
+});
+
+function optionalUrl(value: string | undefined, label: string): string | null {
+  if (!value?.trim()) return null;
+  return assertHttpUrl(value, label);
+}
 
 export async function POST(request: Request, context: { params: Promise<{ spotId: string }> }) {
   try {
@@ -17,7 +28,17 @@ export async function POST(request: Request, context: { params: Promise<{ spotId
     }
     const { spotId } = await context.params;
     const body = parseBody(schema, await readJson(request));
-    const reserved = await reserveSpot(getDb(), { spotId, sponsorAddress: body.sponsorAddress }, liveProbe());
+    const reserved = await reserveSpot(
+      getDb(),
+      {
+        spotId,
+        sponsorAddress: body.sponsorAddress,
+        sponsorName: body.sponsorName?.trim() || null,
+        sponsorUrl: optionalUrl(body.sponsorUrl, "Site URL"),
+        sponsorLogoUrl: optionalUrl(body.sponsorLogoUrl, "Logo URL"),
+      },
+      liveProbe(),
+    );
     return Response.json({
       sponsorshipId: reserved.sponsorship.id,
       status: reserved.spot.status,

@@ -9,7 +9,7 @@ const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 const title = "Waytern · Help builders get there.";
 const description =
-  "Sponsor a builder's flight, lodging or ticket to a hackathon or conference. Your USDC waits in escrow and is released only when they show proof they went.";
+  "Sponsor a builder's flight, lodging or ticket to a hackathon or conference. Your USDC waits in escrow and is released when the builder shows proof of the trip: a booking, ticket or event acceptance.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
@@ -87,7 +87,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <div>
                 <img src="/logo-v3.svg" alt="" height={24} style={{ height: 24, width: "auto" }} />
                 <p style={{ marginTop: 14, maxWidth: 300 }}>
-                  Help builders get there. Sponsors fund the trip; USDC waits in escrow on Stellar until the builder proves they made it.
+                  Help builders get there. Sponsors fund the trip; USDC waits in escrow on Stellar and is released when the builder shows proof of the trip: a booking, ticket or event acceptance.
                 </p>
               </div>
               <div>

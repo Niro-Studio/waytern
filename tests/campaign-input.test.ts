@@ -22,7 +22,12 @@ function validBody(address: string, patch: Record<string, unknown> = {}) {
     deadline: "2027-06-01T00:00:00.000Z",
     evidenceUrl: "https://example.com/waytern-test-acceptance",
     releaseCondition: "Release after the acceptance link is approved.",
-    spots: [{ name: "Flight", perk: "Logo on the page", priceUsdc: "100" }],
+    spots: [{
+      name: "Flight",
+      covers: "Round-trip flight",
+      sponsorGets: "Your logo on the campaign page with a link to your site",
+      priceUsdc: "100",
+    }],
     ownership: {
       message: proof.message,
       token: proof.token,
@@ -56,6 +61,16 @@ describe("campaign input", () => {
     expect(() => parseCreateCampaign({ ...validBody(address), eventName: "A".repeat(110) })).toThrow(
       /Event name must be 80 characters or fewer/,
     );
+  });
+
+  it("stores what a spot covers and what the sponsor gets", async () => {
+    const address = Keypair.random().publicKey();
+    const { input } = parseCreateCampaign(validBody(address));
+    const created = await createCampaign(db, input, { network: "testnet" });
+    expect(created.spots[0]).toMatchObject({
+      covers: "Round-trip flight",
+      sponsorGets: "Your logo on the campaign page with a link to your site",
+    });
   });
 
   it("says the budget must be greater than 0 USDC", async () => {

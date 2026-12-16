@@ -11,7 +11,7 @@ A builder who is accepted to an event still has to pay for the flight, the room,
 
 ## Solution
 
-Waytern is one campaign per builder. Each cost they still need is a spot with a USDC price and a perk. A sponsor opens the public link, connects Freighter, and pays that USDC into a Trustless Work single-release escrow. The builder shares a link showing they were accepted. The sponsor approves it and releases the USDC to the builder before the trip. The spot shows **Disbursed** only after the server has read the transaction on Stellar and checked the recipient and the amount. Waytern does not hold the funds.
+Waytern is one campaign per builder. Each cost they still need is a spot: what it covers on the trip, what the sponsor gets, and a USDC price. A sponsor opens the public link, connects Freighter, and pays that USDC into a Trustless Work single-release escrow. The builder shares a link showing they were accepted. The sponsor approves it and releases the USDC to the builder before the trip. The spot shows **Disbursed** only after the server has read the transaction on Stellar and checked the recipient and the amount. Waytern does not hold the funds.
 
 ## How it works
 

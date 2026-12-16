@@ -55,6 +55,10 @@ export default async function CampaignPage({
     ?? campaign.spots.find((spot) => spot.status === "available")
     ?? campaign.spots[0];
   const shareUrl = `${siteUrl()}/c/${campaign.slug}`;
+  const listedSponsors = campaign.spots.filter(
+    (spot): spot is typeof spot & { sponsorship: NonNullable<(typeof spot)["sponsorship"]> } =>
+      Boolean(spot.sponsorship) && ["funded", "approved", "disbursed"].includes(spot.status),
+  );
 
   return (
     <main>
@@ -124,12 +128,12 @@ export default async function CampaignPage({
                   <span className="ic"><SpotIcon name={spot.name} /></span>
                   <span className={`chip ${tone}`}>{spotLabel(spot.status)}</span>
                 </div>
-                <div className="lab">SPOT {String(index + 1).padStart(2, "0")}</div>
-                <h3>{spot.name}</h3>
+                <div className="lab">SPOT {String(index + 1).padStart(2, "0")} · {spot.name}</div>
+                <h3>{spot.covers}</h3>
                 <div className="amt">${spot.priceUsdc} USDC</div>
                 <div className="bot">
-                  <span className="small">{spot.perk}</span>
-                  {tone === "funded" ? <span className="small">Held in escrow until proof</span> : null}
+                  <p className="gets">Sponsor gets: {spot.sponsorGets}</p>
+                  {tone === "funded" ? <span className="small">Held in escrow until proof of the trip</span> : null}
                   {tone === "released" ? <span className="small">Released</span> : null}
                   {tx ? <a className="tx hash" href={tx.explorerUrl}>{tx.hash.slice(0, 4)}…{tx.hash.slice(-4)}</a> : null}
                   {spot.status === "available" || spot.status === "pending" ? (
@@ -143,6 +147,35 @@ export default async function CampaignPage({
           })}
         </div>
       </div>
+
+      <section className="sponsors">
+        <h2>Sponsors {campaign.isExample ? <span className="chip example">Example</span> : null}</h2>
+        {listedSponsors.length === 0 ? (
+          <p className="muted">A sponsor&apos;s name and link appear here after a spot is funded.</p>
+        ) : (
+          <div className="sponsor-strip">
+            {listedSponsors.map((spot) => {
+              const sponsorship = spot.sponsorship;
+              const name = sponsorship.sponsorName?.trim() || shortAddress(sponsorship.sponsorAddress);
+              const href = sponsorship.sponsorUrl || explorerAccountUrl(sponsorship.sponsorAddress);
+              return (
+                <a
+                  className="sponsor-chip"
+                  href={href}
+                  key={spot.id}
+                  {...(sponsorship.sponsorUrl ? { target: "_blank", rel: "noreferrer" } : {})}
+                >
+                  {sponsorship.sponsorLogoUrl ? <img src={sponsorship.sponsorLogoUrl} alt="" /> : <span className="avatar">{initials(name)}</span>}
+                  <span>
+                    <b className={sponsorship.sponsorUrl ? undefined : "hash"}>{name}</b>
+                    <span>{spot.covers}</span>
+                  </span>
+                </a>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       {campaign.warning ? <p className="form-error" style={{ marginTop: 20 }}>{campaign.warning}</p> : null}
 
@@ -172,7 +205,7 @@ export default async function CampaignPage({
           </div>
           <div className="block">
             <h2>How the money moves</h2>
-            <p>Each spot is its own milestone in an escrow contract on Stellar {network.name}. Waytern never holds the USDC. When the builder submits proof for a spot and the sponsor approves it, only that spot is released.</p>
+            <p>Each spot is its own milestone in an escrow contract on Stellar {network.name}. Waytern never holds the USDC. When the builder shows proof of the trip (a booking, ticket or event acceptance) and the sponsor approves it, only that spot is released.</p>
           </div>
           <div className="block">
             <h2>Activity {campaign.isExample ? <span className="chip example">Example</span> : null}</h2>

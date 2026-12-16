@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { SpotIcon } from "@/components/icons";
 import type { CampaignView, SpotView } from "@/lib/domain/queries";
 import { formatUtc } from "@/lib/format";
-import { spotLabel, spotTone } from "@/lib/present";
+import { RECOGNITION_NOTE, spotLabel, spotTone } from "@/lib/present";
 import { shortAddress } from "@/lib/stellar/addresses";
 import { InstallFreighter } from "@/components/InstallFreighter";
 import { connectFreighter, signWithFreighter } from "@/components/wallet";
@@ -38,6 +38,9 @@ export function SpotDesk({
   const [error, setError] = useState<{ code?: string; message: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [evidenceUrl, setEvidenceUrl] = useState(spot.sponsorship?.evidenceUrl ?? campaign.evidenceUrl);
+  const [sponsorName, setSponsorName] = useState("");
+  const [sponsorUrl, setSponsorUrl] = useState("");
+  const [sponsorLogoUrl, setSponsorLogoUrl] = useState("");
   const [hashes, setHashes] = useState<{ action: string; hash: string; explorerUrl: string }[]>([]);
 
   const sponsorship = spot.sponsorship;
@@ -89,7 +92,12 @@ export function SpotDesk({
     await run(async () => {
       let sponsorshipId = sponsorship?.id;
       if (!sponsorshipId || spot.status === "available") {
-        const reserved = await postJson(`/api/spots/${spot.id}/reserve`, { sponsorAddress: address });
+        const reserved = await postJson(`/api/spots/${spot.id}/reserve`, {
+          sponsorAddress: address,
+          sponsorName: sponsorName.trim() || undefined,
+          sponsorUrl: sponsorUrl.trim() || undefined,
+          sponsorLogoUrl: sponsorLogoUrl.trim() || undefined,
+        });
         sponsorshipId = String(reserved.sponsorshipId);
       }
       if (!sponsorshipId) throw new Error("The reservation was not created.");
@@ -145,12 +153,13 @@ export function SpotDesk({
       <div className="sel-spot">
         <span className="ic"><SpotIcon name={spot.name} /></span>
         <div>
-          <div className="eyebrow">Spot {String(spot.sortOrder + 1).padStart(2, "0")}</div>
-          <b>{spot.name}</b>
+          <div className="eyebrow">Spot {String(spot.sortOrder + 1).padStart(2, "0")} · {spot.name}</div>
+          <b>{spot.covers}</b>
         </div>
         <span className="mono">${spot.priceUsdc}</span>
       </div>
-      <p style={{ margin: 0 }}>{spot.perk}</p>
+      <p className="gets">Sponsor gets: {spot.sponsorGets}</p>
+      <p className="fine" style={{ marginTop: 0 }}>{RECOGNITION_NOTE}</p>
       <ol className="tl">
         <li className={step === 1 ? "on" : ""}>
           <span className="n">1</span>
@@ -174,6 +183,23 @@ export function SpotDesk({
           <InstallFreighter />
         </div>
       ) : <p className="mono">Connected {shortAddress(address)}</p>}
+
+      {address && spot.status === "available" ? (
+        <div className="form-grid">
+          <label>
+            Name on the campaign
+            <input value={sponsorName} maxLength={80} placeholder="How you'll be listed" onChange={(event) => setSponsorName(event.target.value)} />
+          </label>
+          <label>
+            Site URL
+            <input value={sponsorUrl} type="url" placeholder="https://" onChange={(event) => setSponsorUrl(event.target.value)} />
+          </label>
+          <label>
+            Logo URL
+            <input value={sponsorLogoUrl} type="url" placeholder="https://" onChange={(event) => setSponsorLogoUrl(event.target.value)} />
+          </label>
+        </div>
+      ) : null}
 
       {address && (spot.status === "available" || (isSponsor && spot.status === "pending")) ? (
         <button type="button" className="btn primary lg block" disabled={busy} onClick={pay}>
@@ -247,13 +273,10 @@ export function SpotDesk({
       ) : null}
 
       {sponsorship?.evidenceUrl ? <p>Evidence: <a href={sponsorship.evidenceUrl}>{sponsorship.evidenceUrl}</a></p> : null}
-      <p className="fine">
-        {network.name === "testnet" ? "Testnet only: test USDC has no value. " : null}
-        Sponsoring doesn&apos;t include ads, logos or promotion; it&apos;s support for the trip.
-      </p>
+      {network.name === "testnet" ? <p className="fine">Testnet only: test USDC has no value.</p> : null}
       {error ? (
         <p className="form-error">
-          {error.code ? <strong className="mono">{error.code}. </strong> : null}
+          {error.code && error.code !== "ESCROW_NOT_CONFIGURED" ? <strong className="mono">{error.code}. </strong> : null}
           {error.message}
         </p>
       ) : null}

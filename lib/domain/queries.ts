@@ -18,6 +18,9 @@ export type SponsorshipView = {
   id: string;
   status: string;
   sponsorAddress: string;
+  sponsorName: string | null;
+  sponsorUrl: string | null;
+  sponsorLogoUrl: string | null;
   escrowContractId: string | null;
   evidenceUrl: string | null;
   reservedUntil: string;
@@ -31,7 +34,8 @@ export type SponsorshipView = {
 export type SpotView = {
   id: string;
   name: string;
-  perk: string;
+  covers: string;
+  sponsorGets: string;
   priceUsdc: string;
   status: string;
   sortOrder: number;
@@ -177,7 +181,8 @@ async function buildCampaignView(db: Database, campaign: Campaign, warning: stri
     spotViews.push({
       id: spot.id,
       name: spot.name,
-      perk: spot.perk,
+      covers: spot.covers,
+      sponsorGets: spot.sponsorGets,
       priceUsdc: formatUsdc(spot.priceUsdc),
       status: spot.status,
       sortOrder: spot.sortOrder,
@@ -186,6 +191,9 @@ async function buildCampaignView(db: Database, campaign: Campaign, warning: stri
             id: open.id,
             status: open.status,
             sponsorAddress: open.sponsorAddress,
+            sponsorName: open.sponsorName,
+            sponsorUrl: open.sponsorUrl,
+            sponsorLogoUrl: open.sponsorLogoUrl,
             escrowContractId: open.escrowContractId,
             evidenceUrl: open.evidenceUrl,
             reservedUntil: open.reservedUntil.toISOString(),

@@ -14,7 +14,8 @@ const OWNERSHIP_MESSAGE = "Sign with the wallet that owns this Stellar address."
 
 const spotInput = z.object({
   name: z.string().trim().min(2, "Enter a spot name.").max(80, "Spot names must be 80 characters or fewer."),
-  perk: z.string().trim().min(2, "Enter what the sponsor receives.").max(280, "The perk must be 280 characters or fewer."),
+  covers: z.string().trim().min(2, "Describe what this spot covers.").max(280, "What the spot covers must be 280 characters or fewer."),
+  sponsorGets: z.string().trim().min(2, "Describe what the sponsor gets.").max(280, "What the sponsor gets must be 280 characters or fewer."),
   priceUsdc: z.string().trim().min(1, "Enter a spot price in USDC.").max(24, "Enter a spot price in USDC."),
 });
 
@@ -81,7 +82,9 @@ export async function createCampaign(
 
   const priced = input.spots.map((spot) => ({
     name: spot.name.trim(),
-    perk: spot.perk.trim(),
+    covers: spot.covers.trim(),
+    sponsorGets: spot.sponsorGets.trim(),
+    perk: spot.sponsorGets.trim(),
     priceUsdc: assertPositiveUsdc(spot.priceUsdc),
   }));
   const missing = priced.reduce((sum, spot) => sum + toStroops(spot.priceUsdc), 0n);
@@ -134,6 +137,8 @@ export async function createCampaign(
           campaignId: campaign.id,
           name: spot.name,
           perk: spot.perk,
+          covers: spot.covers,
+          sponsorGets: spot.sponsorGets,
           priceUsdc: spot.priceUsdc,
           sortOrder: index,
           status: "available" as const,

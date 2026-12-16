@@ -42,7 +42,7 @@ export default async function HomePage() {
         )}
         <h1 className="display">Help builders get there.</h1>
         <p className="lead">
-          Sponsor a builder&apos;s flight, lodging or ticket to a hackathon or conference. Your USDC waits in escrow and is released only when they show proof they went.
+          Sponsor a builder&apos;s flight, lodging or ticket to a hackathon or conference. Your USDC waits in escrow and is released when the builder shows proof of the trip: a booking, ticket or event acceptance.
         </p>
         <div className="ctas">
           <a className="btn primary lg" href="/campaigns/new">Start a campaign</a>
@@ -97,7 +97,7 @@ export default async function HomePage() {
             <div className="eyebrow">How it works</div>
             <h2 className="sec" style={{ marginTop: 10 }}>Three steps, one escrow</h2>
           </div>
-          <p>Every spot is a separate milestone. Sponsors pick the one they want to cover; nothing is released until there&apos;s proof.</p>
+          <p>Every spot is a separate milestone. Sponsors pick the one they want to cover. USDC is released when the builder shows proof of the trip: a booking, ticket or event acceptance.</p>
         </div>
         <div className="steps">
           <article className="step">
@@ -115,7 +115,7 @@ export default async function HomePage() {
           <article className="step">
             <span className="n">03</span>
             <h3>Released on proof</h3>
-            <p>The builder shares a public acceptance link. The sponsor approves it and releases the USDC before the trip.</p>
+            <p>The builder shares proof of the trip: a booking, ticket or event acceptance. The sponsor approves it and releases the USDC before the trip.</p>
             <div className="ex mono">RELEASED · PROOF APPROVED</div>
           </article>
         </div>
@@ -151,7 +151,7 @@ export default async function HomePage() {
           <article className="tile">
             <span className="ic"><CheckIcon /></span>
             <h3>Proof before release</h3>
-            <p>Funds move only after the builder submits proof for that spot and the sponsor signs the release.</p>
+            <p>USDC is released when the builder shows proof of the trip — a booking, ticket or event acceptance — and the sponsor signs the release.</p>
           </article>
           <article className="tile">
             <span className="ic"><CheckIcon /></span>
@@ -209,11 +209,11 @@ export default async function HomePage() {
           </details>
           <details className="q">
             <summary>What counts as proof? <span>+</span></summary>
-            <p>A public link the sponsor is allowed to see, such as an event-acceptance page. Do not upload a passport or a private document.</p>
+            <p>Proof of the trip is a booking, ticket or event acceptance: a public link the sponsor is allowed to see. Do not upload a passport or a private document.</p>
           </details>
           <details className="q">
             <summary>Do sponsors get anything in return? <span>+</span></summary>
-            <p>No ads, logos or promotion are included. Sponsoring is support for that one spot on the trip.</p>
+            <p>Each spot says what it covers and what the sponsor gets, such as a logo on the campaign page. The escrow releases on proof of the trip (booking, ticket or event acceptance); the recognition is delivered by the builder. Presence, not performance: no impressions or clicks are promised.</p>
           </details>
           <details className="q">
             <summary>Why does funding say the escrow is not configured? <span>+</span></summary>

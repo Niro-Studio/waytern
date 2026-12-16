@@ -49,6 +49,8 @@ export const spots = pgTable(
       .references(() => campaigns.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     perk: text("perk").notNull(),
+    covers: text("covers").notNull(),
+    sponsorGets: text("sponsor_gets").notNull(),
     priceUsdc: money("price_usdc").notNull(),
     status: text("status").notNull().default("available"),
     sortOrder: integer("sort_order").notNull().default(0),
@@ -72,6 +74,9 @@ export const sponsorships = pgTable(
       .notNull()
       .references(() => spots.id, { onDelete: "cascade" }),
     sponsorAddress: text("sponsor_address").notNull(),
+    sponsorName: text("sponsor_name"),
+    sponsorUrl: text("sponsor_url"),
+    sponsorLogoUrl: text("sponsor_logo_url"),
     engagementId: text("engagement_id").notNull().unique(),
     escrowContractId: text("escrow_contract_id"),
     status: text("status").notNull(),

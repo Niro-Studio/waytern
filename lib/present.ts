@@ -50,6 +50,9 @@ export function relativeTime(iso: string, now = Date.now()): string {
   return `${Math.round(hours / 24)}d`;
 }
 
+export const RECOGNITION_NOTE =
+  "The escrow releases on proof of the trip (booking, ticket or event acceptance); the recognition is delivered by the builder. Presence, not performance: no impressions or clicks are promised.";
+
 export function purposeParagraphs(purpose: string): string[] {
   const chunks = purpose
     .split(/\n+/)

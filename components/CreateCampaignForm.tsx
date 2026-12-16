@@ -1,23 +1,39 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CampaignCard } from "@/components/CampaignCard";
 import { InstallFreighter } from "@/components/InstallFreighter";
 import { connectFreighter, signOwnershipMessage } from "@/components/wallet";
+import { firstIssue, locatePublishError, type CampaignDraft, type FieldIssue, type SpotDraft } from "@/lib/create-draft";
+import { RECOGNITION_NOTE } from "@/lib/present";
 
-type SpotDraft = { name: string; priceUsdc: string; perk: string };
 type NetworkName = "testnet" | "mainnet";
 
-const emptySpot = (): SpotDraft => ({ name: "", priceUsdc: "", perk: "" });
+const emptySpot = (): SpotDraft => ({ name: "", priceUsdc: "", covers: "", sponsorGets: "" });
 
 export function CreateCampaignForm({ networkName, networkPassphrase }: { networkName: NetworkName; networkPassphrase: string }) {
   const router = useRouter();
   const [step, setStep] = useState(1);
   const [spots, setSpots] = useState<SpotDraft[]>([
-    { name: "Flight", priceUsdc: "100", perk: "One flight to the event" },
-    { name: "Lodging", priceUsdc: "100", perk: "Lodging for the trip" },
-    { name: "Ticket", priceUsdc: "100", perk: "Event ticket" },
+    {
+      name: "Flight",
+      priceUsdc: "100",
+      covers: "Round-trip flight",
+      sponsorGets: "Your logo on the campaign page with a link to your site",
+    },
+    {
+      name: "Lodging",
+      priceUsdc: "100",
+      covers: "4 nights near the venue",
+      sponsorGets: "Thank-you post after the trip",
+    },
+    {
+      name: "Ticket",
+      priceUsdc: "100",
+      covers: "Event pass",
+      sponsorGets: "Your name listed with the other sponsors",
+    },
   ]);
   const [builderName, setBuilderName] = useState("");
   const [eventName, setEventName] = useState("");
@@ -28,12 +44,39 @@ export function CreateCampaignForm({ networkName, networkPassphrase }: { network
   const [deadline, setDeadline] = useState("");
   const [evidenceUrl, setEvidenceUrl] = useState("");
   const [releaseCondition, setReleaseCondition] = useState(
-    "The sponsor releases the USDC after reviewing the event-acceptance link, before the trip.",
+    "The sponsor releases the USDC after reviewing the proof of the trip (a booking, ticket or event acceptance), before the trip.",
   );
   const [address, setAddress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [focusField, setFocusField] = useState<string | null>(null);
+  const [focusTick, setFocusTick] = useState(0);
   const [busy, setBusy] = useState(false);
   const missing = useMemo(() => spots.reduce((sum, spot) => sum + (Number(spot.priceUsdc) || 0), 0), [spots]);
+
+  const draft = (): CampaignDraft => ({
+    builderName,
+    eventName,
+    eventUrl,
+    location,
+    purpose,
+    deadline,
+    spots,
+    budgetUsdc,
+    evidenceUrl,
+    releaseCondition,
+  });
+
+  function showIssue(issue: FieldIssue) {
+    setStep(issue.step);
+    setError(issue.message);
+    setFocusField(issue.field);
+    setFocusTick((current) => current + 1);
+  }
+
+  useEffect(() => {
+    if (!focusField) return;
+    document.querySelector<HTMLElement>(`[data-field="${CSS.escape(focusField)}"]`)?.focus();
+  }, [focusField, focusTick, step]);
 
   async function connect() {
     setError(null);
@@ -42,42 +85,16 @@ export function CreateCampaignForm({ networkName, networkPassphrase }: { network
     return connected;
   }
 
-  function validate(through: number): string | null {
-    if (through >= 1) {
-      if (builderName.trim().length < 2) return "Enter your name.";
-      if (eventName.trim().length < 2) return "Enter the event name.";
-      if (eventName.trim().length > 80) return "Event name must be 80 characters or fewer.";
-      if (eventUrl.trim().length < 8) return "Enter the event URL.";
-      if (location.trim().length < 2) return "Enter the location.";
-      if (purpose.trim().length < 10) return "Describe the trip in a sentence or two.";
-      if (!deadline) return "Enter a deadline.";
-    }
-    if (through >= 2) {
-      if (spots.length < 1) return "Add at least one spot.";
-      if (spots.length > 12) return "A campaign can have at most 12 spots.";
-      for (const spot of spots) {
-        if (spot.name.trim().length < 2) return "Enter a spot name.";
-        if (!spot.priceUsdc.trim()) return "Enter a spot price in USDC.";
-        if (spot.perk.trim().length < 2) return "Enter what the sponsor receives.";
-      }
-      if (!budgetUsdc.trim()) return "Enter a budget in USDC.";
-    }
-    if (through >= 3) {
-      if (evidenceUrl.trim().length < 8) return "Enter a public eligibility link.";
-      if (releaseCondition.trim().length < 10) return "Describe when the sponsor should release the USDC.";
-    }
-    return null;
-  }
-
   function go(next: number) {
     if (next > step) {
-      const issue = validate(step);
+      const issue = firstIssue(draft(), step as 1 | 2 | 3);
       if (issue) {
-        setError(issue);
+        showIssue(issue);
         return;
       }
     }
     setError(null);
+    setFocusField(null);
     setStep(next);
   }
 
@@ -87,12 +104,9 @@ export function CreateCampaignForm({ networkName, networkPassphrase }: { network
       go(step + 1);
       return;
     }
-    const issue = validate(3);
+    const issue = firstIssue(draft(), 3);
     if (issue) {
-      setError(issue);
-      if (issue.includes("spot") || issue.includes("budget") || issue.includes("USDC amount") || issue.includes("price")) setStep(2);
-      else if (issue.includes("eligibility") || issue.includes("release")) setStep(3);
-      else setStep(1);
+      showIssue(issue);
       return;
     }
     setBusy(true);
@@ -133,7 +147,12 @@ export function CreateCampaignForm({ networkName, networkPassphrase }: { network
       const payload = (await response.json()) as { slug?: string; error?: { message: string } };
       setBusy(false);
       if (!response.ok || !payload.slug) {
-        setError(payload.error?.message ?? "The campaign was not created.");
+        const message = payload.error?.message ?? "The campaign was not created.";
+        const located = locatePublishError(message);
+        setStep(located.step);
+        setError(message);
+        setFocusField(located.field);
+        setFocusTick((current) => current + 1);
         return;
       }
       router.push(`/c/${payload.slug}`);
@@ -162,8 +181,10 @@ export function CreateCampaignForm({ networkName, networkPassphrase }: { network
     spots: spots.map((spot) => ({ name: spot.name || "Spot", status: "available" })),
   };
 
+  const invalid = (field: string) => focusField === field;
+
   return (
-    <form onSubmit={onSubmit}>
+    <form onSubmit={onSubmit} noValidate>
       <div className="stepper" aria-label="Create a campaign">
         {["Trip", "Spots", "Review & publish"].map((label, index) => (
           <span key={label} className={step === index + 1 ? "on" : undefined}>{label}</span>
@@ -171,18 +192,30 @@ export function CreateCampaignForm({ networkName, networkPassphrase }: { network
       </div>
 
       <div className="form-grid" hidden={step !== 1}>
-        <label>Your name<input name="builderName" required minLength={2} maxLength={80} value={builderName} onChange={(event) => setBuilderName(event.target.value)} /></label>
+        <label>
+          Your name
+          <input data-field="builderName" name="builderName" required minLength={2} maxLength={80} value={builderName} aria-invalid={invalid("builderName")} onChange={(event) => setBuilderName(event.target.value)} />
+        </label>
         <label>
           Event name
-          <input name="eventName" required maxLength={80} value={eventName} onChange={(event) => setEventName(event.target.value)} />
+          <input data-field="eventName" name="eventName" required maxLength={80} value={eventName} aria-invalid={invalid("eventName")} onChange={(event) => setEventName(event.target.value)} />
           <span className="count">{eventName.length}/80</span>
         </label>
-        <label>Event URL<input name="eventUrl" required type="url" placeholder="https://" value={eventUrl} onChange={(event) => setEventUrl(event.target.value)} /></label>
-        <label>City<input name="location" required maxLength={80} placeholder="Cartago, or SJO → LIS" value={location} onChange={(event) => setLocation(event.target.value)} /></label>
-        <label>Dates<input name="deadline" required type="datetime-local" value={deadline} onChange={(event) => setDeadline(event.target.value)} /></label>
+        <label>
+          Event URL
+          <input data-field="eventUrl" name="eventUrl" required type="url" placeholder="https://" value={eventUrl} aria-invalid={invalid("eventUrl")} onChange={(event) => setEventUrl(event.target.value)} />
+        </label>
+        <label>
+          City
+          <input data-field="location" name="location" required maxLength={80} placeholder="Cartago, or SJO → LIS" value={location} aria-invalid={invalid("location")} onChange={(event) => setLocation(event.target.value)} />
+        </label>
+        <label>
+          Dates
+          <input data-field="deadline" name="deadline" required type="datetime-local" value={deadline} aria-invalid={invalid("deadline")} onChange={(event) => setDeadline(event.target.value)} />
+        </label>
         <label>
           Why this trip
-          <textarea name="purpose" required minLength={10} maxLength={600} value={purpose} onChange={(event) => setPurpose(event.target.value)} />
+          <textarea data-field="purpose" name="purpose" required minLength={10} maxLength={600} value={purpose} aria-invalid={invalid("purpose")} onChange={(event) => setPurpose(event.target.value)} />
           <span className="count">{purpose.length}/600</span>
         </label>
         <button type="button" className="btn primary" onClick={() => go(2)}>Continue</button>
@@ -194,15 +227,19 @@ export function CreateCampaignForm({ networkName, networkPassphrase }: { network
           <div className="spot-draft" key={index}>
             <label>
               Type
-              <input aria-label={`Spot ${index + 1} name`} value={spot.name} onChange={(event) => update(index, { name: event.target.value })} placeholder="Flight" required maxLength={80} />
+              <input data-field={`spot-${index}-name`} aria-label={`Spot ${index + 1} name`} value={spot.name} aria-invalid={invalid(`spot-${index}-name`)} onChange={(event) => update(index, { name: event.target.value })} placeholder="Flight" required maxLength={80} />
             </label>
             <label>
               Amount, USDC
-              <input className="amount" aria-label={`Spot ${index + 1} price`} value={spot.priceUsdc} onChange={(event) => update(index, { priceUsdc: event.target.value })} placeholder="100" required />
+              <input data-field={`spot-${index}-price`} className="amount" aria-label={`Spot ${index + 1} price`} value={spot.priceUsdc} aria-invalid={invalid(`spot-${index}-price`)} onChange={(event) => update(index, { priceUsdc: event.target.value })} placeholder="100" required />
             </label>
             <label>
-              Short detail
-              <input aria-label={`Spot ${index + 1} perk`} value={spot.perk} onChange={(event) => update(index, { perk: event.target.value })} placeholder="One flight to the event" required maxLength={280} />
+              What it covers
+              <input data-field={`spot-${index}-covers`} aria-label={`Spot ${index + 1} covers`} value={spot.covers} aria-invalid={invalid(`spot-${index}-covers`)} onChange={(event) => update(index, { covers: event.target.value })} placeholder="Round-trip flight" required maxLength={280} />
+            </label>
+            <label>
+              Sponsor gets
+              <input data-field={`spot-${index}-sponsor`} aria-label={`Spot ${index + 1} sponsor gets`} value={spot.sponsorGets} aria-invalid={invalid(`spot-${index}-sponsor`)} onChange={(event) => update(index, { sponsorGets: event.target.value })} placeholder="Your logo on the campaign page with a link to your site" required maxLength={280} />
             </label>
             {spots.length > 1 ? (
               <button type="button" className="btn secondary sm" onClick={() => setSpots((current) => current.filter((_, spotIndex) => spotIndex !== index))}>Remove spot</button>
@@ -212,7 +249,10 @@ export function CreateCampaignForm({ networkName, networkPassphrase }: { network
         {spots.length < 3 ? (
           <button type="button" className="btn secondary" onClick={() => setSpots((current) => [...current, emptySpot()])}>+ Add spot</button>
         ) : null}
-        <label>Total trip budget, USDC<input className="amount" name="budgetUsdc" required value={budgetUsdc} onChange={(event) => setBudgetUsdc(event.target.value)} /></label>
+        <label>
+          Total trip budget, USDC
+          <input data-field="budgetUsdc" className="amount" name="budgetUsdc" required value={budgetUsdc} aria-invalid={invalid("budgetUsdc")} onChange={(event) => setBudgetUsdc(event.target.value)} />
+        </label>
         <div className="row">
           <button type="button" className="btn secondary" onClick={() => setStep(1)}>Back</button>
           <button type="button" className="btn primary" onClick={() => go(3)}>Continue</button>
@@ -221,19 +261,27 @@ export function CreateCampaignForm({ networkName, networkPassphrase }: { network
 
       <div className="form-grid" hidden={step !== 3}>
         <CampaignCard card={preview} tone={0} href={null} />
+        <ul className="preview-spots">
+          {spots.map((spot, index) => (
+            <li key={index}>
+              <b>{spot.covers.trim() || "What this spot covers"}</b>
+              <span>Sponsor gets: {spot.sponsorGets.trim() || "What the sponsor gets"}</span>
+            </li>
+          ))}
+        </ul>
         <ul className="small" style={{ margin: 0, paddingLeft: 18, color: "var(--ink2)" }}>
           {networkName === "testnet" ? <li>This campaign is published on Stellar testnet. Amounts are test USDC.</li> : null}
-          <li>Proof is required before any spot is released.</li>
-          <li>Sponsoring does not include ads, logos or promotion.</li>
+          <li>Proof of the trip is a booking, ticket or event acceptance.</li>
+          <li>{RECOGNITION_NOTE}</li>
         </ul>
         <label>
           Public eligibility link
-          <input name="evidenceUrl" required type="url" placeholder="https://" value={evidenceUrl} onChange={(event) => setEvidenceUrl(event.target.value)} />
+          <input data-field="evidenceUrl" name="evidenceUrl" required type="url" placeholder="https://" value={evidenceUrl} aria-invalid={invalid("evidenceUrl")} onChange={(event) => setEvidenceUrl(event.target.value)} />
         </label>
         <p className="small muted" style={{ margin: 0 }}>Do not upload a passport or a private document. Share a link the sponsor is allowed to see.</p>
         <label>
           Release condition
-          <textarea name="releaseCondition" required value={releaseCondition} onChange={(event) => setReleaseCondition(event.target.value)} />
+          <textarea data-field="releaseCondition" name="releaseCondition" required value={releaseCondition} aria-invalid={invalid("releaseCondition")} onChange={(event) => setReleaseCondition(event.target.value)} />
         </label>
         <div className="row">
           <button type="button" className="btn secondary" onClick={() => void connect().catch((caught: unknown) => setError(caught instanceof Error ? caught.message : "The wallet did not connect."))}>
@@ -247,7 +295,7 @@ export function CreateCampaignForm({ networkName, networkPassphrase }: { network
           <button type="submit" className="btn primary lg" disabled={busy}>{busy ? "Publishing…" : "Connect wallet & publish"}</button>
         </div>
       </div>
-      {error ? <p className="form-error">{error}</p> : null}
+      {error ? <p className="form-error" role="alert">{error}</p> : null}
     </form>
   );
 
