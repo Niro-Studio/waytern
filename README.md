@@ -92,7 +92,7 @@ A cancelled deploy signature, before a contract id exists, returns the spot to `
 
 Before building an unsigned fund transaction, a missing account (`ACCOUNT_NOT_FOUND`) is reported separately from an account that exists without the USDC trustline (`MISSING_USDC_TRUSTLINE`).
 
-The server stores `TRUSTLESS_WORK_API_KEY` and uses it only to ask Trustless Work for an unsigned transaction. When the key is absent, prepare returns HTTP 503 with `Escrow not configured yet.` and the fund button does not reserve the spot.
+The server stores `TRUSTLESS_WORK_API_KEY` and uses it only to ask Trustless Work for an unsigned transaction. When the key is absent, reserve and prepare return HTTP 503 with `Escrow not configured yet.` and the fund button does not reserve the spot.
 
 ## Project structure
 
