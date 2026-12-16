@@ -14,6 +14,13 @@ import {
 
 const money = (name: string) => numeric(name, { precision: 20, scale: 7 });
 
+export const ownershipNonces = pgTable("ownership_nonces", {
+  nonce: text("nonce").primaryKey(),
+  address: text("address").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+});
+
 export const campaigns = pgTable("campaigns", {
   id: uuid("id").primaryKey().defaultRandom(),
   slug: text("slug").notNull().unique(),

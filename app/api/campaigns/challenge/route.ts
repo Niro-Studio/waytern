@@ -1,4 +1,5 @@
 import { jsonError, readJson } from "@/lib/api";
+import { getDb } from "@/lib/db/client";
 import { issueOwnershipChallenge } from "@/lib/domain/ownership";
 import { AppError } from "@/lib/errors";
 import { assertPublicKey } from "@/lib/stellar/addresses";
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
     } catch {
       throw new AppError("INVALID_ADDRESS", "Enter a valid Stellar address (starts with G, 56 characters).", 400);
     }
-    return Response.json(issueOwnershipChallenge(builderAddress));
+    return Response.json(await issueOwnershipChallenge(getDb(), builderAddress));
   } catch (error) {
     return jsonError(error);
   }

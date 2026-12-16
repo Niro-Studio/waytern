@@ -28,7 +28,7 @@ export async function POST(request: Request) {
   try {
     const body = await readJson(request);
     const { input, ownership } = parseCreateCampaign(body);
-    verifyOwnershipProof(input.builderAddress, ownership);
+    await verifyOwnershipProof(getDb(), input.builderAddress, ownership);
     const created = await createCampaign(getDb(), input, { network: getNetworkName(), isExample: false });
     return Response.json({ slug: created.campaign.slug, id: created.campaign.id }, { status: 201 });
   } catch (error) {

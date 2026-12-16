@@ -1,5 +1,8 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { getNetwork } from "@/lib/config";
+import type { Database } from "@/lib/db/client";
+import { ownershipNonces } from "@/lib/db/schema";
 import type { OwnershipProof } from "@/lib/domain/campaigns";
 import { AppError } from "@/lib/errors";
 import { verifySep53Message } from "@/lib/stellar/message";
@@ -28,17 +31,37 @@ export function ownershipMessage(address: string, nonce: string, expiresAt: stri
   ].join("\n");
 }
 
-export function issueOwnershipChallenge(address: string, now = new Date()) {
+export function createOwnershipChallenge(address: string, now = new Date()) {
   const nonce = randomBytes(16).toString("hex");
   const expiresAt = new Date(now.getTime() + TTL_MS).toISOString();
   return {
+    nonce,
     message: ownershipMessage(address, nonce, expiresAt),
     token: signToken(address, nonce, expiresAt),
     expiresAt,
   };
 }
 
-export function verifyOwnershipProof(address: string, proof: OwnershipProof, now = new Date()): void {
+export async function issueOwnershipChallenge(db: Database, address: string, now = new Date()) {
+  const challenge = createOwnershipChallenge(address, now);
+  await db.insert(ownershipNonces).values({
+    nonce: challenge.nonce,
+    address,
+    expiresAt: new Date(challenge.expiresAt),
+  });
+  return {
+    message: challenge.message,
+    token: challenge.token,
+    expiresAt: challenge.expiresAt,
+  };
+}
+
+export async function verifyOwnershipProof(
+  db: Database,
+  address: string,
+  proof: OwnershipProof,
+  now = new Date(),
+): Promise<void> {
   const nonce = proof.message.split("\n").find((line) => line.startsWith("Nonce: "))?.slice("Nonce: ".length) ?? "";
   const expiresAt = proof.message.split("\n").find((line) => line.startsWith("Expires: "))?.slice("Expires: ".length) ?? "";
   const expires = Date.parse(expiresAt);
@@ -60,5 +83,20 @@ export function verifyOwnershipProof(address: string, proof: OwnershipProof, now
   }
   if (!signed) {
     throw new AppError("OWNERSHIP_INVALID", "Sign with the wallet that owns this Stellar address.", 400);
+  }
+  const consumed = await db
+    .update(ownershipNonces)
+    .set({ usedAt: sql`now()` })
+    .where(
+      and(
+        eq(ownershipNonces.nonce, nonce),
+        eq(ownershipNonces.address, address),
+        isNull(ownershipNonces.usedAt),
+        sql`${ownershipNonces.expiresAt} > now()`,
+      ),
+    )
+    .returning({ nonce: ownershipNonces.nonce });
+  if (consumed.length === 0) {
+    throw new AppError("OWNERSHIP_REPLAY", "This ownership proof was already used.", 400);
   }
 }

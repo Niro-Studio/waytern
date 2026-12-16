@@ -4,14 +4,13 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
 import { POST } from "@/app/api/campaigns/route";
 import { parseCreateCampaign, createCampaign } from "@/lib/domain/campaigns";
-import { issueOwnershipChallenge, verifyOwnershipProof } from "@/lib/domain/ownership";
-import { isAppError } from "@/lib/errors";
+import { createOwnershipChallenge, issueOwnershipChallenge, verifyOwnershipProof } from "@/lib/domain/ownership";
 import { db } from "./helpers";
 
 const root = path.resolve(__dirname, "..");
 
 function validBody(address: string, patch: Record<string, unknown> = {}) {
-  const proof = issueOwnershipChallenge(address);
+  const proof = createOwnershipChallenge(address);
   return {
     builderName: "Test builder",
     builderAddress: address,
@@ -68,25 +67,45 @@ describe("campaign input", () => {
     });
   });
 
-  it("accepts a signature from the builder and rejects another key", () => {
+  it("accepts a signature from the builder and rejects another key", async () => {
     const builder = Keypair.random();
-    const challenge = issueOwnershipChallenge(builder.publicKey());
+    const challenge = await issueOwnershipChallenge(db, builder.publicKey());
     const proof = {
       message: challenge.message,
       token: challenge.token,
       signature: Buffer.from(builder.signMessage(challenge.message)).toString("base64"),
     };
-    expect(() => verifyOwnershipProof(builder.publicKey(), proof)).not.toThrow();
-
     const other = Keypair.random();
     const forged = { ...proof, signature: Buffer.from(other.signMessage(challenge.message)).toString("base64") };
-    try {
-      verifyOwnershipProof(builder.publicKey(), forged);
-      throw new Error("expected a rejection");
-    } catch (error) {
-      expect(isAppError(error)).toBe(true);
-      if (isAppError(error)) expect(error.code).toBe("OWNERSHIP_INVALID");
-    }
+    await expect(verifyOwnershipProof(db, builder.publicKey(), forged)).rejects.toMatchObject({
+      code: "OWNERSHIP_INVALID",
+      status: 400,
+    });
+    await expect(verifyOwnershipProof(db, builder.publicKey(), proof)).resolves.toBeUndefined();
+  });
+
+  it("rejects a reused publish signature with 400", async () => {
+    const builder = Keypair.random();
+    const challenge = await issueOwnershipChallenge(db, builder.publicKey());
+    const signature = Buffer.from(builder.signMessage(challenge.message)).toString("base64");
+    const suffix = builder.publicKey().slice(0, 8);
+    const publish = (eventName: string) =>
+      POST(new Request("http://localhost/api/campaigns", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(validBody(builder.publicKey(), {
+          eventName,
+          ownership: { message: challenge.message, token: challenge.token, signature },
+        })),
+      }));
+
+    const first = await publish(`Replay one ${suffix}`);
+    expect(first.status).toBe(201);
+    const second = await publish(`Replay two ${suffix}`);
+    expect(second.status).toBe(400);
+    const body = await second.json() as { error: { code: string; message: string } };
+    expect(body.error.code).toBe("OWNERSHIP_REPLAY");
+    expect(body.error.message).toBe("This ownership proof was already used.");
   });
 
   it("lists Freighter by name and does not load the kit's Varial alias", () => {
