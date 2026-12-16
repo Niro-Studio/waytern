@@ -9,35 +9,52 @@ import { assertPositiveUsdc, formatUsdc, toStroops } from "@/lib/money";
 import { assertPublicKey } from "@/lib/stellar/addresses";
 import type { NetworkName } from "@/lib/config";
 
+const ADDRESS_MESSAGE = "Enter a valid Stellar address (starts with G, 56 characters).";
+const OWNERSHIP_MESSAGE = "Sign with the wallet that owns this Stellar address.";
+
 const spotInput = z.object({
-  name: z.string().trim().min(2).max(80),
-  perk: z.string().trim().min(2).max(280),
-  priceUsdc: z.string().trim().min(1).max(24),
+  name: z.string().trim().min(2, "Enter a spot name.").max(80, "Spot names must be 80 characters or fewer."),
+  perk: z.string().trim().min(2, "Enter what the sponsor receives.").max(280, "The perk must be 280 characters or fewer."),
+  priceUsdc: z.string().trim().min(1, "Enter a spot price in USDC.").max(24, "Enter a spot price in USDC."),
 });
 
 export const createCampaignSchema = z.object({
-  builderName: z.string().trim().min(2).max(80),
-  builderAddress: z.string().trim().min(56).max(56),
-  eventName: z.string().trim().min(2).max(140),
-  eventUrl: z.string().trim().min(8).max(500),
-  location: z.string().trim().min(2).max(140),
-  purpose: z.string().trim().min(10).max(2000),
-  budgetUsdc: z.string().trim().min(1).max(24),
-  deadline: z.string().trim().min(4),
-  evidenceUrl: z.string().trim().min(8).max(500),
-  releaseCondition: z.string().trim().min(10).max(1000),
-  spots: z.array(spotInput).min(1).max(12),
+  builderName: z.string().trim().min(2, "Enter your name.").max(80, "Name must be 80 characters or fewer."),
+  builderAddress: z.string().trim().regex(/^G[A-Z2-7]{55}$/, ADDRESS_MESSAGE),
+  eventName: z.string().trim().min(2, "Enter the event name.").max(80, "Event name must be 80 characters or fewer."),
+  eventUrl: z.string().trim().min(8, "Enter the event URL.").max(500, "Event URL must be 500 characters or fewer."),
+  location: z.string().trim().min(2, "Enter the location.").max(80, "Location must be 80 characters or fewer."),
+  purpose: z.string().trim().min(10, "Describe the trip in a sentence or two.").max(2000, "The description must be 2000 characters or fewer."),
+  budgetUsdc: z.string().trim().min(1, "Enter a budget in USDC.").max(24, "Enter a budget in USDC."),
+  deadline: z.string().trim().min(4, "Enter a deadline."),
+  evidenceUrl: z.string().trim().min(8, "Enter a public eligibility link.").max(500, "The eligibility link must be 500 characters or fewer."),
+  releaseCondition: z.string().trim().min(10, "Describe when the sponsor should release the USDC.").max(1000, "The release condition must be 1000 characters or fewer."),
+  spots: z.array(spotInput).min(1, "Add at least one spot.").max(12, "A campaign can have at most 12 spots."),
+});
+
+const ownershipSchema = z.object({
+  message: z.string().trim().min(1, OWNERSHIP_MESSAGE).max(800, OWNERSHIP_MESSAGE),
+  signature: z.string().trim().min(1, OWNERSHIP_MESSAGE).max(400, OWNERSHIP_MESSAGE),
+  token: z.string().trim().min(1, OWNERSHIP_MESSAGE).max(200, OWNERSHIP_MESSAGE),
+});
+
+const createCampaignRequestSchema = createCampaignSchema.extend({
+  ownership: ownershipSchema,
 });
 
 export type CreateCampaignInput = z.infer<typeof createCampaignSchema>;
+export type OwnershipProof = z.infer<typeof ownershipSchema>;
 
-export function parseCreateCampaign(body: unknown): CreateCampaignInput {
-  const parsed = createCampaignSchema.safeParse(body);
+export function parseCreateCampaign(body: unknown): { input: CreateCampaignInput; ownership: OwnershipProof } {
+  const parsed = createCampaignRequestSchema.safeParse(body);
   if (!parsed.success) {
-    const message = parsed.error.issues.map((issue) => issue.message).join(" ");
+    const message = parsed.error.issues
+      .map((issue) => (issue.path[0] === "ownership" ? OWNERSHIP_MESSAGE : issue.message))
+      .join(" ");
     throw new AppError("INVALID_CAMPAIGN", message || "Check the campaign form and try again.", 400);
   }
-  return parsed.data;
+  const { ownership, ...input } = parsed.data;
+  return { input, ownership };
 }
 
 export async function createCampaign(
@@ -46,7 +63,12 @@ export async function createCampaign(
   options: { network: NetworkName; isExample?: boolean; now?: Date; slug?: string },
 ): Promise<{ campaign: Campaign; spots: Spot[] }> {
   const now = options.now ?? new Date();
-  const builderAddress = assertPublicKey(input.builderAddress, "Builder address");
+  let builderAddress: string;
+  try {
+    builderAddress = assertPublicKey(input.builderAddress, "Builder address");
+  } catch {
+    throw new AppError("INVALID_ADDRESS", "Enter a valid Stellar address (starts with G, 56 characters).", 400);
+  }
   const eventUrl = assertHttpUrl(input.eventUrl, "Event URL");
   const evidenceUrl = assertHttpUrl(input.evidenceUrl, "Eligibility evidence URL");
   const deadline = new Date(input.deadline);
@@ -63,7 +85,18 @@ export async function createCampaign(
     priceUsdc: assertPositiveUsdc(spot.priceUsdc),
   }));
   const missing = priced.reduce((sum, spot) => sum + toStroops(spot.priceUsdc), 0n);
-  const budget = toStroops(assertPositiveUsdc(input.budgetUsdc));
+  let budget: bigint;
+  try {
+    budget = toStroops(input.budgetUsdc);
+  } catch {
+    throw new AppError("INVALID_AMOUNT", "Enter a budget in USDC.", 400);
+  }
+  if (budget <= 0n) {
+    throw new AppError("INVALID_AMOUNT", "Budget must be greater than 0 USDC.", 400);
+  }
+  if (budget > toStroops("1000000")) {
+    throw new AppError("INVALID_AMOUNT", "The trip budget in this MVP is capped at 1,000,000 USDC.", 400);
+  }
   if (budget < missing) {
     throw new AppError(
       "BUDGET_TOO_SMALL",

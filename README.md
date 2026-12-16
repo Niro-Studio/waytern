@@ -2,8 +2,8 @@
 
 **Help builders get there.** A builder publishes one campaign. A sponsor pays for one spot — a flight, a room, or a ticket — in USDC. The money sits in a Trustless Work single-release escrow on Stellar until the sponsor approves the acceptance evidence and releases it.
 
-- App: the testnet preview is not online yet. Creating a Vercel project returned 403 with the connected account, and the Railway CLI on this machine has no session, so there is no public URL to link.
-- Example campaign, once the app is running: `/c/example-cartago-hackathon` (Stellar testnet, test USDC, labeled example data)
+- App: [waytern-preview.vercel.app](https://waytern-preview.vercel.app) (Stellar testnet). The Trustless Work key is not set, so funding stops at “Escrow not configured yet.”
+- Example campaign: [example-cartago-hackathon](https://waytern-preview.vercel.app/c/example-cartago-hackathon) (test USDC, labeled example data)
 
 ## Problem
 

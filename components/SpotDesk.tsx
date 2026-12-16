@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { CampaignView, SpotView } from "@/lib/domain/queries";
 import { STATUS_LABEL, formatUtc } from "@/lib/format";
 import { shortAddress } from "@/lib/stellar/addresses";
+import { InstallFreighter } from "@/components/InstallFreighter";
 import { connectFreighter, signWithFreighter } from "@/components/wallet";
 
 type NetworkProps = {
@@ -132,7 +133,7 @@ export function SpotDesk({
     <section className="card stack">
       <div className="pills">
         <span className="pill">{STATUS_LABEL[spot.status] ?? spot.status}</span>
-        {campaign.isExample ? <span className="pill example">Example data</span> : null}
+        {campaign.isExample ? <span className="pill example">Example · testnet</span> : null}
         {network.name === "testnet" ? <span className="pill testnet">Testnet</span> : null}
       </div>
       <h2>{spot.name}</h2>
@@ -170,7 +171,12 @@ export function SpotDesk({
 
       {!escrowConfigured ? <p className="error">{ESCROW_NOT_CONFIGURED}</p> : null}
 
-      {!address ? <button type="button" onClick={connect}>Connect Freighter</button> : <p className="mono">Connected {shortAddress(address)}</p>}
+      {!address ? (
+        <div className="row">
+          <button type="button" onClick={connect}>Connect Freighter</button>
+          <InstallFreighter />
+        </div>
+      ) : <p className="mono">Connected {shortAddress(address)}</p>}
 
       {address && (spot.status === "available" || (isSponsor && spot.status === "pending")) ? (
         <button type="button" disabled={busy} onClick={pay}>

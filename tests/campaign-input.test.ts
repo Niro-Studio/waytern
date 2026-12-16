@@ -1,0 +1,104 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { Keypair } from "@stellar/stellar-sdk";
+import { describe, expect, it } from "vitest";
+import { POST } from "@/app/api/campaigns/route";
+import { parseCreateCampaign, createCampaign } from "@/lib/domain/campaigns";
+import { issueOwnershipChallenge, verifyOwnershipProof } from "@/lib/domain/ownership";
+import { isAppError } from "@/lib/errors";
+import { db } from "./helpers";
+
+const root = path.resolve(__dirname, "..");
+
+function validBody(address: string, patch: Record<string, unknown> = {}) {
+  const proof = issueOwnershipChallenge(address);
+  return {
+    builderName: "Test builder",
+    builderAddress: address,
+    eventName: "Cartago weekend",
+    eventUrl: "https://example.com/waytern-test-event",
+    location: "Cartago",
+    purpose: "Automated test campaign. Not a real traveler and not a fundraising result.",
+    budgetUsdc: "800",
+    deadline: "2027-06-01T00:00:00.000Z",
+    evidenceUrl: "https://example.com/waytern-test-acceptance",
+    releaseCondition: "Release after the acceptance link is approved.",
+    spots: [{ name: "Flight", perk: "Logo on the page", priceUsdc: "100" }],
+    ownership: {
+      message: proof.message,
+      token: proof.token,
+      signature: "c2lnbmF0dXJl",
+    },
+    ...patch,
+  };
+}
+
+describe("campaign input", () => {
+  it("rejects invalid JSON with 400", async () => {
+    const response = await POST(new Request("http://localhost/api/campaigns", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{",
+    }));
+    expect(response.status).toBe(400);
+    const body = await response.json() as { error: { message: string } };
+    expect(body.error.message).toBe("Invalid JSON");
+  });
+
+  it("uses a friendly address message instead of a raw Zod string", () => {
+    const address = Keypair.random().publicKey();
+    expect(() => parseCreateCampaign({ ...validBody(address), builderAddress: "not-an-address" })).toThrow(
+      /Enter a valid Stellar address \(starts with G, 56 characters\)/,
+    );
+  });
+
+  it("caps the event name at 80 characters", () => {
+    const address = Keypair.random().publicKey();
+    expect(() => parseCreateCampaign({ ...validBody(address), eventName: "A".repeat(110) })).toThrow(
+      /Event name must be 80 characters or fewer/,
+    );
+  });
+
+  it("says the budget must be greater than 0 USDC", async () => {
+    const address = Keypair.random().publicKey();
+    const { input } = parseCreateCampaign(validBody(address, { budgetUsdc: "0" }));
+    await expect(createCampaign(db, input, { network: "testnet" })).rejects.toMatchObject({
+      message: "Budget must be greater than 0 USDC.",
+      status: 400,
+    });
+  });
+
+  it("accepts a signature from the builder and rejects another key", () => {
+    const builder = Keypair.random();
+    const challenge = issueOwnershipChallenge(builder.publicKey());
+    const proof = {
+      message: challenge.message,
+      token: challenge.token,
+      signature: Buffer.from(builder.signMessage(challenge.message)).toString("base64"),
+    };
+    expect(() => verifyOwnershipProof(builder.publicKey(), proof)).not.toThrow();
+
+    const other = Keypair.random();
+    const forged = { ...proof, signature: Buffer.from(other.signMessage(challenge.message)).toString("base64") };
+    try {
+      verifyOwnershipProof(builder.publicKey(), forged);
+      throw new Error("expected a rejection");
+    } catch (error) {
+      expect(isAppError(error)).toBe(true);
+      if (isAppError(error)) expect(error.code).toBe("OWNERSHIP_INVALID");
+    }
+  });
+
+  it("lists Freighter by name and does not load the kit's Varial alias", () => {
+    const wallet = readFileSync(path.join(root, "components/wallet.ts"), "utf8");
+    const moduleSource = readFileSync(path.join(root, "components/freighter-module.ts"), "utf8");
+    expect(wallet).not.toContain("modules/freighter");
+    expect(wallet).toContain("modules/xbull");
+    expect(wallet).toContain("modules/albedo");
+    expect(wallet).toContain("modules/lobstr");
+    expect(moduleSource).toContain('productName = "Freighter"');
+    expect(moduleSource).toContain("https://www.freighter.app/");
+    expect(moduleSource).not.toContain("varialwallet.com");
+    expect(moduleSource).toContain("@stellar/freighter-api");
+  });
+});

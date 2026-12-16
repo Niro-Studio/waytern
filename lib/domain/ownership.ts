@@ -1,0 +1,64 @@
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { getNetwork } from "@/lib/config";
+import type { OwnershipProof } from "@/lib/domain/campaigns";
+import { AppError } from "@/lib/errors";
+import { verifySep53Message } from "@/lib/stellar/message";
+
+const TTL_MS = 10 * 60 * 1000;
+
+function secret(): string {
+  const configured = process.env.OWNERSHIP_CHALLENGE_SECRET?.trim();
+  if (configured) return configured;
+  const databaseUrl = process.env.DATABASE_URL?.trim();
+  if (databaseUrl) return `waytern-ownership:${databaseUrl}`;
+  return "waytern-ownership-local";
+}
+
+function signToken(address: string, nonce: string, expiresAt: string): string {
+  return createHmac("sha256", secret()).update(`${address}.${nonce}.${expiresAt}`).digest("base64url");
+}
+
+export function ownershipMessage(address: string, nonce: string, expiresAt: string): string {
+  return [
+    "Waytern campaign ownership",
+    `Network: ${getNetwork().name}`,
+    `Address: ${address}`,
+    `Nonce: ${nonce}`,
+    `Expires: ${expiresAt}`,
+  ].join("\n");
+}
+
+export function issueOwnershipChallenge(address: string, now = new Date()) {
+  const nonce = randomBytes(16).toString("hex");
+  const expiresAt = new Date(now.getTime() + TTL_MS).toISOString();
+  return {
+    message: ownershipMessage(address, nonce, expiresAt),
+    token: signToken(address, nonce, expiresAt),
+    expiresAt,
+  };
+}
+
+export function verifyOwnershipProof(address: string, proof: OwnershipProof, now = new Date()): void {
+  const nonce = proof.message.split("\n").find((line) => line.startsWith("Nonce: "))?.slice("Nonce: ".length) ?? "";
+  const expiresAt = proof.message.split("\n").find((line) => line.startsWith("Expires: "))?.slice("Expires: ".length) ?? "";
+  const expires = Date.parse(expiresAt);
+  const expectedMessage = ownershipMessage(address, nonce, expiresAt);
+  const expectedToken = Buffer.from(signToken(address, nonce, expiresAt));
+  const presented = Buffer.from(proof.token);
+  const tokenMatches = presented.length === expectedToken.length && timingSafeEqual(presented, expectedToken);
+  if (!/^[0-9a-f]{32}$/.test(nonce) || proof.message !== expectedMessage || !tokenMatches) {
+    throw new AppError("OWNERSHIP_INVALID", "Sign with the wallet that owns this Stellar address.", 400);
+  }
+  if (!Number.isFinite(expires) || expires <= now.getTime() || expires > now.getTime() + TTL_MS + 60_000) {
+    throw new AppError("OWNERSHIP_EXPIRED", "This ownership proof has expired. Connect your wallet and try again.", 400);
+  }
+  let signed = false;
+  try {
+    signed = verifySep53Message(address, proof.message, proof.signature);
+  } catch {
+    signed = false;
+  }
+  if (!signed) {
+    throw new AppError("OWNERSHIP_INVALID", "Sign with the wallet that owns this Stellar address.", 400);
+  }
+}

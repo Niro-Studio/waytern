@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { STATUS_LABEL } from "@/lib/format";
+import { InstallFreighter } from "@/components/InstallFreighter";
 import { connectFreighter } from "@/components/wallet";
 
 type AccountPayload = {
@@ -51,6 +52,7 @@ export function AccountDesk({ networkName }: { networkName: "testnet" | "mainnet
         >
           Connect Freighter
         </button>
+        <InstallFreighter />
       </div>
       <form
         className="form-grid"
@@ -74,7 +76,7 @@ export function AccountDesk({ networkName }: { networkName: "testnet" | "mainnet
             {data.campaigns.map((campaign) => (
               <li key={campaign.slug}>
                 <a href={`/c/${campaign.slug}`}>{campaign.eventName}</a>
-                {campaign.isExample ? " · Example data" : ""} · {campaign.network}
+                {campaign.isExample ? " · Example · testnet" : ""} · {campaign.network}
               </li>
             ))}
           </ul>

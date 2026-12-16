@@ -235,6 +235,47 @@ async function buildCampaignView(db: Database, campaign: Campaign, warning: stri
   };
 }
 
+export type HomeActivity = {
+  operation: string;
+  status: string;
+  hash: string;
+  explorerUrl: string;
+  amountUsdc: string | null;
+  createdAt: string;
+  spotName: string;
+  eventName: string;
+  campaignSlug: string;
+  isExample: boolean;
+};
+
+export async function listHomeActivity(db: Database, limit = 8): Promise<HomeActivity[]> {
+  const rows = await db
+    .select({
+      operation: chainTransactions.operation,
+      status: chainTransactions.status,
+      hash: chainTransactions.hash,
+      explorerUrl: chainTransactions.explorerUrl,
+      amountUsdc: chainTransactions.amountUsdc,
+      createdAt: chainTransactions.createdAt,
+      spotName: spots.name,
+      eventName: campaigns.eventName,
+      campaignSlug: campaigns.slug,
+      isExample: campaigns.isExample,
+    })
+    .from(chainTransactions)
+    .innerJoin(sponsorships, eq(sponsorships.id, chainTransactions.sponsorshipId))
+    .innerJoin(spots, eq(spots.id, sponsorships.spotId))
+    .innerJoin(campaigns, eq(campaigns.id, spots.campaignId))
+    .where(eq(chainTransactions.status, "verified"))
+    .orderBy(desc(chainTransactions.createdAt))
+    .limit(limit);
+  return rows.map((row) => ({
+    ...row,
+    amountUsdc: row.amountUsdc ? formatUsdc(row.amountUsdc) : null,
+    createdAt: row.createdAt.toISOString(),
+  }));
+}
+
 function toTx(row: typeof chainTransactions.$inferSelect): TxView {
   return {
     operation: row.operation,

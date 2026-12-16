@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, Inter } from "next/font/google";
+import { Geist_Mono, Inter } from "next/font/google";
 import { getNetwork, isEscrowConfigured } from "@/lib/config";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mono" });
+const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
   title: "Waytern",
-  description: "Help builders get there. Sponsor a trip with USDC held in a Stellar escrow.",
+  description: "Get sponsored to your next hackathon. USDC sits in escrow on Stellar until the trip is real.",
   icons: { icon: [{ url: "/logo-mark.svg", type: "image/svg+xml" }] },
 };
 
@@ -37,20 +37,20 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <div className="wrap">
           <header className="top">
             <div className="brand">
-              <a href="/">
-                <img className="logo" src="/logo-light.svg" alt="waytern" width={168} height={51} />
+              <a className="logo-pill" href="/">
+                <img src="/logo-on-blue.svg" alt="waytern" width={168} height={51} />
               </a>
               <nav className="nav">
                 <a href="/campaigns/new">Create a campaign</a>
+                <a href="/#campaigns">Browse</a>
                 <a href="/account">Your spots</a>
               </nav>
             </div>
-            <p className="tagline">Help builders get there.</p>
           </header>
           {children}
           <footer className="note">
             Waytern does not hold funds. Sponsors and builders sign every escrow transaction in their own wallet.
-            The server only asks Trustless Work for unsigned transactions and checks them on Stellar.
+            The server only asks Trustless Work for unsigned transactions and checks them on Stellar. This code is not audited.
           </footer>
         </div>
       </body>

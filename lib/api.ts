@@ -22,6 +22,6 @@ export async function readJson(request: Request): Promise<unknown> {
   try {
     return await request.json();
   } catch {
-    throw new AppError("INVALID_JSON", "The request body must be JSON.", 400);
+    throw new AppError("INVALID_JSON", "Invalid JSON", 400);
   }
 }

@@ -1,13 +1,17 @@
 import { CreateCampaignForm } from "@/components/CreateCampaignForm";
+import { getNetwork } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
 export default function NewCampaignPage() {
+  const network = getNetwork();
   return (
-    <main className="card">
-      <h2>Create a campaign</h2>
-      <p className="muted">The missing amount is the sum of the spots. Mark nothing here as a real result until someone pays.</p>
-      <CreateCampaignForm />
+    <main>
+      <h1>Create a campaign</h1>
+      <p className="lede">The missing amount is the sum of the spots. Nothing on this page is a result until a sponsor pays.</p>
+      <section className="card">
+        <CreateCampaignForm networkName={network.name} networkPassphrase={network.passphrase} />
+      </section>
     </main>
   );
 }

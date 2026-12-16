@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { getDb } from "@/lib/db/client";
-import { loadCampaign } from "@/lib/domain/queries";
 import { liveProbe } from "@/lib/domain/live";
+import { loadCampaign } from "@/lib/domain/queries";
 import { STATUS_LABEL, formatUtc } from "@/lib/format";
 import { shortAddress } from "@/lib/stellar/addresses";
 
@@ -15,30 +15,31 @@ export default async function CampaignPage({ params }: { params: Promise<{ slug:
   const fundedJustNow = recentFund
     ? Date.now() - new Date(recentFund.createdAt).getTime() < 15 * 60 * 1000
     : false;
+  const funded = campaign.progress.fundedSpots === campaign.progress.totalSpots && campaign.progress.totalSpots > 0;
 
   return (
-    <main>
+    <main className="campaign">
       <header className="campaign-head">
-      <div className="crossroads" aria-hidden="true" />
-      <div className="pills">
-        {campaign.isExample ? <span className="pill example">Example data</span> : null}
-        <span className="pill">{campaign.network}</span>
-      </div>
-      {campaign.isExample ? (
-        <p className="error">Example data. This is not a real traveler, not a real registration, and not a measured fundraising total.</p>
-      ) : null}
-      <h2>{campaign.eventName}</h2>
-      <p className="muted">
-        {campaign.builderName} · <span className="mono" title={campaign.builderAddress}>{shortAddress(campaign.builderAddress)}</span> · {campaign.location}
-      </p>
-      <p>{campaign.purpose}</p>
-      <p>
-        <a href={campaign.eventUrl}>Event</a>
-        {" · "}
-        <a href={campaign.evidenceUrl}>Eligibility evidence</a>
-        {" · deadline "}
-        {formatUtc(campaign.deadline)}
-      </p>
+        <div className="pills">
+          {campaign.isExample ? <span className="pill example">Example · testnet</span> : null}
+          <span className="pill">{campaign.network}</span>
+          {funded ? <span className="badge">Funded</span> : null}
+        </div>
+        {campaign.isExample ? (
+          <p className="error">Example data. This is not a real traveler, not a real registration, and not a measured fundraising total.</p>
+        ) : null}
+        <h1>{campaign.eventName}</h1>
+        <p className="muted">
+          {campaign.builderName} · <span className="mono" title={campaign.builderAddress}>{shortAddress(campaign.builderAddress)}</span> · {campaign.location}
+        </p>
+        <p>{campaign.purpose}</p>
+        <p>
+          <a href={campaign.eventUrl}>Event</a>
+          {" · "}
+          <a href={campaign.evidenceUrl}>Eligibility evidence</a>
+          {" · deadline "}
+          {formatUtc(campaign.deadline)}
+        </p>
       </header>
       <section className="card">
         <p className="amount">{campaign.progress.raised} of {campaign.progress.total} USDC</p>
@@ -46,7 +47,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ slug:
           <span style={{ width: `${Math.min(campaign.progress.percent, 100)}%` }} />
         </div>
         <p>
-          {campaign.progress.available}/{campaign.progress.totalSpots} left
+          {campaign.progress.available}/{campaign.progress.totalSpots} spots left
           {" · "}
           stated budget <span className="amount">{campaign.budgetUsdc} USDC</span>
           {" · "}
@@ -63,7 +64,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ slug:
       </section>
       {campaign.warning ? <p className="error">{campaign.warning}</p> : null}
       <section className="card">
-        <h3>Spots</h3>
+        <h2>Spots</h2>
         {campaign.spots.map((spot) => (
           <article className="spot" key={spot.id}>
             <div>
@@ -81,7 +82,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ slug:
         ))}
       </section>
       <section className="card">
-        <h3>Activity</h3>
+        <h2>Activity</h2>
         {campaign.activity.length === 0 ? <p className="muted">No sponsorships yet.</p> : null}
         <ul className="activity">
           {campaign.activity.map((item) => (
