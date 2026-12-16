@@ -78,7 +78,7 @@ export default async function CampaignPage({
           <span className="chip available">Closes {closesOn(campaign.deadline)}</span>
         </div>
         {campaign.isExample ? (
-          <p className="form-error" style={{ maxWidth: 640, margin: "18px auto 0" }}>
+          <p className="info" style={{ maxWidth: 640, margin: "18px auto 0" }}>
             Example data. This is not a real traveler, not a real registration, and not a measured fundraising total.
           </p>
         ) : null}
