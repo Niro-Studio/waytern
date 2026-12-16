@@ -106,7 +106,7 @@ lib/domain/     reservations, transitions, and escrow checks
 drizzle/        SQL migration
 scripts/        migrate, seed, and the testnet e2e script
 tests/          Vitest
-public/         logo-light.svg, logo-dark.svg, logo-mark.svg
+public/         logo-v3.svg, favicon-v3.svg, isotipo-v3.svg, hero-tag.svg
 ```
 
 `@/` points at the repository root. Tests and scripts may import the Stellar SDK. Application code outside `lib/stellar` may not.

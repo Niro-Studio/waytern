@@ -103,12 +103,22 @@ export async function loadSpot(
   return { campaign, spot };
 }
 
-export async function listCampaignCards(db: Database): Promise<Array<Campaign & { progress: Progress }>> {
+export type CardSpot = { name: string; status: string };
+
+export async function listCampaignCards(db: Database): Promise<Array<Campaign & { progress: Progress; spots: CardSpot[] }>> {
   const rows = await db.select().from(campaigns).orderBy(desc(campaigns.createdAt));
   const cards = [];
   for (const campaign of rows) {
-    const spotRows = await db.select().from(spots).where(eq(spots.campaignId, campaign.id));
-    cards.push({ ...campaign, progress: campaignProgress(spotRows) });
+    const spotRows = await db
+      .select()
+      .from(spots)
+      .where(eq(spots.campaignId, campaign.id))
+      .orderBy(asc(spots.sortOrder));
+    cards.push({
+      ...campaign,
+      progress: campaignProgress(spotRows),
+      spots: spotRows.map((spot) => ({ name: spot.name, status: spot.status })),
+    });
   }
   return cards;
 }

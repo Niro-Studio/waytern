@@ -2,8 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { SpotIcon } from "@/components/icons";
 import type { CampaignView, SpotView } from "@/lib/domain/queries";
-import { STATUS_LABEL, formatUtc } from "@/lib/format";
+import { formatUtc } from "@/lib/format";
+import { spotLabel, spotTone } from "@/lib/present";
 import { shortAddress } from "@/lib/stellar/addresses";
 import { InstallFreighter } from "@/components/InstallFreighter";
 import { connectFreighter, signWithFreighter } from "@/components/wallet";
@@ -129,64 +131,64 @@ export function SpotDesk({
     }
   }
 
-  return (
-    <section className="card stack">
-      <div className="pills">
-        <span className="pill">{STATUS_LABEL[spot.status] ?? spot.status}</span>
-        {campaign.isExample ? <span className="pill example">Example · testnet</span> : network.name === "testnet" ? <span className="pill testnet">Testnet</span> : null}
-      </div>
-      <h2>{spot.name}</h2>
-      <p className="amount">{spot.priceUsdc} {network.usdcCode}</p>
-      <p>{spot.perk}</p>
+  const tone = spotTone(spot.status);
+  const step = !address ? 1 : spot.status === "disbursed" ? 3 : 2;
 
-      <dl>
-        <dt>Amount</dt>
-        <dd className="amount">{spot.priceUsdc} {network.usdcCode}</dd>
-        <dt>Network</dt>
-        <dd>{network.name}</dd>
-        <dt>Network passphrase</dt>
-        <dd className="mono">{network.passphrase}</dd>
-        <dt>Asset issuer</dt>
-        <dd className="mono">{network.usdcIssuer}</dd>
-        <dt>Condition</dt>
-        <dd>{campaign.releaseCondition}</dd>
-        <dt>Destination</dt>
-        <dd className="mono">{campaign.builderName}<br />{campaign.builderAddress}</dd>
-        <dt>Approver</dt>
-        <dd>{sponsorship ? <span className="mono">{shortAddress(sponsorship.approverAddress)}</span> : "You, after you reserve. You also sign the release."}</dd>
-        <dt>Release signer</dt>
-        <dd>{sponsorship ? <span className="mono">{shortAddress(sponsorship.releaseSignerAddress)}</span> : "The same sponsor wallet."}</dd>
-        <dt>Dispute resolver</dt>
-        <dd className="mono">{sponsorship ? shortAddress(sponsorship.disputeResolverAddress) : "Set when the spot is reserved."}</dd>
-        <dt>Escrow</dt>
-        <dd className="mono">{sponsorship?.escrowContractId ?? "Created when you sign the deploy."}</dd>
-        {sponsorship ? (
-          <>
-            <dt>Reserved until</dt>
-            <dd>{formatUtc(sponsorship.reservedUntil)}</dd>
-          </>
-        ) : null}
-      </dl>
+  return (
+    <section className="box stack">
+      <h3>Sponsor a spot</h3>
+      <p className="small muted" style={{ margin: 0 }}>You pay for one specific part of the trip.</p>
+      <div className="pills">
+        <span className={`chip ${tone}`}>{spotLabel(spot.status)}</span>
+        {campaign.isExample ? <span className="chip example">Example data</span> : network.name === "testnet" ? <span className="chip testnet"><span className="dot" />Testnet</span> : null}
+      </div>
+      <div className="sel-spot">
+        <span className="ic"><SpotIcon name={spot.name} /></span>
+        <div>
+          <div className="eyebrow">Spot {String(spot.sortOrder + 1).padStart(2, "0")}</div>
+          <b>{spot.name}</b>
+        </div>
+        <span className="mono">${spot.priceUsdc}</span>
+      </div>
+      <p style={{ margin: 0 }}>{spot.perk}</p>
+      <ol className="tl">
+        <li className={step === 1 ? "on" : ""}>
+          <span className="n">1</span>
+          <div><b>Connect Freighter</b><span>Stellar {network.name} wallet</span></div>
+        </li>
+        <li className={step === 2 ? "on" : ""}>
+          <span className="n">2</span>
+          <div><b>Fund the escrow</b><span>${spot.priceUsdc} {network.name === "testnet" ? "test " : ""}{network.usdcCode} to the contract</span></div>
+        </li>
+        <li className={step === 3 ? "on" : ""}>
+          <span className="n">3</span>
+          <div><b>Released on proof</b><span>Follow it on Stellar Expert</span></div>
+        </li>
+      </ol>
 
       {!escrowConfigured ? <p className="error">{ESCROW_NOT_CONFIGURED}</p> : null}
 
       {!address ? (
-        <div className="row">
-          <button type="button" onClick={connect}>Connect Freighter</button>
+        <div className="stack">
+          <button type="button" className="btn primary lg block" onClick={connect}>Connect wallet to sponsor</button>
           <InstallFreighter />
         </div>
       ) : <p className="mono">Connected {shortAddress(address)}</p>}
 
       {address && (spot.status === "available" || (isSponsor && spot.status === "pending")) ? (
-        <button type="button" disabled={busy} onClick={pay}>
-          {busy ? "Waiting for signatures…" : spot.status === "pending" ? "Continue signing" : "Reserve and fund"}
+        <button type="button" className="btn primary lg block" disabled={busy} onClick={pay}>
+          {busy ? "Waiting for signatures…" : spot.status === "pending" ? "Continue signing" : `Fund $${spot.priceUsdc} USDC`}
         </button>
+      ) : null}
+
+      {address && (spot.status === "funded" || spot.status === "approved") ? (
+        <p className="small">Held in escrow{transactionRows[0] ? <> · <a className="hash" href={transactionRows[0].explorerUrl}>{transactionRows[0].hash.slice(0, 4)}…{transactionRows[0].hash.slice(-4)}</a></> : null}</p>
       ) : null}
 
       {address && isSponsor && spot.status === "pending" ? (
         <button
           type="button"
-          className="secondary"
+          className="btn secondary block"
           disabled={busy}
           onClick={() =>
             run(async () => {
@@ -222,12 +224,12 @@ export function SpotDesk({
             Acceptance evidence URL
             <input value={evidenceUrl} onChange={(event) => setEvidenceUrl(event.target.value)} type="url" required />
           </label>
-          <button type="submit" disabled={busy}>Sign evidence</button>
+          <button type="submit" className="btn primary" disabled={busy}>Sign evidence</button>
         </form>
       ) : null}
 
       {address && isSponsor && spot.status === "funded" && sponsorship?.evidenceUrl ? (
-        <button type="button" disabled={busy} onClick={() => run(async () => {
+        <button type="button" className="btn primary" disabled={busy} onClick={() => run(async () => {
           await signStep(sponsorship.id, "approve", address);
           setNotice("Approved. Sign the release when you are ready.");
         })}>
@@ -236,7 +238,7 @@ export function SpotDesk({
       ) : null}
 
       {address && isSponsor && spot.status === "approved" && sponsorship ? (
-        <button type="button" disabled={busy} onClick={() => run(async () => {
+        <button type="button" className="btn primary" disabled={busy} onClick={() => run(async () => {
           await signStep(sponsorship.id, "release", address);
           setNotice("Disbursed. The builder can use the USDC before the trip.");
         })}>
@@ -245,13 +247,46 @@ export function SpotDesk({
       ) : null}
 
       {sponsorship?.evidenceUrl ? <p>Evidence: <a href={sponsorship.evidenceUrl}>{sponsorship.evidenceUrl}</a></p> : null}
+      <p className="fine">
+        {network.name === "testnet" ? "Testnet only: test USDC has no value. " : null}
+        Sponsoring doesn&apos;t include ads, logos or promotion; it&apos;s support for the trip.
+      </p>
       {error ? (
-        <p className="error">
+        <p className="form-error">
           {error.code ? <strong className="mono">{error.code}. </strong> : null}
           {error.message}
         </p>
       ) : null}
       {notice ? <p className="ok">{notice}</p> : null}
+
+      <dl>
+        <dt>Amount</dt>
+        <dd className="amount">{spot.priceUsdc} {network.usdcCode}</dd>
+        <dt>Network</dt>
+        <dd>{network.name}</dd>
+        <dt>Network passphrase</dt>
+        <dd className="mono">{network.passphrase}</dd>
+        <dt>Asset issuer</dt>
+        <dd className="mono">{network.usdcIssuer}</dd>
+        <dt>Condition</dt>
+        <dd>{campaign.releaseCondition}</dd>
+        <dt>Destination</dt>
+        <dd className="mono">{campaign.builderName}<br />{campaign.builderAddress}</dd>
+        <dt>Approver</dt>
+        <dd>{sponsorship ? <span className="mono">{shortAddress(sponsorship.approverAddress)}</span> : "You, after you reserve. You also sign the release."}</dd>
+        <dt>Release signer</dt>
+        <dd>{sponsorship ? <span className="mono">{shortAddress(sponsorship.releaseSignerAddress)}</span> : "The same sponsor wallet."}</dd>
+        <dt>Dispute resolver</dt>
+        <dd className="mono">{sponsorship ? shortAddress(sponsorship.disputeResolverAddress) : "Set when the spot is reserved."}</dd>
+        <dt>Escrow</dt>
+        <dd className="mono">{sponsorship?.escrowContractId ?? "Created when you sign the deploy."}</dd>
+        {sponsorship ? (
+          <>
+            <dt>Reserved until</dt>
+            <dd>{formatUtc(sponsorship.reservedUntil)}</dd>
+          </>
+        ) : null}
+      </dl>
 
       <h3>Transactions</h3>
       {transactionRows.length === 0 ? (

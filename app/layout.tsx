@@ -1,69 +1,128 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Inter } from "next/font/google";
 import { getNetwork, isEscrowConfigured } from "@/lib/config";
+import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 const title = "Waytern · Help builders get there.";
-const description = "Get sponsored to your next hackathon. USDC sits in escrow on Stellar until the trip is real.";
-const site = process.env.VERCEL_PROJECT_PRODUCTION_URL
-  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-  : process.env.VERCEL_URL
-    ? `https://${process.env.VERCEL_URL}`
-    : "https://waytern-preview.vercel.app";
+const description =
+  "Sponsor a builder's flight, lodging or ticket to a hackathon or conference. Your USDC waits in escrow and is released only when they show proof they went.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(site),
-  title,
+  metadataBase: new URL(siteUrl()),
+  title: { default: title, template: "%s · Waytern" },
   description,
   openGraph: { title, description },
   twitter: { card: "summary_large_image", title, description },
-  icons: { icon: [{ url: "/favicon.svg", type: "image/svg+xml" }] },
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "32x32" },
+      { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon-v3.svg", type: "image/svg+xml" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
+  },
 };
 
 export const dynamic = "force-dynamic";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const network = getNetwork();
+  const escrowReady = isEscrowConfigured();
   return (
     <html lang="en">
       <body className={`${inter.variable} ${mono.variable}`}>
-        <div className="banner">
-          <img className="banner-logo" src="/logo-dark.svg" alt="" width={112} height={34} />
-          {network.name === "testnet" ? (
-            <>
-              <strong>Testnet</strong>
-              <span>Payments use test USDC, not money.</span>
-            </>
-          ) : (
-            <>
-              <strong>Mainnet</strong>
-              <span>Real USDC. This software is not audited.</span>
-            </>
-          )}
-          {isEscrowConfigured() ? null : <span>Escrow not configured yet.</span>}
-        </div>
-        <div className="wrap">
-          <header className="top">
-            <div className="brand">
-              <a className="logo-pill" href="/">
-                <img src="/logo-on-blue.svg" alt="waytern" width={168} height={51} />
+        <div className="site-head">
+          <div className="strip">
+            {network.name === "testnet" ? (
+              <>
+                <strong>Stellar testnet</strong>
+                {" · test USDC only, no real money moves yet · "}
+                <a href="/#faq">what this means</a>
+              </>
+            ) : (
+              <>
+                <strong>Stellar mainnet</strong>
+                {" · real USDC · this software is not audited"}
+              </>
+            )}
+            {escrowReady ? null : <span> · Escrow not configured yet.</span>}
+          </div>
+          <nav className="top">
+            <div className="wrap bar">
+              <a href="/">
+                <img className="wordmark" src="/logo-v3.svg" alt="Waytern" height={26} />
               </a>
-              <nav className="nav">
-                <a href="/campaigns/new">Create a campaign</a>
-                <a href="/#campaigns">Browse</a>
-                <a href="/account">Your spots</a>
-              </nav>
+              <div className="nav-links">
+                <a href="/#campaigns">Campaigns</a>
+                <a href="/#how">How it works</a>
+                <a href="/#sponsors">For sponsors</a>
+                <a href="/#faq">FAQ</a>
+              </div>
+              <div className="sp" />
+              <div className="nav-actions">
+                <a className="btn ghost sm hide-m" href="/account">Connect wallet</a>
+                <a className="btn primary sm" href="/campaigns/new">Start a campaign</a>
+                <details className="menu">
+                  <summary className="btn ghost sm">Menu</summary>
+                  <div className="menu-panel">
+                    <a href="/#campaigns">Campaigns</a>
+                    <a href="/#how">How it works</a>
+                    <a href="/#sponsors">For sponsors</a>
+                    <a href="/#faq">FAQ</a>
+                    <a href="/account">Connect wallet</a>
+                  </div>
+                </details>
+              </div>
             </div>
-          </header>
-          {children}
-          <footer className="note">
-            Waytern does not hold funds. Sponsors and builders sign every escrow transaction in their own wallet.
-            The server only asks Trustless Work for unsigned transactions and checks them on Stellar. This code is not audited.
-          </footer>
+          </nav>
         </div>
+        <div className="wrap">{children}</div>
+        <footer className="site">
+          <div className="wrap">
+            <div className="cols">
+              <div>
+                <img src="/logo-v3.svg" alt="" height={24} style={{ height: 24, width: "auto" }} />
+                <p style={{ marginTop: 14, maxWidth: 300 }}>
+                  Help builders get there. Sponsors fund the trip; USDC waits in escrow on Stellar until the builder proves they made it.
+                </p>
+              </div>
+              <div>
+                <h4>Product</h4>
+                <ul>
+                  <li><a href="/#campaigns">Browse campaigns</a></li>
+                  <li><a href="/campaigns/new">Start a campaign</a></li>
+                  <li><a href="/#how">How it works</a></li>
+                </ul>
+              </div>
+              <div>
+                <h4>Trust</h4>
+                <ul>
+                  <li><a href="/#faq">Escrow and testnet</a></li>
+                  <li><a href="/#how">Proof of attendance</a></li>
+                  <li><a href={network.name === "testnet" ? "https://stellar.expert/explorer/testnet" : "https://stellar.expert/explorer/public"}>Stellar Expert</a></li>
+                </ul>
+              </div>
+              <div>
+                <h4>Project</h4>
+                <ul>
+                  <li><a href="https://github.com/WayTern-Labs/waytern">GitHub</a></li>
+                  <li><a href="https://github.com/WayTern-Labs/waytern">Contact</a></li>
+                  <li><a href="#legal">Terms</a></li>
+                </ul>
+              </div>
+            </div>
+            <div className="legal" id="legal">
+              <span>© 2026 Waytern · Built on Stellar {network.name}</span>
+              <span className="mono">
+                {network.name === "testnet" ? "Not financial advice · test USDC has no value" : "Not financial advice · this software is not audited"}
+              </span>
+            </div>
+          </div>
+        </footer>
       </body>
     </html>
   );
