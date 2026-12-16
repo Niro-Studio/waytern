@@ -3,9 +3,8 @@ node_modules
 out
 dist
 coverage
-.env
-.env.local
-.env.*.local
+.env*
+!.env.example
 .e2e-wallets.local.json
 *.log
 .DS_Store

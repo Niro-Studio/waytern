@@ -15,8 +15,8 @@ function apiKey(): string {
   if (!key) {
     throw new AppError(
       "TRUSTLESS_WORK_API_KEY_MISSING",
-      "TRUSTLESS_WORK_API_KEY is not set, so Waytern cannot ask Trustless Work to build an unsigned escrow transaction.",
-      500,
+      "Escrow not configured yet.",
+      503,
     );
   }
   return key;

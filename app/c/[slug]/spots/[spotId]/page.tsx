@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { SpotDesk } from "@/components/SpotDesk";
-import { getNetwork } from "@/lib/config";
+import { getNetwork, isEscrowConfigured } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
 import { liveProbe } from "@/lib/domain/live";
 import { loadSpot } from "@/lib/domain/queries";
@@ -18,6 +18,7 @@ export default async function SpotPage({ params }: { params: Promise<{ slug: str
       <SpotDesk
         campaign={loaded.campaign}
         spot={loaded.spot}
+        escrowConfigured={isEscrowConfigured()}
         network={{
           name: network.name,
           passphrase: network.passphrase,

@@ -144,3 +144,8 @@ export function explorerAccountUrl(address: string, explorerUrl = getNetwork().e
 export function explorerContractUrl(contractId: string, explorerUrl = getNetwork().explorerUrl): string {
   return `${explorerUrl}/contract/${contractId}`;
 }
+
+/** True when the server can ask Trustless Work for an unsigned escrow transaction. The key itself stays on the server. */
+export function isEscrowConfigured(): boolean {
+  return Boolean(process.env.TRUSTLESS_WORK_API_KEY?.trim());
+}

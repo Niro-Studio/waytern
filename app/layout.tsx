@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Inter } from "next/font/google";
-import { getNetwork } from "@/lib/config";
+import { getNetwork, isEscrowConfigured } from "@/lib/config";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -32,6 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <span>Real USDC. This software is not audited.</span>
             </>
           )}
+          {isEscrowConfigured() ? null : <span>Escrow not configured yet.</span>}
         </div>
         <div className="wrap">
           <header className="top">

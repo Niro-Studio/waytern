@@ -6,7 +6,7 @@ import { AppError } from "@/lib/errors";
 import { assertHttpUrl } from "@/lib/http";
 import { formatUsdc, toStroops } from "@/lib/money";
 import { assertAccountExists, assertUsdcSpendable, type UsdcInspection } from "@/lib/stellar/accounts";
-import { assertSignedBy, parseTransaction, transactionHashHex } from "@/lib/stellar/xdr";
+import { assertSignedBy, parseTransaction, transactionHashHex, type SorobanGetTransactionResponse, type Transaction } from "@/lib/stellar/xdr";
 import { contractsCalledBy, type ObservedTransaction } from "@/lib/stellar/chain";
 import {
   assertExactUsdcTransfer,
@@ -17,9 +17,6 @@ import { buildEscrowRoles, type EscrowRoles } from "@/lib/trustless/roles";
 import { trustlessRequestFor, type EscrowAction } from "@/lib/trustless/payloads";
 import { assertActionAllowed } from "@/lib/domain/guards";
 import { applyFailedTransition, applyVerifiedTransition } from "@/lib/domain/transitions";
-import type { Transaction } from "@stellar/stellar-sdk";
-import type { rpc } from "@stellar/stellar-sdk";
-
 export type EscrowContext = {
   campaign: Campaign;
   spot: Spot;
@@ -32,9 +29,9 @@ export type UnsignedBuilder = (request: { path: string; body: Record<string, unk
 export type SubmitDependencies = {
   network: NetworkConfig;
   fetchHorizon: (hash: string) => Promise<{ successful: boolean } | null>;
-  submit: (tx: Transaction) => Promise<rpc.Api.GetTransactionResponse>;
-  getTransaction: (hash: string) => Promise<rpc.Api.GetTransactionResponse>;
-  observe: (result: rpc.Api.GetTransactionResponse) => ObservedTransaction;
+  submit: (tx: Transaction) => Promise<SorobanGetTransactionResponse>;
+  getTransaction: (hash: string) => Promise<SorobanGetTransactionResponse>;
+  observe: (result: SorobanGetTransactionResponse) => ObservedTransaction;
   indexTransaction: (hash: string) => Promise<string | undefined>;
   reservationTtlSeconds: number;
 };

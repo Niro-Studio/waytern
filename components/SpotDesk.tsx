@@ -16,14 +16,18 @@ type NetworkProps = {
 
 type ActionName = "deploy" | "fund" | "evidence" | "approve" | "release";
 
+const ESCROW_NOT_CONFIGURED = "Escrow not configured yet.";
+
 export function SpotDesk({
   campaign,
   spot,
   network,
+  escrowConfigured,
 }: {
   campaign: CampaignView;
   spot: SpotView;
   network: NetworkProps;
+  escrowConfigured: boolean;
 }) {
   const router = useRouter();
   const [address, setAddress] = useState<string | null>(null);
@@ -75,6 +79,10 @@ export function SpotDesk({
 
   async function pay() {
     if (!address) return;
+    if (!escrowConfigured) {
+      setError({ code: "ESCROW_NOT_CONFIGURED", message: ESCROW_NOT_CONFIGURED });
+      return;
+    }
     await run(async () => {
       let sponsorshipId = sponsorship?.id;
       if (!sponsorshipId || spot.status === "available") {
@@ -159,6 +167,8 @@ export function SpotDesk({
           </>
         ) : null}
       </dl>
+
+      {!escrowConfigured ? <p className="error">{ESCROW_NOT_CONFIGURED}</p> : null}
 
       {!address ? <button type="button" onClick={connect}>Connect Freighter</button> : <p className="mono">Connected {shortAddress(address)}</p>}
 

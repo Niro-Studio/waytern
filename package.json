@@ -2,6 +2,7 @@
   "name": "waytern",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Waytern helps builders get sponsored to attend tech events, with USDC held in a Trustless Work single-release escrow on Stellar.",
   "scripts": {
     "dev": "next dev",

@@ -1,4 +1,8 @@
 import { Address, FeeBumpTransaction, Keypair, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
+import type { rpc } from "@stellar/stellar-sdk";
+
+export type { Transaction };
+export type SorobanGetTransactionResponse = rpc.Api.GetTransactionResponse;
 import { AppError } from "@/lib/errors";
 
 export function parseTransaction(xdrString: string, passphrase: string): Transaction {

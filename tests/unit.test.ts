@@ -93,6 +93,16 @@ describe("roles and network config", () => {
     }
     expect(offenders).toEqual([]);
   });
+
+  it("keeps the Stellar SDK inside lib/stellar, scripts, and tests", () => {
+    const offenders: string[] = [];
+    for (const file of walk(path.join(root, "lib")).concat(walk(path.join(root, "app")), walk(path.join(root, "components")))) {
+      if (file.includes(`${path.sep}lib${path.sep}stellar${path.sep}`)) continue;
+      const source = readFileSync(file, "utf8");
+      if (source.includes("@stellar/stellar-sdk")) offenders.push(path.relative(root, file));
+    }
+    expect(offenders).toEqual([]);
+  });
 });
 
 describe("account inspection", () => {
@@ -213,6 +223,15 @@ describe("trustless client boundary", () => {
       return source.includes("TRUSTLESS_WORK_API_KEY") || source.includes("lib/trustless/client") || source.includes("lib/db/client");
     });
     expect(leaks).toEqual([]);
+  });
+
+  it("says escrow is not configured when the Trustless Work key is absent", async () => {
+    delete process.env.TRUSTLESS_WORK_API_KEY;
+    await expect(trustlessRequest("POST", "/deployer/single-release", {})).rejects.toMatchObject({
+      code: "TRUSTLESS_WORK_API_KEY_MISSING",
+      status: 503,
+      message: "Escrow not configured yet.",
+    });
   });
 });
 
