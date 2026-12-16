@@ -75,7 +75,10 @@ export function CreateCampaignForm({ networkName, networkPassphrase }: { network
 
   useEffect(() => {
     if (!focusField) return;
-    document.querySelector<HTMLElement>(`[data-field="${CSS.escape(focusField)}"]`)?.focus();
+    const node = document.querySelector<HTMLElement>(`[data-field="${CSS.escape(focusField)}"]`);
+    node?.focus({ preventScroll: true });
+    const message = document.getElementById("field-error");
+    (message ?? node)?.scrollIntoView({ block: "center" });
   }, [focusField, focusTick, step]);
 
   async function connect() {
@@ -144,11 +147,11 @@ export function CreateCampaignForm({ networkName, networkPassphrase }: { network
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
       });
-      const payload = (await response.json()) as { slug?: string; error?: { message: string } };
+      const payload = (await response.json()) as { slug?: string; error?: { message: string; field?: string } };
       setBusy(false);
       if (!response.ok || !payload.slug) {
         const message = payload.error?.message ?? "The campaign was not created.";
-        const located = locatePublishError(message);
+        const located = locatePublishError(message, payload.error?.field);
         setStep(located.step);
         setError(message);
         setFocusField(located.field);
@@ -182,6 +185,10 @@ export function CreateCampaignForm({ networkName, networkPassphrase }: { network
   };
 
   const invalid = (field: string) => focusField === field;
+  const fieldError = (field: string) =>
+    focusField === field && error ? (
+      <p id="field-error" className="form-error" role="alert">{error}</p>
+    ) : null;
 
   return (
     <form onSubmit={onSubmit} noValidate>
@@ -195,28 +202,34 @@ export function CreateCampaignForm({ networkName, networkPassphrase }: { network
         <label>
           Your name
           <input data-field="builderName" name="builderName" required minLength={2} maxLength={80} value={builderName} aria-invalid={invalid("builderName")} onChange={(event) => setBuilderName(event.target.value)} />
+          {fieldError("builderName")}
         </label>
         <label>
           Event name
           <input data-field="eventName" name="eventName" required maxLength={80} value={eventName} aria-invalid={invalid("eventName")} onChange={(event) => setEventName(event.target.value)} />
           <span className="count">{eventName.length}/80</span>
+          {fieldError("eventName")}
         </label>
         <label>
           Event URL
           <input data-field="eventUrl" name="eventUrl" required type="url" placeholder="https://" value={eventUrl} aria-invalid={invalid("eventUrl")} onChange={(event) => setEventUrl(event.target.value)} />
+          {fieldError("eventUrl")}
         </label>
         <label>
           City
           <input data-field="location" name="location" required maxLength={80} placeholder="Cartago, or SJO → LIS" value={location} aria-invalid={invalid("location")} onChange={(event) => setLocation(event.target.value)} />
+          {fieldError("location")}
         </label>
         <label>
           Dates
           <input data-field="deadline" name="deadline" required type="datetime-local" value={deadline} aria-invalid={invalid("deadline")} onChange={(event) => setDeadline(event.target.value)} />
+          {fieldError("deadline")}
         </label>
         <label>
           Why this trip
           <textarea data-field="purpose" name="purpose" required minLength={10} maxLength={600} value={purpose} aria-invalid={invalid("purpose")} onChange={(event) => setPurpose(event.target.value)} />
           <span className="count">{purpose.length}/600</span>
+          {fieldError("purpose")}
         </label>
         <button type="button" className="btn primary" onClick={() => go(2)}>Continue</button>
       </div>
@@ -228,18 +241,22 @@ export function CreateCampaignForm({ networkName, networkPassphrase }: { network
             <label>
               Type
               <input data-field={`spot-${index}-name`} aria-label={`Spot ${index + 1} name`} value={spot.name} aria-invalid={invalid(`spot-${index}-name`)} onChange={(event) => update(index, { name: event.target.value })} placeholder="Flight" required maxLength={80} />
+              {fieldError(`spot-${index}-name`)}
             </label>
             <label>
               Amount, USDC
               <input data-field={`spot-${index}-price`} className="amount" aria-label={`Spot ${index + 1} price`} value={spot.priceUsdc} aria-invalid={invalid(`spot-${index}-price`)} onChange={(event) => update(index, { priceUsdc: event.target.value })} placeholder="100" required />
+              {fieldError(`spot-${index}-price`)}
             </label>
             <label>
               What it covers
               <input data-field={`spot-${index}-covers`} aria-label={`Spot ${index + 1} covers`} value={spot.covers} aria-invalid={invalid(`spot-${index}-covers`)} onChange={(event) => update(index, { covers: event.target.value })} placeholder="Round-trip flight" required maxLength={280} />
+              {fieldError(`spot-${index}-covers`)}
             </label>
             <label>
               Sponsor gets
               <input data-field={`spot-${index}-sponsor`} aria-label={`Spot ${index + 1} sponsor gets`} value={spot.sponsorGets} aria-invalid={invalid(`spot-${index}-sponsor`)} onChange={(event) => update(index, { sponsorGets: event.target.value })} placeholder="Your logo on the campaign page with a link to your site" required maxLength={280} />
+              {fieldError(`spot-${index}-sponsor`)}
             </label>
             {spots.length > 1 ? (
               <button type="button" className="btn secondary sm" onClick={() => setSpots((current) => current.filter((_, spotIndex) => spotIndex !== index))}>Remove spot</button>
@@ -252,6 +269,7 @@ export function CreateCampaignForm({ networkName, networkPassphrase }: { network
         <label>
           Total trip budget, USDC
           <input data-field="budgetUsdc" className="amount" name="budgetUsdc" required value={budgetUsdc} aria-invalid={invalid("budgetUsdc")} onChange={(event) => setBudgetUsdc(event.target.value)} />
+          {fieldError("budgetUsdc")}
         </label>
         <div className="row">
           <button type="button" className="btn secondary" onClick={() => setStep(1)}>Back</button>
@@ -277,11 +295,13 @@ export function CreateCampaignForm({ networkName, networkPassphrase }: { network
         <label>
           Public eligibility link
           <input data-field="evidenceUrl" name="evidenceUrl" required type="url" placeholder="https://" value={evidenceUrl} aria-invalid={invalid("evidenceUrl")} onChange={(event) => setEvidenceUrl(event.target.value)} />
+          {fieldError("evidenceUrl")}
         </label>
         <p className="small muted" style={{ margin: 0 }}>Do not upload a passport or a private document. Share a link the sponsor is allowed to see.</p>
         <label>
           Release condition
           <textarea data-field="releaseCondition" name="releaseCondition" required value={releaseCondition} aria-invalid={invalid("releaseCondition")} onChange={(event) => setReleaseCondition(event.target.value)} />
+          {fieldError("releaseCondition")}
         </label>
         <div className="row">
           <button type="button" className="btn secondary" onClick={() => void connect().catch((caught: unknown) => setError(caught instanceof Error ? caught.message : "The wallet did not connect."))}>
@@ -295,7 +315,7 @@ export function CreateCampaignForm({ networkName, networkPassphrase }: { network
           <button type="submit" className="btn primary lg" disabled={busy}>{busy ? "Publishing…" : "Connect wallet & publish"}</button>
         </div>
       </div>
-      {error ? <p className="form-error" role="alert">{error}</p> : null}
+      {error && !focusField ? <p className="form-error" role="alert">{error}</p> : null}
     </form>
   );
 

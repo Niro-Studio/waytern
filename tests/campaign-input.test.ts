@@ -73,6 +73,38 @@ describe("campaign input", () => {
     });
   });
 
+  it("rejects the same bad amounts the form rejects, on the matching field", async () => {
+    const address = Keypair.random().publicKey();
+    const cases = [
+      { budgetUsdc: "0", message: "Budget must be greater than 0 USDC.", field: "budgetUsdc" },
+      { budgetUsdc: "-10", message: "Budget must be greater than 0 USDC.", field: "budgetUsdc" },
+      { budgetUsdc: "abc", message: "Enter a budget in USDC.", field: "budgetUsdc" },
+      { budgetUsdc: "1e3", message: "Enter a budget in USDC.", field: "budgetUsdc" },
+      { budgetUsdc: "1.234", message: "Use at most 2 decimals.", field: "budgetUsdc" },
+      { budgetUsdc: "50", message: "The trip budget must be at least the sum of the spot prices. The budget is the whole trip; the spots are the amount still missing.", field: "budgetUsdc" },
+      { budgetUsdc: "1000000.01", message: "The trip budget in this MVP is capped at 1,000,000 USDC.", field: "budgetUsdc" },
+    ];
+    for (const item of cases) {
+      const { input } = parseCreateCampaign(validBody(address, { budgetUsdc: item.budgetUsdc }));
+      await expect(createCampaign(db, input, { network: "testnet" })).rejects.toMatchObject({
+        message: item.message,
+        field: item.field,
+        status: 400,
+      });
+    }
+    const price = validBody(address).spots as { priceUsdc: string }[];
+    const tooFine = parseCreateCampaign(validBody(address, { spots: [{ ...price[0], priceUsdc: "1.234" }] }));
+    await expect(createCampaign(db, tooFine.input, { network: "testnet" })).rejects.toMatchObject({
+      message: "Use at most 2 decimals.",
+      field: "spot-0-price",
+    });
+    const scientific = parseCreateCampaign(validBody(address, { spots: [{ ...price[0], priceUsdc: "1e3" }] }));
+    await expect(createCampaign(db, scientific.input, { network: "testnet" })).rejects.toMatchObject({
+      message: "Enter a spot price in USDC.",
+      field: "spot-0-price",
+    });
+  });
+
   it("says the budget must be greater than 0 USDC", async () => {
     const address = Keypair.random().publicKey();
     const { input } = parseCreateCampaign(validBody(address, { budgetUsdc: "0" }));

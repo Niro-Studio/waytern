@@ -1,3 +1,5 @@
+import { campaignUsdcIssue, toStroops } from "@/lib/money";
+
 export type SpotDraft = {
   name: string;
   priceUsdc: string;
@@ -59,10 +61,8 @@ export function firstIssue(draft: CampaignDraft, through: 1 | 2 | 3 = 3, now = D
     for (const [index, spot] of draft.spots.entries()) {
       if (spot.name.trim().length < 2) return { step: 2, field: `spot-${index}-name`, message: "Enter a spot name." };
       if (spot.name.trim().length > 80) return { step: 2, field: `spot-${index}-name`, message: "Spot names must be 80 characters or fewer." };
-      const price = Number(spot.priceUsdc);
-      if (!spot.priceUsdc.trim() || !Number.isFinite(price) || price <= 0) {
-        return { step: 2, field: `spot-${index}-price`, message: "Enter a spot price in USDC." };
-      }
+      const priceIssue = campaignUsdcIssue(spot.priceUsdc, "price");
+      if (priceIssue) return { step: 2, field: `spot-${index}-price`, message: priceIssue };
       if (spot.covers.trim().length < 2) return { step: 2, field: `spot-${index}-covers`, message: "Describe what this spot covers." };
       if (spot.covers.trim().length > 280) return { step: 2, field: `spot-${index}-covers`, message: "What the spot covers must be 280 characters or fewer." };
       if (spot.sponsorGets.trim().length < 2) return { step: 2, field: `spot-${index}-sponsor`, message: "Describe what the sponsor gets." };
@@ -70,7 +70,16 @@ export function firstIssue(draft: CampaignDraft, through: 1 | 2 | 3 = 3, now = D
         return { step: 2, field: `spot-${index}-sponsor`, message: "What the sponsor gets must be 280 characters or fewer." };
       }
     }
-    if (!draft.budgetUsdc.trim()) return { step: 2, field: "budgetUsdc", message: "Enter a budget in USDC." };
+    const budgetIssue = campaignUsdcIssue(draft.budgetUsdc, "budget");
+    if (budgetIssue) return { step: 2, field: "budgetUsdc", message: budgetIssue };
+    const missing = draft.spots.reduce((sum, spot) => sum + toStroops(spot.priceUsdc.trim()), 0n);
+    if (toStroops(draft.budgetUsdc.trim()) < missing) {
+      return {
+        step: 2,
+        field: "budgetUsdc",
+        message: "The trip budget must be at least the sum of the spot prices. The budget is the whole trip; the spots are the amount still missing.",
+      };
+    }
   }
 
   if (through >= 3) {
@@ -84,7 +93,12 @@ export function firstIssue(draft: CampaignDraft, through: 1 | 2 | 3 = 3, now = D
   return null;
 }
 
-export function locatePublishError(message: string): { step: 1 | 2 | 3; field: string } {
+export function locatePublishError(message: string, field?: string): { step: 1 | 2 | 3; field: string } {
+  if (field) {
+    if (field === "budgetUsdc" || field === "spots" || field.startsWith("spot-")) return { step: 2, field };
+    if (field === "evidenceUrl" || field === "releaseCondition") return { step: 3, field };
+    return { step: 1, field };
+  }
   const text = message.toLowerCase();
   if (text.includes("event url")) return { step: 1, field: "eventUrl" };
   if (text.includes("event name")) return { step: 1, field: "eventName" };
@@ -94,9 +108,14 @@ export function locatePublishError(message: string): { step: 1 | 2 | 3; field: s
   if (text.includes("description") || text.includes("sentence")) return { step: 1, field: "purpose" };
   if (text.includes("eligibility") || text.includes("evidence url")) return { step: 3, field: "evidenceUrl" };
   if (text.includes("release")) return { step: 3, field: "releaseCondition" };
+  if (text.includes("sum of the spot") || text.includes("trip budget") || text.includes("enter a budget") || text.includes("budget must")) {
+    return { step: 2, field: "budgetUsdc" };
+  }
+  if (text.includes("use at most 2 decimals") || text.includes("spot price") || text.includes("usdc amount such as")) {
+    return { step: 2, field: "spot-0-price" };
+  }
   if (text.includes("what this spot covers") || text.includes("spot covers")) return { step: 2, field: "spot-0-covers" };
   if (text.includes("sponsor gets")) return { step: 2, field: "spot-0-sponsor" };
   if (text.includes("spot name")) return { step: 2, field: "spot-0-name" };
-  if (text.includes("spot price") || text.includes("budget")) return { step: 2, field: "budgetUsdc" };
   return { step: 1, field: "eventUrl" };
 }

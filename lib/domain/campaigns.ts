@@ -5,7 +5,7 @@ import type { Database } from "@/lib/db/client";
 import { AppError } from "@/lib/errors";
 import { assertHttpUrl } from "@/lib/http";
 import { campaignSlug } from "@/lib/ids";
-import { assertPositiveUsdc, formatUsdc, toStroops } from "@/lib/money";
+import { campaignUsdcIssue, formatUsdc, toStroops } from "@/lib/money";
 import { assertPublicKey } from "@/lib/stellar/addresses";
 import type { NetworkName } from "@/lib/config";
 
@@ -80,31 +80,27 @@ export async function createCampaign(
     throw new AppError("INVALID_DEADLINE", "The deadline must be in the future.", 400);
   }
 
-  const priced = input.spots.map((spot) => ({
-    name: spot.name.trim(),
-    covers: spot.covers.trim(),
-    sponsorGets: spot.sponsorGets.trim(),
-    perk: spot.sponsorGets.trim(),
-    priceUsdc: assertPositiveUsdc(spot.priceUsdc),
-  }));
+  const priced = input.spots.map((spot, index) => {
+    const issue = campaignUsdcIssue(spot.priceUsdc, "price");
+    if (issue) throw new AppError("INVALID_AMOUNT", issue, 400, `spot-${index}-price`);
+    return {
+      name: spot.name.trim(),
+      covers: spot.covers.trim(),
+      sponsorGets: spot.sponsorGets.trim(),
+      perk: spot.sponsorGets.trim(),
+      priceUsdc: formatUsdc(toStroops(spot.priceUsdc.trim())),
+    };
+  });
   const missing = priced.reduce((sum, spot) => sum + toStroops(spot.priceUsdc), 0n);
-  let budget: bigint;
-  try {
-    budget = toStroops(input.budgetUsdc);
-  } catch {
-    throw new AppError("INVALID_AMOUNT", "Enter a budget in USDC.", 400);
-  }
-  if (budget <= 0n) {
-    throw new AppError("INVALID_AMOUNT", "Budget must be greater than 0 USDC.", 400);
-  }
-  if (budget > toStroops("1000000")) {
-    throw new AppError("INVALID_AMOUNT", "The trip budget in this MVP is capped at 1,000,000 USDC.", 400);
-  }
+  const budgetIssue = campaignUsdcIssue(input.budgetUsdc, "budget");
+  if (budgetIssue) throw new AppError("INVALID_AMOUNT", budgetIssue, 400, "budgetUsdc");
+  const budget = toStroops(input.budgetUsdc.trim());
   if (budget < missing) {
     throw new AppError(
       "BUDGET_TOO_SMALL",
       "The trip budget must be at least the sum of the spot prices. The budget is the whole trip; the spots are the amount still missing.",
       400,
+      "budgetUsdc",
     );
   }
 

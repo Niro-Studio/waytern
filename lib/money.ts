@@ -34,6 +34,26 @@ export function usdcJsonNumber(amount: string): number {
   return Number(stroops) / 10_000_000;
 }
 
+export const TWO_DECIMAL_MESSAGE = "Use at most 2 decimals.";
+
+const PLAIN_DECIMAL = /^\d+(\.\d+)?$/;
+
+export function campaignUsdcIssue(value: string, kind: "price" | "budget"): string | null {
+  const trimmed = value.trim();
+  const blank = kind === "price" ? "Enter a spot price in USDC." : "Enter a budget in USDC.";
+  const positive = kind === "price" ? "Spot prices must be greater than 0 USDC." : "Budget must be greater than 0 USDC.";
+  const cap = kind === "price"
+    ? "Spot prices in this MVP are capped at 1,000,000 USDC."
+    : "The trip budget in this MVP is capped at 1,000,000 USDC.";
+  if (!trimmed || trimmed.startsWith("-") || !PLAIN_DECIMAL.test(trimmed)) return trimmed.startsWith("-") ? positive : blank;
+  const fraction = trimmed.split(".")[1] ?? "";
+  if (fraction.length > 2) return TWO_DECIMAL_MESSAGE;
+  const stroops = toStroops(trimmed);
+  if (stroops <= 0n) return positive;
+  if (stroops > toStroops("1000000")) return cap;
+  return null;
+}
+
 export function assertPositiveUsdc(amount: string): string {
   const stroops = toStroops(amount);
   if (stroops <= 0n) {

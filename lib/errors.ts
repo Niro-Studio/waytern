@@ -1,12 +1,14 @@
 export class AppError extends Error {
   readonly code: string;
   readonly status: number;
+  readonly field?: string;
 
-  constructor(code: string, message: string, status: number) {
+  constructor(code: string, message: string, status: number, field?: string) {
     super(message);
     this.name = "AppError";
     this.code = code;
     this.status = status;
+    this.field = field;
   }
 }
 

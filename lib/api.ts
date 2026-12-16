@@ -4,7 +4,10 @@ import { AppError, isAppError } from "@/lib/errors";
 
 export function jsonError(error: unknown): NextResponse {
   if (isAppError(error)) {
-    return NextResponse.json({ error: { code: error.code, message: error.message } }, { status: error.status });
+    return NextResponse.json(
+      { error: { code: error.code, message: error.message, ...(error.field ? { field: error.field } : {}) } },
+      { status: error.status },
+    );
   }
   console.error(error);
   return NextResponse.json({ error: { code: "INTERNAL", message: "Something went wrong." } }, { status: 500 });

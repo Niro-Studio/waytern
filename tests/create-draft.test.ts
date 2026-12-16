@@ -51,4 +51,38 @@ describe("create campaign steps", () => {
       field: "evidenceUrl",
     });
   });
+
+  it("blocks Continue on a bad budget or spot price before publish", () => {
+    const spot = draft().spots[0]!;
+    expect(firstIssue(draft({ budgetUsdc: "0" }), 2, now)).toMatchObject({ step: 2, field: "budgetUsdc", message: "Budget must be greater than 0 USDC." });
+    expect(firstIssue(draft({ budgetUsdc: "-10" }), 2, now)?.field).toBe("budgetUsdc");
+    expect(firstIssue(draft({ budgetUsdc: "abc" }), 2, now)).toMatchObject({ step: 2, field: "budgetUsdc", message: "Enter a budget in USDC." });
+    expect(firstIssue(draft({ budgetUsdc: "1e3" }), 2, now)?.message).toBe("Enter a budget in USDC.");
+    expect(firstIssue(draft({ budgetUsdc: "50" }), 2, now)?.message).toMatch(/at least the sum of the spot prices/);
+    expect(firstIssue(draft({ budgetUsdc: "1000000.01" }), 2, now)?.message).toMatch(/capped at 1,000,000/);
+    expect(firstIssue(draft({ budgetUsdc: "1.234" }), 2, now)).toMatchObject({ step: 2, field: "budgetUsdc", message: "Use at most 2 decimals." });
+    expect(firstIssue(draft({ spots: [{ ...spot, priceUsdc: "1.234" }] }), 2, now)).toMatchObject({
+      step: 2,
+      field: "spot-0-price",
+      message: "Use at most 2 decimals.",
+    });
+    expect(firstIssue(draft({ spots: [{ ...spot, priceUsdc: "1e3" }] }), 2, now)).toMatchObject({
+      step: 2,
+      field: "spot-0-price",
+      message: "Enter a spot price in USDC.",
+    });
+    expect(firstIssue(draft({ spots: [{ ...spot, priceUsdc: "abc" }, { ...spot, priceUsdc: "100" }] }), 2, now)?.field).toBe("spot-0-price");
+    expect(firstIssue(draft({ spots: [{ ...spot, priceUsdc: "100" }, { ...spot, priceUsdc: "-10" }] }), 2, now)?.field).toBe("spot-1-price");
+    expect(firstIssue(draft({ budgetUsdc: "100.50", spots: [{ ...spot, priceUsdc: "100.50" }] }), 2, now)).toBeNull();
+  });
+
+  it("maps a bad price from the server onto the price field, not the event URL", () => {
+    expect(locatePublishError("Enter a USDC amount such as 100 or 100.5.")).toEqual({ step: 2, field: "spot-0-price" });
+    expect(locatePublishError("Use at most 2 decimals.", "spot-1-price")).toEqual({ step: 2, field: "spot-1-price" });
+    expect(locatePublishError("Use at most 2 decimals.", "budgetUsdc")).toEqual({ step: 2, field: "budgetUsdc" });
+    expect(locatePublishError("The trip budget must be at least the sum of the spot prices. The budget is the whole trip; the spots are the amount still missing.")).toEqual({
+      step: 2,
+      field: "budgetUsdc",
+    });
+  });
 });
