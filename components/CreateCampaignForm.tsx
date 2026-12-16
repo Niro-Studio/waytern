@@ -84,7 +84,7 @@ export function CreateCampaignForm({ networkName, networkPassphrase }: { network
   return (
     <form className="form-grid" onSubmit={onSubmit}>
       <div className="row">
-        <button type="button" className="secondary" onClick={() => void connect().catch((caught: unknown) => setError(caught instanceof Error ? caught.message : "The wallet did not connect."))}>
+        <button type="button" onClick={() => void connect().catch((caught: unknown) => setError(caught instanceof Error ? caught.message : "The wallet did not connect."))}>
           {address ? "Wallet connected" : "Connect Freighter"}
         </button>
         <InstallFreighter />

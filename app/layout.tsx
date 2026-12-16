@@ -6,10 +6,21 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
+const title = "Waytern · Help builders get there.";
+const description = "Get sponsored to your next hackathon. USDC sits in escrow on Stellar until the trip is real.";
+const site = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : "https://waytern-preview.vercel.app";
+
 export const metadata: Metadata = {
-  title: "Waytern",
-  description: "Get sponsored to your next hackathon. USDC sits in escrow on Stellar until the trip is real.",
-  icons: { icon: [{ url: "/logo-mark.svg", type: "image/svg+xml" }] },
+  metadataBase: new URL(site),
+  title,
+  description,
+  openGraph: { title, description },
+  twitter: { card: "summary_large_image", title, description },
+  icons: { icon: [{ url: "/favicon.svg", type: "image/svg+xml" }] },
 };
 
 export const dynamic = "force-dynamic";

@@ -133,8 +133,7 @@ export function SpotDesk({
     <section className="card stack">
       <div className="pills">
         <span className="pill">{STATUS_LABEL[spot.status] ?? spot.status}</span>
-        {campaign.isExample ? <span className="pill example">Example · testnet</span> : null}
-        {network.name === "testnet" ? <span className="pill testnet">Testnet</span> : null}
+        {campaign.isExample ? <span className="pill example">Example · testnet</span> : network.name === "testnet" ? <span className="pill testnet">Testnet</span> : null}
       </div>
       <h2>{spot.name}</h2>
       <p className="amount">{spot.priceUsdc} {network.usdcCode}</p>

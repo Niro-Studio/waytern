@@ -21,8 +21,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ slug:
     <main className="campaign">
       <header className="campaign-head">
         <div className="pills">
-          {campaign.isExample ? <span className="pill example">Example · testnet</span> : null}
-          <span className="pill">{campaign.network}</span>
+          {campaign.isExample ? <span className="pill example">Example · testnet</span> : <span className="pill">{campaign.network}</span>}
           {funded ? <span className="badge">Funded</span> : null}
         </div>
         {campaign.isExample ? (
@@ -63,23 +62,27 @@ export default async function CampaignPage({ params }: { params: Promise<{ slug:
         )}
       </section>
       {campaign.warning ? <p className="error">{campaign.warning}</p> : null}
-      <section className="card">
+      <section className="section">
         <h2>Spots</h2>
-        {campaign.spots.map((spot) => (
-          <article className="spot" key={spot.id}>
-            <div>
-              <strong>{spot.name}</strong>
-              <p className="amount">{spot.priceUsdc} USDC</p>
-              <p className="muted">{spot.perk}</p>
-            </div>
-            <div>
-              <p>{STATUS_LABEL[spot.status] ?? spot.status}</p>
-              <a className="button" href={`/c/${campaign.slug}/spots/${spot.id}`}>
-                {spot.status === "available" ? "Sponsor" : "View"}
-              </a>
-            </div>
-          </article>
-        ))}
+        <div className="spot-grid">
+          {campaign.spots.map((spot, index) => {
+            const settled = spot.status === "funded" || spot.status === "approved" || spot.status === "disbursed";
+            return (
+              <article className={settled ? "sticker settled" : "sticker"} key={spot.id}>
+                <p className="sticker-label">Spot {String(index + 1).padStart(2, "0")} · {spot.name}</p>
+                <strong>{spot.name}</strong>
+                <p className="amount">{spot.priceUsdc} USDC</p>
+                <p className="muted">{spot.perk}</p>
+                <div className="sticker-foot">
+                  <span className="pill">{STATUS_LABEL[spot.status] ?? spot.status}</span>
+                  <a className="button" href={`/c/${campaign.slug}/spots/${spot.id}`}>
+                    {spot.status === "available" ? "Sponsor" : "View"}
+                  </a>
+                </div>
+              </article>
+            );
+          })}
+        </div>
       </section>
       <section className="card">
         <h2>Activity</h2>

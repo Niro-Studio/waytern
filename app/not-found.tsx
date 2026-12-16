@@ -1,8 +1,9 @@
 export default function NotFound() {
   return (
-    <main className="card">
-      <h2>That page is not here.</h2>
-      <p><a href="/">Back to Waytern</a></p>
+    <main className="not-found">
+      <img src="/favicon.svg" alt="" width={72} height={59} />
+      <h1>That page is not here.</h1>
+      <p><a className="button secondary" href="/">Back to Waytern</a></p>
     </main>
   );
 }

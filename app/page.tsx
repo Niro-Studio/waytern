@@ -36,6 +36,7 @@ export default async function HomePage() {
             <br />
             Released only when the trip is real.
           </p>
+          <p className="tagline">Help builders get there.</p>
           <div className="row actions">
             <a className="button" href="/campaigns/new">Create a campaign</a>
             <a className="button secondary" href="#campaigns">Browse campaigns</a>
