@@ -58,6 +58,11 @@ summary:focus-visible {
 
 .hash { color: var(--blue-deep); }
 
+.camp-head a.hash {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .wrap {
   width: min(1120px, calc(100% - 48px));
   margin: 0 auto;
@@ -372,9 +377,8 @@ section.band { margin-top: 96px; }
 
 .cover.t3 { background: var(--blue-tint); color: var(--navy); }
 
-.cover .chip.example { background: rgba(255, 255, 255, 0.16); color: var(--white); }
-
-.cover.t3 .chip.example { background: var(--white); color: var(--ink2); }
+.cover .chip.example,
+.cover.t3 .chip.example { background: var(--g100); color: var(--ink2); }
 
 .cv-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 
@@ -719,7 +723,7 @@ section.band { margin-top: 96px; }
 
 .slot .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 
-.slot.available { border: 1.5px dashed var(--g300); }
+.slot.available:not(.sel) { border: 1.5px dashed var(--g300); }
 
 .slot.available.sel { border: 2px solid var(--navy); box-shadow: 0 0 0 4px var(--blue-tint); }
 

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { SpotDesk } from "@/components/SpotDesk";
 import { ShareLinks } from "@/components/ShareLinks";
 import { PlaneIcon, SpotIcon } from "@/components/icons";
-import { getNetwork, isEscrowConfigured } from "@/lib/config";
+import { explorerAccountUrl, getNetwork, isEscrowConfigured } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
 import { campaigns } from "@/lib/db/schema";
 import { liveProbe } from "@/lib/domain/live";
@@ -64,7 +64,7 @@ export default async function CampaignPage({
           <span className="avatar">{initials(campaign.builderName)}</span>
           <div style={{ textAlign: "left" }}>
             <b>{campaign.builderName}</b>
-            <div className="small muted">{campaign.location} · <span className="mono" title={campaign.builderAddress}>{shortAddress(campaign.builderAddress)}</span></div>
+            <div className="small muted">{campaign.location} · <a className="hash" href={explorerAccountUrl(campaign.builderAddress)} title={campaign.builderAddress}>{shortAddress(campaign.builderAddress)}</a></div>
           </div>
         </div>
         <h1 className="campaign-title">{campaign.eventName}</h1>
