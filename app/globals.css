@@ -24,7 +24,7 @@
   --sh-card: 0 1px 2px rgba(24, 27, 59, 0.04);
   --sh-hover: 0 12px 32px -12px rgba(24, 27, 59, 0.22);
   --sh-float: 0 30px 60px -18px rgba(24, 27, 59, 0.28), 0 12px 24px -12px rgba(24, 27, 59, 0.18);
-  --head-offset: 96px;
+  --head-offset: 120px;
 }
 
 #campaigns,
@@ -94,6 +94,8 @@ summary:focus-visible {
 .strip strong { color: var(--navy); font-weight: 500; }
 
 .strip a { color: var(--blue-deep); text-decoration: underline; }
+
+.strip-note { display: block; color: var(--blue-deep); }
 
 nav.top {
   background: rgba(255, 255, 255, 0.92);
@@ -860,7 +862,7 @@ section.band { margin-top: 96px; }
 
 .sel-spot b { color: var(--navy); }
 
-.sel-spot .mono { margin-left: auto; font-size: 18px; color: var(--navy); }
+.sel-spot .mono { margin-left: auto; font-size: 18px; color: var(--navy); white-space: nowrap; flex-shrink: 0; }
 
 .tl { list-style: none; margin: 4px 0 20px; padding: 0; }
 
@@ -980,6 +982,16 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
   overflow-wrap: anywhere;
 }
 
+.info {
+  background: var(--blue-tint);
+  color: var(--blue-deep);
+  border-radius: var(--r-md);
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
 .ok { color: var(--ok); }
 
 dl {
@@ -1069,8 +1081,17 @@ footer.site .legal {
 svg.i { width: 18px; height: 18px; flex: none; }
 
 @media (max-width: 720px) {
-  :root { --head-offset: 128px; }
-  .btn.primary.sm, a.btn.primary.sm { height: 44px; min-height: 44px; }
+  :root { --head-offset: 152px; }
+  .btn.sm, button.sm, .button.sm,
+  a.btn.sm, summary.btn,
+  .filters button,
+  .tabs button,
+  .menu-panel a {
+    height: 44px;
+    min-height: 44px;
+  }
+  .menu-panel a { display: flex; align-items: center; }
+  .install { display: inline-flex; align-items: center; min-height: 44px; }
   .wrap { width: min(1120px, calc(100% - 32px)); }
   .nav-links, .hide-m { display: none; }
   .menu { display: block; position: relative; }

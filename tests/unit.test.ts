@@ -230,7 +230,7 @@ describe("trustless client boundary", () => {
     await expect(trustlessRequest("POST", "/deployer/single-release", {})).rejects.toMatchObject({
       code: "TRUSTLESS_WORK_API_KEY_MISSING",
       status: 503,
-      message: "Escrow not configured yet.",
+      message: "Sponsoring isn't open on this preview yet — the testnet escrow isn't connected.",
     });
   });
 });

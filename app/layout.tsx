@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Inter } from "next/font/google";
 import { getNetwork, isEscrowConfigured } from "@/lib/config";
+import { SPONSORING_PREVIEW_NOTE } from "@/lib/present";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
@@ -49,7 +50,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 {" · real USDC · this software is not audited"}
               </>
             )}
-            {escrowReady ? null : <span> · Escrow not configured yet.</span>}
+            {escrowReady ? null : <span className="strip-note">{SPONSORING_PREVIEW_NOTE}</span>}
           </div>
           <nav className="top">
             <div className="wrap bar">

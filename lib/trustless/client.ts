@@ -1,5 +1,6 @@
 import { getNetwork } from "@/lib/config";
 import { AppError } from "@/lib/errors";
+import { SPONSORING_PREVIEW_NOTE } from "@/lib/present";
 
 export class TrustlessWorkError extends AppError {
   readonly upstreamStatus: number;
@@ -13,9 +14,10 @@ export class TrustlessWorkError extends AppError {
 function apiKey(): string {
   const key = process.env.TRUSTLESS_WORK_API_KEY?.trim();
   if (!key) {
+    console.error("TRUSTLESS_WORK_API_KEY_MISSING");
     throw new AppError(
       "TRUSTLESS_WORK_API_KEY_MISSING",
-      "Escrow not configured yet.",
+      SPONSORING_PREVIEW_NOTE,
       503,
     );
   }

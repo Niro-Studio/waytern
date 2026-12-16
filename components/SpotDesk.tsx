@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { SpotIcon } from "@/components/icons";
 import type { CampaignView, SpotView } from "@/lib/domain/queries";
 import { formatUtc } from "@/lib/format";
-import { RECOGNITION_NOTE, spotLabel, spotTone } from "@/lib/present";
+import { RECOGNITION_NOTE, SPONSORING_PREVIEW_NOTE, spotLabel, spotTone } from "@/lib/present";
 import { shortAddress } from "@/lib/stellar/addresses";
 import { InstallFreighter } from "@/components/InstallFreighter";
 import { connectFreighter, signWithFreighter } from "@/components/wallet";
@@ -19,7 +19,9 @@ type NetworkProps = {
 
 type ActionName = "deploy" | "fund" | "evidence" | "approve" | "release";
 
-const ESCROW_NOT_CONFIGURED = "Escrow not configured yet.";
+function previewClosed(error: { code?: string; message: string }) {
+  return error.code === "ESCROW_NOT_CONFIGURED" || error.message === SPONSORING_PREVIEW_NOTE;
+}
 
 export function SpotDesk({
   campaign,
@@ -77,6 +79,7 @@ export function SpotDesk({
       router.refresh();
     } catch (caught) {
       const coded = caught as Error & { code?: string };
+      if (coded.code && previewClosed({ code: coded.code, message: coded.message })) console.error(coded.code);
       setError({ code: coded.code, message: coded.message });
     } finally {
       setBusy(false);
@@ -86,7 +89,7 @@ export function SpotDesk({
   async function pay() {
     if (!address) return;
     if (!escrowConfigured) {
-      setError({ code: "ESCROW_NOT_CONFIGURED", message: ESCROW_NOT_CONFIGURED });
+      console.error("ESCROW_NOT_CONFIGURED");
       return;
     }
     await run(async () => {
@@ -175,7 +178,7 @@ export function SpotDesk({
         </li>
       </ol>
 
-      {!escrowConfigured ? <p className="error">{ESCROW_NOT_CONFIGURED}</p> : null}
+      {!escrowConfigured ? <p className="info">{SPONSORING_PREVIEW_NOTE}</p> : null}
 
       {!address ? (
         <div className="stack">
@@ -274,10 +277,10 @@ export function SpotDesk({
 
       {sponsorship?.evidenceUrl ? <p>Evidence: <a href={sponsorship.evidenceUrl}>{sponsorship.evidenceUrl}</a></p> : null}
       {network.name === "testnet" ? <p className="fine">Testnet only: test USDC has no value.</p> : null}
-      {error ? (
-        <p className="form-error">
-          {error.code && error.code !== "ESCROW_NOT_CONFIGURED" ? <strong className="mono">{error.code}. </strong> : null}
-          {error.message}
+      {error && !( !escrowConfigured && previewClosed(error) ) ? (
+        <p className={previewClosed(error) ? "info" : "form-error"}>
+          {error.code && !previewClosed(error) ? <strong className="mono">{error.code}. </strong> : null}
+          {previewClosed(error) ? SPONSORING_PREVIEW_NOTE : error.message}
         </p>
       ) : null}
       {notice ? <p className="ok">{notice}</p> : null}

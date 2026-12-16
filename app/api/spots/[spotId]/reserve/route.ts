@@ -6,6 +6,7 @@ import { liveProbe } from "@/lib/domain/live";
 import { reserveSpot } from "@/lib/domain/reserve";
 import { AppError } from "@/lib/errors";
 import { assertHttpUrl } from "@/lib/http";
+import { SPONSORING_PREVIEW_NOTE } from "@/lib/present";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,8 @@ function optionalUrl(value: string | undefined, label: string): string | null {
 export async function POST(request: Request, context: { params: Promise<{ spotId: string }> }) {
   try {
     if (!isEscrowConfigured()) {
-      throw new AppError("ESCROW_NOT_CONFIGURED", "Escrow not configured yet.", 503);
+      console.error("ESCROW_NOT_CONFIGURED");
+      throw new AppError("ESCROW_NOT_CONFIGURED", SPONSORING_PREVIEW_NOTE, 503);
     }
     const { spotId } = await context.params;
     const body = parseBody(schema, await readJson(request));

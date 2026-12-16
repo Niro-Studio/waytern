@@ -2,7 +2,7 @@
 
 **Help builders get there.** A builder publishes one campaign. A sponsor pays for one spot — a flight, a room, or a ticket — in USDC. The money sits in a Trustless Work single-release escrow on Stellar until the sponsor approves the acceptance evidence and releases it.
 
-- App: [waytern-preview.vercel.app](https://waytern-preview.vercel.app) (Stellar testnet). The Trustless Work key is not set, so funding stops at “Escrow not configured yet.”
+- App: [waytern-preview.vercel.app](https://waytern-preview.vercel.app) (Stellar testnet). The Trustless Work key is not set, so funding stops at “Sponsoring isn't open on this preview yet — the testnet escrow isn't connected.”
 - Example campaign: [example-cartago-hackathon](https://waytern-preview.vercel.app/c/example-cartago-hackathon) (test USDC, labeled example data)
 
 ## Problem
@@ -21,7 +21,7 @@ Waytern is one campaign per builder. Each cost they still need is a spot: what i
 4. **Sign the escrow.** The sponsor reviews the amount, network, condition, and destination, then signs the deploy and the fund in Freighter. One escrow is funded per spot.
 5. **Evidence, approval, release.** The builder submits the acceptance link. The sponsor approves, then releases. The page links each verified hash to [Stellar Expert](https://stellar.expert/explorer/testnet).
 
-Without `TRUSTLESS_WORK_API_KEY`, step 4 stops before a reservation. The page says **Escrow not configured yet.**
+Without `TRUSTLESS_WORK_API_KEY`, step 4 stops before a reservation. The page says **Sponsoring isn't open on this preview yet — the testnet escrow isn't connected.**
 
 ## Architecture
 
@@ -92,7 +92,7 @@ A cancelled deploy signature, before a contract id exists, returns the spot to `
 
 Before building an unsigned fund transaction, a missing account (`ACCOUNT_NOT_FOUND`) is reported separately from an account that exists without the USDC trustline (`MISSING_USDC_TRUSTLINE`).
 
-The server stores `TRUSTLESS_WORK_API_KEY` and uses it only to ask Trustless Work for an unsigned transaction. When the key is absent, reserve and prepare return HTTP 503 with `Escrow not configured yet.` and the fund button does not reserve the spot.
+The server stores `TRUSTLESS_WORK_API_KEY` and uses it only to ask Trustless Work for an unsigned transaction. When the key is absent, reserve and prepare return HTTP 503. The page says “Sponsoring isn't open on this preview yet — the testnet escrow isn't connected.” The error code stays in the server log. The fund button does not reserve the spot.
 
 ## Project structure
 
@@ -137,7 +137,7 @@ Environment variables (names only; values go in `.env` and in the host, never in
 | `STELLAR_NETWORK_PASSPHRASE`, `STELLAR_RPC_URL`, `STELLAR_HORIZON_URL`, `STELLAR_EXPLORER_URL`, `STELLAR_FRIENDBOT_URL` | server | Optional overrides. Friendbot is ignored on mainnet |
 | `STELLAR_USDC_CODE`, `STELLAR_USDC_ISSUER`, `STELLAR_USDC_CONTRACT_ID` | server | Optional overrides of Circle USDC for the selected network |
 | `TRUSTLESS_WORK_API_URL` | server | Optional override of the Trustless Work host |
-| `TRUSTLESS_WORK_API_KEY` | server only | Secret. Builds unsigned XDRs. Leave unset to show "Escrow not configured yet." |
+| `TRUSTLESS_WORK_API_KEY` | server only | Secret. Builds unsigned XDRs. Leave unset to show "Sponsoring isn't open on this preview yet — the testnet escrow isn't connected." |
 | `PLATFORM_ADDRESS` | server | Public key. Platform role and default dispute resolver |
 | `DISPUTE_RESOLVER_ADDRESS` | server | Optional public key if it must differ from the platform |
 | `DATABASE_URL` | server only | Postgres connection string |

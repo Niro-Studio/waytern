@@ -4,7 +4,7 @@ import { getNetwork } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
 import { listCampaignCards, listHomeActivity } from "@/lib/domain/queries";
 import { isAppError } from "@/lib/errors";
-import { initials, relativeTime } from "@/lib/present";
+import { initials, relativeTime, SPONSORING_PREVIEW_NOTE } from "@/lib/present";
 
 export const dynamic = "force-dynamic";
 
@@ -216,8 +216,8 @@ export default async function HomePage() {
             <p>Each spot says what it covers and what the sponsor gets, such as a logo on the campaign page. The escrow releases on proof of the trip (booking, ticket or event acceptance); the recognition is delivered by the builder. Presence, not performance: no impressions or clicks are promised.</p>
           </details>
           <details className="q">
-            <summary>Why does funding say the escrow is not configured? <span>+</span></summary>
-            <p>The Trustless Work API key is not set on this preview. You can read campaigns and open a spot. Funding stops with “Escrow not configured yet.”</p>
+            <summary>Why isn&apos;t sponsoring open on this preview? <span>+</span></summary>
+            <p>{SPONSORING_PREVIEW_NOTE}</p>
           </details>
         </div>
       </section>
