@@ -4,7 +4,7 @@ import type { Database } from "@/lib/db/client";
 import { explorerTxUrl, type NetworkConfig } from "@/lib/config";
 import { AppError } from "@/lib/errors";
 import { assertHttpUrl } from "@/lib/http";
-import { formatUsdc, toStroops } from "@/lib/money";
+import { centsToStroops, formatCampaignUsdc, formatUsdc, toCents } from "@/lib/money";
 import { assertAccountExists, assertUsdcSpendable, type UsdcInspection } from "@/lib/stellar/accounts";
 import { assertSignedBy, parseTransaction, transactionHashHex, type SorobanGetTransactionResponse, type Transaction } from "@/lib/stellar/xdr";
 import { contractsCalledBy, type ObservedTransaction } from "@/lib/stellar/chain";
@@ -99,7 +99,7 @@ export async function prepareEscrowAction(
   if (input.action === "fund") {
     assertUsdcSpendable(
       await deps.inspect(input.signer),
-      toStroops(context.spot.priceUsdc),
+      centsToStroops(toCents(context.spot.priceUsdc)),
       deps.network.usdcIssuer,
     );
   }
@@ -236,14 +236,14 @@ export async function submitSignedAction(
         tokenContractId: deps.network.usdcContractId,
         from: context.sponsorship.sponsorAddress,
         to: contractId,
-        amount: toStroops(context.spot.priceUsdc),
+        amount: centsToStroops(toCents(context.spot.priceUsdc)),
       });
     }
     if (input.action === "release") {
       const paid = assertReleasePayout(observed.transfers, {
         tokenContractId: deps.network.usdcContractId,
         to: context.sponsorship.receiverAddress,
-        maxAmount: toStroops(context.spot.priceUsdc),
+        maxAmount: centsToStroops(toCents(context.spot.priceUsdc)),
       });
       payout = formatUsdc(paid);
     }
@@ -274,7 +274,7 @@ export async function submitSignedAction(
 
 function reviewOf(context: EscrowContext, network: NetworkConfig): Review {
   return {
-    amount: formatUsdc(context.spot.priceUsdc),
+    amount: formatCampaignUsdc(context.spot.priceUsdc),
     asset: network.usdcCode,
     issuer: network.usdcIssuer,
     network: network.name,

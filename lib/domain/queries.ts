@@ -3,7 +3,7 @@ import { campaigns, chainTransactions, spots, sponsorships, type Campaign } from
 import type { Database } from "@/lib/db/client";
 import { campaignProgress, type Progress } from "@/lib/domain/progress";
 import { reconcileSpot, type ChainProbe } from "@/lib/domain/reserve";
-import { formatUsdc } from "@/lib/money";
+import { formatCampaignUsdc, formatUsdc } from "@/lib/money";
 
 export type TxView = {
   operation: string;
@@ -151,7 +151,7 @@ export async function loadAccount(db: Database, address: string) {
       id: row.sponsorship.id,
       status: row.sponsorship.status,
       spotName: row.spot.name,
-      priceUsdc: formatUsdc(row.spot.priceUsdc),
+      priceUsdc: formatCampaignUsdc(row.spot.priceUsdc),
       campaignSlug: row.campaign.slug,
       spotId: row.spot.id,
       eventName: row.campaign.eventName,
@@ -183,7 +183,7 @@ async function buildCampaignView(db: Database, campaign: Campaign, warning: stri
       name: spot.name,
       covers: spot.covers,
       sponsorGets: spot.sponsorGets,
-      priceUsdc: formatUsdc(spot.priceUsdc),
+      priceUsdc: formatCampaignUsdc(spot.priceUsdc),
       status: spot.status,
       sortOrder: spot.sortOrder,
       sponsorship: open
@@ -235,8 +235,8 @@ async function buildCampaignView(db: Database, campaign: Campaign, warning: stri
     eventUrl: campaign.eventUrl,
     location: campaign.location,
     purpose: campaign.purpose,
-    budgetUsdc: formatUsdc(campaign.budgetUsdc),
-    missingAmountUsdc: formatUsdc(campaign.missingAmountUsdc),
+    budgetUsdc: formatCampaignUsdc(campaign.budgetUsdc),
+    missingAmountUsdc: formatCampaignUsdc(campaign.missingAmountUsdc),
     deadline: campaign.deadline.toISOString(),
     evidenceUrl: campaign.evidenceUrl,
     releaseCondition: campaign.releaseCondition,

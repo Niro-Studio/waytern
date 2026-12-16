@@ -40,6 +40,19 @@ describe("create campaign steps", () => {
     expect(firstIssue(draft(), 1, now)).toBeNull();
   });
 
+  it("rejects a deadline in the past or more than a year ahead", () => {
+    expect(firstIssue(draft({ deadline: "2026-05-31T00:00:00.000Z" }), 1, now)).toEqual({
+      step: 1,
+      field: "deadline",
+      message: "The deadline must be in the future.",
+    });
+    expect(firstIssue(draft({ deadline: "2027-06-01T00:00:00.001Z" }), 1, now)).toEqual({
+      step: 1,
+      field: "deadline",
+      message: "The deadline must be within 1 year.",
+    });
+  });
+
   it("does not reject recognition wording on a spot", () => {
     expect(firstIssue(draft(), 3, now)).toBeNull();
   });

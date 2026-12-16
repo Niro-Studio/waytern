@@ -5,7 +5,8 @@ import type { Database } from "@/lib/db/client";
 import { AppError } from "@/lib/errors";
 import { assertHttpUrl } from "@/lib/http";
 import { campaignSlug } from "@/lib/ids";
-import { campaignUsdcIssue, formatUsdc, toStroops } from "@/lib/money";
+import { deadlineIssue } from "@/lib/create-draft";
+import { campaignUsdcIssue, formatCents, toCents } from "@/lib/money";
 import { assertPublicKey } from "@/lib/stellar/addresses";
 import type { NetworkName } from "@/lib/config";
 
@@ -72,13 +73,9 @@ export async function createCampaign(
   }
   const eventUrl = assertHttpUrl(input.eventUrl, "Event URL");
   const evidenceUrl = assertHttpUrl(input.evidenceUrl, "Eligibility evidence URL");
+  const deadlineMessage = deadlineIssue(input.deadline, now.getTime());
+  if (deadlineMessage) throw new AppError("INVALID_DEADLINE", deadlineMessage, 400, "deadline");
   const deadline = new Date(input.deadline);
-  if (Number.isNaN(deadline.getTime())) {
-    throw new AppError("INVALID_DEADLINE", "The deadline is not a valid date.", 400);
-  }
-  if (deadline.getTime() <= now.getTime()) {
-    throw new AppError("INVALID_DEADLINE", "The deadline must be in the future.", 400);
-  }
 
   const priced = input.spots.map((spot, index) => {
     const issue = campaignUsdcIssue(spot.priceUsdc, "price");
@@ -88,13 +85,13 @@ export async function createCampaign(
       covers: spot.covers.trim(),
       sponsorGets: spot.sponsorGets.trim(),
       perk: spot.sponsorGets.trim(),
-      priceUsdc: formatUsdc(toStroops(spot.priceUsdc.trim())),
+      priceUsdc: formatCents(toCents(spot.priceUsdc.trim())),
     };
   });
-  const missing = priced.reduce((sum, spot) => sum + toStroops(spot.priceUsdc), 0n);
+  const missing = priced.reduce((sum, spot) => sum + toCents(spot.priceUsdc), 0n);
   const budgetIssue = campaignUsdcIssue(input.budgetUsdc, "budget");
   if (budgetIssue) throw new AppError("INVALID_AMOUNT", budgetIssue, 400, "budgetUsdc");
-  const budget = toStroops(input.budgetUsdc.trim());
+  const budget = toCents(input.budgetUsdc.trim());
   if (budget < missing) {
     throw new AppError(
       "BUDGET_TOO_SMALL",
@@ -115,8 +112,8 @@ export async function createCampaign(
         eventUrl,
         location: input.location.trim(),
         purpose: input.purpose.trim(),
-        budgetUsdc: formatUsdc(budget),
-        missingAmountUsdc: formatUsdc(missing),
+        budgetUsdc: formatCents(budget),
+        missingAmountUsdc: formatCents(missing),
         deadline,
         evidenceUrl,
         releaseCondition: input.releaseCondition.trim(),

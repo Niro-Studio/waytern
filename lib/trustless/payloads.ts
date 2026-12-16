@@ -1,5 +1,5 @@
 import type { NetworkConfig } from "@/lib/config";
-import { usdcJsonNumber } from "@/lib/money";
+import { escrowAmount } from "@/lib/money";
 import type { EscrowRoles } from "@/lib/trustless/roles";
 
 export type EscrowAction = "deploy" | "fund" | "evidence" | "approve" | "release";
@@ -18,7 +18,7 @@ export function trustlessRequestFor(input: {
   evidenceUrl?: string | null;
   network: NetworkConfig;
 }): { path: string; body: Record<string, unknown> } {
-  const amount = usdcJsonNumber(input.amount);
+  const amount = escrowAmount([input.amount]);
   switch (input.action) {
     case "deploy":
       return {

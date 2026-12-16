@@ -79,7 +79,7 @@ export function SpotDesk({
       router.refresh();
     } catch (caught) {
       const coded = caught as Error & { code?: string };
-      if (coded.code && previewClosed({ code: coded.code, message: coded.message })) console.error(coded.code);
+      if (coded.code && previewClosed({ code: coded.code, message: coded.message })) console.info(coded.code);
       setError({ code: coded.code, message: coded.message });
     } finally {
       setBusy(false);
@@ -89,7 +89,7 @@ export function SpotDesk({
   async function pay() {
     if (!address) return;
     if (!escrowConfigured) {
-      console.error("ESCROW_NOT_CONFIGURED");
+      console.info("ESCROW_NOT_CONFIGURED");
       return;
     }
     await run(async () => {

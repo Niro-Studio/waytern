@@ -4,7 +4,7 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
 import { getNetwork, networkPreset } from "@/lib/config";
 import { campaignProgress } from "@/lib/domain/progress";
-import { assertPositiveUsdc, formatUsdc, toStroops, usdcJsonNumber } from "@/lib/money";
+import { assertPositiveUsdc, escrowAmount, formatCents, formatUsdc, toCents, toStroops } from "@/lib/money";
 import { assertAccountExists, assertUsdcSpendable } from "@/lib/stellar/accounts";
 import { assertExactUsdcTransfer, assertInvokesContract, assertReleasePayout, findContractId, transfersFromHumanEvents } from "@/lib/stellar/verify";
 import { assertSignedBy, invokedContractIds, parseTransaction, transactionHashHex } from "@/lib/stellar/xdr";
@@ -20,7 +20,9 @@ describe("money", () => {
     expect(toStroops("100")).toBe(1_000_000_000n);
     expect(toStroops("100.5")).toBe(1_005_000_000n);
     expect(formatUsdc(1_005_000_000n)).toBe("100.5");
-    expect(usdcJsonNumber("1.25")).toBe(1.25);
+    expect(toCents("0.10") + toCents("0.20")).toBe(30n);
+    expect(formatCents(toCents("0.10") + toCents("0.20"))).toBe("0.30");
+    expect(escrowAmount(["0.10", "0.20"])).toBe("0.30");
   });
 
   it("rejects an empty, negative, or over-precise amount", () => {
@@ -151,6 +153,35 @@ describe("escrow payload and verification", () => {
     expect(bodyRoles.approver).toBe(sponsor);
     expect(bodyRoles.releaseSigner).toBe(sponsor);
     expect(bodyRoles.receiver).toBe(builder);
+    expect(request.body.amount).toBe("100.00");
+  });
+
+  it("puts exactly 0.30 in the escrow payload for 0.10 + 0.20", () => {
+    const network = networkPreset("testnet");
+    const sponsor = Keypair.random().publicKey();
+    const builder = Keypair.random().publicKey();
+    const platform = Keypair.random().publicKey();
+    const roles = buildEscrowRoles({
+      sponsor,
+      builder,
+      platformAddress: platform,
+      disputeResolverAddress: platform,
+    });
+    const request = trustlessRequestFor({
+      action: "fund",
+      signer: sponsor,
+      engagementId: "wt-cents",
+      title: "Flight",
+      description: "Release after acceptance.",
+      roles,
+      amount: escrowAmount(["0.10", "0.20"]),
+      platformFeePercent: 0,
+      milestoneIndex: "0",
+      contractId: "escrow",
+      network,
+    });
+    expect(request.body.amount).toBe("0.30");
+    expect(JSON.stringify(request.body)).toContain('"amount":"0.30"');
   });
 
   it("requires the exact fund transfer and a release payout no larger than the spot", () => {
@@ -254,8 +285,12 @@ describe("progress", () => {
       { status: "funded", priceUsdc: "100" },
       { status: "disbursed", priceUsdc: "50" },
     ]);
-    expect(progress.raised).toBe("150");
-    expect(progress.total).toBe("350");
+    expect(progress.raised).toBe("150.00");
+    expect(progress.total).toBe("350.00");
+    expect(campaignProgress([
+      { status: "funded", priceUsdc: "0.10" },
+      { status: "funded", priceUsdc: "0.20" },
+    ]).raised).toBe("0.30");
     expect(progress.available).toBe(1);
     expect(progress.totalSpots).toBe(4);
     expect(progress.fundedSpots).toBe(2);

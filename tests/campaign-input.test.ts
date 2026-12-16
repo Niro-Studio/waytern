@@ -105,6 +105,22 @@ describe("campaign input", () => {
     });
   });
 
+  it("rejects a deadline in the past or more than a year ahead", async () => {
+    const address = Keypair.random().publicKey();
+    const past = parseCreateCampaign(validBody(address, { deadline: "2020-01-01T00:00:00.000Z" }));
+    await expect(createCampaign(db, past.input, { network: "testnet", now: new Date("2026-06-01T00:00:00.000Z") })).rejects.toMatchObject({
+      message: "The deadline must be in the future.",
+      field: "deadline",
+      status: 400,
+    });
+    const distant = parseCreateCampaign(validBody(address, { deadline: "2028-01-01T00:00:00.000Z" }));
+    await expect(createCampaign(db, distant.input, { network: "testnet", now: new Date("2026-06-01T00:00:00.000Z") })).rejects.toMatchObject({
+      message: "The deadline must be within 1 year.",
+      field: "deadline",
+      status: 400,
+    });
+  });
+
   it("says the budget must be greater than 0 USDC", async () => {
     const address = Keypair.random().publicKey();
     const { input } = parseCreateCampaign(validBody(address, { budgetUsdc: "0" }));

@@ -1,4 +1,4 @@
-import { campaignUsdcIssue, toStroops } from "@/lib/money";
+import { campaignUsdcIssue, toCents } from "@/lib/money";
 
 export type SpotDraft = {
   name: string;
@@ -26,6 +26,18 @@ export type FieldIssue = {
   message: string;
 };
 
+export function deadlineIssue(value: string, now = Date.now()): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return "Enter a deadline.";
+  const deadline = new Date(trimmed);
+  if (Number.isNaN(deadline.getTime())) return "The deadline is not a valid date.";
+  if (deadline.getTime() <= now) return "The deadline must be in the future.";
+  const limit = new Date(now);
+  limit.setUTCFullYear(limit.getUTCFullYear() + 1);
+  if (deadline.getTime() > limit.getTime()) return "The deadline must be within 1 year.";
+  return null;
+}
+
 function httpUrlMessage(value: string, emptyMessage: string, label: string): string | null {
   const trimmed = value.trim();
   if (trimmed.length < 8) return emptyMessage;
@@ -49,10 +61,8 @@ export function firstIssue(draft: CampaignDraft, through: 1 | 2 | 3 = 3, now = D
     if (draft.location.trim().length < 2) return { step: 1, field: "location", message: "Enter the location." };
     if (draft.location.trim().length > 80) return { step: 1, field: "location", message: "Location must be 80 characters or fewer." };
     if (draft.purpose.trim().length < 10) return { step: 1, field: "purpose", message: "Describe the trip in a sentence or two." };
-    if (!draft.deadline.trim()) return { step: 1, field: "deadline", message: "Enter a deadline." };
-    const deadline = new Date(draft.deadline);
-    if (Number.isNaN(deadline.getTime())) return { step: 1, field: "deadline", message: "The deadline is not a valid date." };
-    if (deadline.getTime() <= now) return { step: 1, field: "deadline", message: "The deadline must be in the future." };
+    const deadline = deadlineIssue(draft.deadline, now);
+    if (deadline) return { step: 1, field: "deadline", message: deadline };
   }
 
   if (through >= 2) {
@@ -72,8 +82,8 @@ export function firstIssue(draft: CampaignDraft, through: 1 | 2 | 3 = 3, now = D
     }
     const budgetIssue = campaignUsdcIssue(draft.budgetUsdc, "budget");
     if (budgetIssue) return { step: 2, field: "budgetUsdc", message: budgetIssue };
-    const missing = draft.spots.reduce((sum, spot) => sum + toStroops(spot.priceUsdc.trim()), 0n);
-    if (toStroops(draft.budgetUsdc.trim()) < missing) {
+    const missing = draft.spots.reduce((sum, spot) => sum + toCents(spot.priceUsdc.trim()), 0n);
+    if (toCents(draft.budgetUsdc.trim()) < missing) {
       return {
         step: 2,
         field: "budgetUsdc",

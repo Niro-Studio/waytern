@@ -25,7 +25,7 @@ function optionalUrl(value: string | undefined, label: string): string | null {
 export async function POST(request: Request, context: { params: Promise<{ spotId: string }> }) {
   try {
     if (!isEscrowConfigured()) {
-      console.error("ESCROW_NOT_CONFIGURED");
+      console.info("ESCROW_NOT_CONFIGURED");
       throw new AppError("ESCROW_NOT_CONFIGURED", SPONSORING_PREVIEW_NOTE, 503);
     }
     const { spotId } = await context.params;

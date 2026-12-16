@@ -25,16 +25,57 @@ export function formatUsdc(amount: string | bigint): string {
   return negative ? `-${text}` : text;
 }
 
-/** JSON number for Trustless Work. Amounts up to 1,000,000 USDC stay inside Number.MAX_SAFE_INTEGER at stroop scale. */
-export function usdcJsonNumber(amount: string): number {
-  const stroops = toStroops(amount);
-  if (stroops > BigInt(Number.MAX_SAFE_INTEGER)) {
-    throw new AppError("INVALID_AMOUNT", "That USDC amount is too large to encode safely.", 400);
+export const TWO_DECIMAL_MESSAGE = "Use at most 2 decimals.";
+
+const CENT_SCALE = 100n;
+const STROOPS_PER_CENT = 100_000n;
+
+/** Integer cents. Extra zeros past the second decimal are ignored; any other extra digit is rejected. */
+export function toCents(amount: string): bigint {
+  const trimmed = amount.trim();
+  if (!/^\d+(\.\d+)?$/.test(trimmed)) {
+    throw new AppError("INVALID_AMOUNT", "Enter a USDC amount such as 100 or 100.50.", 400);
   }
-  return Number(stroops) / 10_000_000;
+  const [whole, fraction = ""] = trimmed.split(".");
+  if (/[1-9]/.test(fraction.slice(2))) {
+    throw new AppError("INVALID_AMOUNT", TWO_DECIMAL_MESSAGE, 400);
+  }
+  return BigInt(whole) * CENT_SCALE + BigInt((fraction + "00").slice(0, 2));
 }
 
-export const TWO_DECIMAL_MESSAGE = "Use at most 2 decimals.";
+export function formatCents(cents: bigint): string {
+  const negative = cents < 0n;
+  const absolute = negative ? -cents : cents;
+  const whole = absolute / CENT_SCALE;
+  const fraction = (absolute % CENT_SCALE).toString().padStart(2, "0");
+  const text = `${whole.toString()}.${fraction}`;
+  return negative ? `-${text}` : text;
+}
+
+export function readCents(amount: string): bigint | null {
+  try {
+    return toCents(amount);
+  } catch {
+    return null;
+  }
+}
+
+export function sumCents(amounts: readonly string[]): bigint {
+  return amounts.reduce((sum, amount) => sum + toCents(amount), 0n);
+}
+
+/** Exact 2-decimal string for a Trustless Work amount. Built from integer cents, never from a float. */
+export function escrowAmount(amounts: readonly string[]): string {
+  return formatCents(sumCents(amounts));
+}
+
+export function formatCampaignUsdc(amount: string): string {
+  return formatCents(toCents(amount));
+}
+
+export function centsToStroops(cents: bigint): bigint {
+  return cents * STROOPS_PER_CENT;
+}
 
 const PLAIN_DECIMAL = /^\d+(\.\d+)?$/;
 
@@ -48,9 +89,9 @@ export function campaignUsdcIssue(value: string, kind: "price" | "budget"): stri
   if (!trimmed || trimmed.startsWith("-") || !PLAIN_DECIMAL.test(trimmed)) return trimmed.startsWith("-") ? positive : blank;
   const fraction = trimmed.split(".")[1] ?? "";
   if (fraction.length > 2) return TWO_DECIMAL_MESSAGE;
-  const stroops = toStroops(trimmed);
-  if (stroops <= 0n) return positive;
-  if (stroops > toStroops("1000000")) return cap;
+  const cents = toCents(trimmed);
+  if (cents <= 0n) return positive;
+  if (cents > toCents("1000000")) return cap;
   return null;
 }
 

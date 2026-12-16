@@ -6,6 +6,7 @@ import { CampaignCard } from "@/components/CampaignCard";
 import { InstallFreighter } from "@/components/InstallFreighter";
 import { connectFreighter, signOwnershipMessage } from "@/components/wallet";
 import { firstIssue, locatePublishError, type CampaignDraft, type FieldIssue, type SpotDraft } from "@/lib/create-draft";
+import { formatCents, readCents } from "@/lib/money";
 import { RECOGNITION_NOTE } from "@/lib/present";
 
 type NetworkName = "testnet" | "mainnet";
@@ -51,7 +52,10 @@ export function CreateCampaignForm({ networkName, networkPassphrase }: { network
   const [focusField, setFocusField] = useState<string | null>(null);
   const [focusTick, setFocusTick] = useState(0);
   const [busy, setBusy] = useState(false);
-  const missing = useMemo(() => spots.reduce((sum, spot) => sum + (Number(spot.priceUsdc) || 0), 0), [spots]);
+  const goal = useMemo(
+    () => formatCents(spots.reduce((sum, spot) => sum + (readCents(spot.priceUsdc) ?? 0n), 0n)),
+    [spots],
+  );
 
   const draft = (): CampaignDraft => ({
     builderName,
@@ -174,8 +178,8 @@ export function CreateCampaignForm({ networkName, networkPassphrase }: { network
     isExample: false,
     deadline: deadline ? new Date(deadline).toISOString() : new Date(Date.now() + 86_400_000).toISOString(),
     progress: {
-      raised: "0",
-      total: String(missing),
+      raised: "0.00",
+      total: goal,
       percent: 0,
       available: spots.length,
       totalSpots: spots.length,
@@ -235,7 +239,7 @@ export function CreateCampaignForm({ networkName, networkPassphrase }: { network
       </div>
 
       <div className="form-grid" hidden={step !== 2}>
-        <p className="mono" style={{ margin: 0 }}>Goal: ${Number.isFinite(missing) ? missing : 0} USDC</p>
+        <p className="mono" style={{ margin: 0 }}>Goal: ${goal} USDC</p>
         {spots.map((spot, index) => (
           <div className="spot-draft" key={index}>
             <label>
