@@ -1,0 +1,148 @@
+import { relations, sql } from "drizzle-orm";
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  numeric,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+const money = (name: string) => numeric(name, { precision: 20, scale: 7 });
+
+export const campaigns = pgTable("campaigns", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: text("slug").notNull().unique(),
+  builderName: text("builder_name").notNull(),
+  builderAddress: text("builder_address").notNull(),
+  eventName: text("event_name").notNull(),
+  eventUrl: text("event_url").notNull(),
+  location: text("location").notNull(),
+  purpose: text("purpose").notNull(),
+  budgetUsdc: money("budget_usdc").notNull(),
+  missingAmountUsdc: money("missing_amount_usdc").notNull(),
+  deadline: timestamp("deadline", { withTimezone: true }).notNull(),
+  evidenceUrl: text("evidence_url").notNull(),
+  releaseCondition: text("release_condition").notNull(),
+  network: text("network").notNull(),
+  isExample: boolean("is_example").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const spots = pgTable(
+  "spots",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    campaignId: uuid("campaign_id")
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    perk: text("perk").notNull(),
+    priceUsdc: money("price_usdc").notNull(),
+    status: text("status").notNull().default("available"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("spots_campaign_idx").on(table.campaignId),
+    check(
+      "spots_status_check",
+      sql`${table.status} in ('available', 'pending', 'funded', 'approved', 'disbursed', 'failed', 'expired')`,
+    ),
+  ],
+);
+
+export const sponsorships = pgTable(
+  "sponsorships",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    spotId: uuid("spot_id")
+      .notNull()
+      .references(() => spots.id, { onDelete: "cascade" }),
+    sponsorAddress: text("sponsor_address").notNull(),
+    engagementId: text("engagement_id").notNull().unique(),
+    escrowContractId: text("escrow_contract_id"),
+    status: text("status").notNull(),
+    reservedUntil: timestamp("reserved_until", { withTimezone: true }).notNull(),
+    approverAddress: text("approver_address").notNull(),
+    releaseSignerAddress: text("release_signer_address").notNull(),
+    serviceProviderAddress: text("service_provider_address").notNull(),
+    receiverAddress: text("receiver_address").notNull(),
+    platformAddress: text("platform_address").notNull(),
+    disputeResolverAddress: text("dispute_resolver_address").notNull(),
+    evidenceUrl: text("evidence_url"),
+    evidenceSubmittedAt: timestamp("evidence_submitted_at", { withTimezone: true }),
+    preparedAction: text("prepared_action"),
+    preparedHash: text("prepared_hash"),
+    preparedEvidenceUrl: text("prepared_evidence_url"),
+    network: text("network").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("sponsorships_spot_idx").on(table.spotId),
+    uniqueIndex("sponsorships_one_open_per_spot")
+      .on(table.spotId)
+      .where(sql`${table.status} in ('pending', 'funded', 'approved', 'disbursed')`),
+    check(
+      "sponsorships_status_check",
+      sql`${table.status} in ('pending', 'funded', 'approved', 'disbursed', 'failed', 'expired', 'cancelled')`,
+    ),
+  ],
+);
+
+export const chainTransactions = pgTable(
+  "chain_transactions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    sponsorshipId: uuid("sponsorship_id")
+      .notNull()
+      .references(() => sponsorships.id, { onDelete: "cascade" }),
+    operation: text("operation").notNull(),
+    hash: text("hash").notNull().unique(),
+    status: text("status").notNull(),
+    amountUsdc: money("amount_usdc"),
+    assetCode: text("asset_code"),
+    assetIssuer: text("asset_issuer"),
+    contractId: text("contract_id"),
+    sourceAccount: text("source_account"),
+    explorerUrl: text("explorer_url").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("chain_transactions_sponsorship_idx").on(table.sponsorshipId),
+    check("chain_transactions_operation_check", sql`${table.operation} in ('deploy', 'fund', 'evidence', 'approve', 'release')`),
+    check("chain_transactions_status_check", sql`${table.status} in ('verified', 'failed')`),
+  ],
+);
+
+export const campaignsRelations = relations(campaigns, ({ many }) => ({
+  spots: many(spots),
+}));
+
+export const spotsRelations = relations(spots, ({ one, many }) => ({
+  campaign: one(campaigns, { fields: [spots.campaignId], references: [campaigns.id] }),
+  sponsorships: many(sponsorships),
+}));
+
+export const sponsorshipsRelations = relations(sponsorships, ({ one, many }) => ({
+  spot: one(spots, { fields: [sponsorships.spotId], references: [spots.id] }),
+  transactions: many(chainTransactions),
+}));
+
+export const chainTransactionsRelations = relations(chainTransactions, ({ one }) => ({
+  sponsorship: one(sponsorships, {
+    fields: [chainTransactions.sponsorshipId],
+    references: [sponsorships.id],
+  }),
+}));
+
+export type Campaign = typeof campaigns.$inferSelect;
+export type Spot = typeof spots.$inferSelect;
+export type Sponsorship = typeof sponsorships.$inferSelect;
+export type ChainTransaction = typeof chainTransactions.$inferSelect;
