@@ -16,6 +16,7 @@ import { loadCampaign } from "@/lib/domain/queries";
 import { isTravel, type ProofType } from "@/lib/categories";
 import { CountUp } from "@/components/landing/motion";
 import { LocalDate } from "@/components/LocalDate";
+import { XlmEquivalent } from "@/components/XlmEquivalent";
 import { ProgressRing, SegmentedBar } from "@/components/ProgressVisual";
 import { DICT, LOCALE } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n-server";
@@ -129,6 +130,7 @@ export default async function CampaignPage({
               <CountUp value={Number(campaign.progress.raised)} prefix="$" decimals={2} locale={locale} />{" "}
               <span>{t.of} <CountUp value={Number(campaign.progress.total)} prefix="$" decimals={2} locale={locale} /> USDC</span>
             </span>
+            {network.name === "testnet" ? <XlmEquivalent usdc={campaign.progress.raised} /> : null}
             <span className="mono small muted">
               {(travel ? t.spotsFunded : t.milestonesFunded).replace("{a}", String(campaign.progress.fundedSpots)).replace("{b}", String(campaign.progress.totalSpots))}
             </span>

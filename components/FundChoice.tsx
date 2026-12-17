@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { fill, useI18n } from "@/components/I18n";
 import { InstallFreighter } from "@/components/InstallFreighter";
+import { XlmEquivalent } from "@/components/XlmEquivalent";
 import { SuccessCheck } from "@/components/SuccessCheck";
 import { useToast } from "@/components/Toast";
 import { connectFreighter } from "@/components/wallet";
@@ -184,6 +185,7 @@ function FundAllDesk({
         <span>{f.total}</span>
         <b className="mono">${total} USDC</b>
         <span className="small muted">{fill(f.milestonesCount, { n: campaign.spots.length })}</span>
+        {network.name === "testnet" ? <XlmEquivalent usdc={total} className="xlm-row" /> : null}
       </div>
 
       <div>

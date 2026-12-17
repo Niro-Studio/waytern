@@ -57,6 +57,8 @@ const ES: Record<string, string> = {
   "The reservation was not created.": "No se creó la reserva.",
   "The request failed.": "Falló la solicitud.",
   "The wallet did not sign.": "La wallet no firmó.",
+  "MetaMask on Stellar may require Mainnet and does not support this Testnet network. Use Varial for Testnet.":
+    "MetaMask en Stellar puede requerir Mainnet y no admite esta red Testnet. Usa Varial para Testnet.",
   "The wallet did not connect.": "La wallet no se conectó.",
   "The wallet did not return a signature.": "La wallet no devolvió una firma.",
   "The campaign deadline has passed, so this spot cannot be reserved.": "La fecha límite de la campaña ya pasó, así que este spot no se puede reservar.",

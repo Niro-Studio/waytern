@@ -347,3 +347,11 @@ body:not(:has(.lp2)) > .wrap { padding-top: 112px; }
 @media (prefers-reduced-motion: reduce) {
   .cp-share-btn, .cp-share-x, .fc-opt { transition: none; }
 }
+
+/* ---- Reflector XLM equivalent ---- */
+.xlm { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: #3b3f58; }
+.xlm-row { display: flex; margin: -4px 0 0; }
+.xlm-badge { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 999px; background: #eef1fb; color: #1f2766; font: 500 11px var(--font-geist), system-ui, sans-serif; text-decoration: none; }
+.xlm-badge i { width: 6px; height: 6px; border-radius: 50%; background: #1a7f3c; }
+.xlm-badge:hover { background: #e0e5f8; }
+.xlm-badge:focus-visible { outline: 2px solid var(--marian-blue); outline-offset: 2px; }

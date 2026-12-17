@@ -11,6 +11,7 @@ import { SPONSORING_PREVIEW_NOTE } from "@/lib/present";
 import { shortAddress } from "@/lib/stellar/addresses";
 import { InstallFreighter } from "@/components/InstallFreighter";
 import { LocalDate } from "@/components/LocalDate";
+import { XlmEquivalent } from "@/components/XlmEquivalent";
 import { SuccessCheck } from "@/components/SuccessCheck";
 import { useToast } from "@/components/Toast";
 import { connectFreighter } from "@/components/wallet";
@@ -194,6 +195,7 @@ export function SpotDesk({
         </div>
         <span className="mono">${spot.priceUsdc}</span>
       </div>
+      {network.name === "testnet" ? <XlmEquivalent usdc={spot.priceUsdc} className="xlm-row" /> : null}
       {travel ? <p className="gets">{d.sponsorGets} {spot.sponsorGets}</p> : <p className="gets">{conditionText}</p>}
       <p className="fine" style={{ marginTop: 0 }}>{travel ? d.recognition : d.recognitionOther}</p>
       <ol className="sp-steps" aria-label={d.stepsAria}>
