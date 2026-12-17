@@ -80,7 +80,7 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 /* Marquee */
 
 /* Sections */
-.lp2-section { width: min(1160px, calc(100% - 40px)); margin: 0 auto; padding: 88px 0 24px; scroll-margin-top: 24px; }
+.lp2-section { width: min(1160px, calc(100% - 40px)); margin: 0 auto; padding: 64px 0 16px; scroll-margin-top: 24px; }
 .lp2-head { display: grid; gap: 4px; margin-bottom: 40px; }
 .lp2-head.center { text-align: center; justify-items: center; }
 .lp2-h2 { font-size: clamp(32px, 5vw, 52px); font-weight: 500; max-width: 16ch; }
@@ -104,7 +104,12 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 .lp2-line { padding-top: 12px; border-top: 1px solid var(--lp-line); }
 .lp2-card[data-hot="true"] .lp2-line { border-color: rgba(255, 255, 255, 0.35); }
 .lp2-plus { margin-top: auto; align-self: flex-start; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: var(--penn-blue); border: 1px solid var(--lp-line); transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.4s ease; }
-.lp2-card[data-hot="true"] .lp2-plus { transform: translateX(6px) rotate(90deg); border-color: #fff; }
+.lp2-card[data-hot="true"] .lp2-plus { transform: translateX(6px); border-color: #fff; }
+.lp2-plus { position: relative; }
+.lp2-plus svg { position: absolute; transition: opacity 0.3s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
+.lp2-plus-b { opacity: 0; transform: translateX(-6px) scale(0.8); }
+.lp2-card[data-hot="true"] .lp2-plus-a { opacity: 0; transform: rotate(90deg) scale(0.8); }
+.lp2-card[data-hot="true"] .lp2-plus-b { opacity: 1; transform: none; }
 .lp2-sponsor { display: flex; flex-direction: column; gap: 14px; margin-top: 24px; }
 .lp2-sponsor p { margin: 0; color: var(--lp-muted); }
 
@@ -133,7 +138,7 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 .lp2-fine { margin: 20px 0 0; font-size: 13px; color: var(--lp-muted); }
 
 /* Why escrow: official stripes (light blue to lavender to linen to orange) with grain */
-.lp2-stripes-section { position: relative; isolation: isolate; overflow: hidden; margin: 96px 12px 0; border-radius: 28px; padding: 96px 0; color: var(--penn-blue); background: #e9e4ee; }
+.lp2-stripes-section { position: relative; isolation: isolate; overflow: hidden; margin: 64px 12px 0; border-radius: 28px; padding: 72px 0; color: var(--penn-blue); background: #e9e4ee; }
 .lp2-stripes { position: absolute; z-index: -3; top: 0; bottom: 0; left: -12%; width: 124%; will-change: transform;
   background:
     repeating-linear-gradient(90deg, rgba(10, 16, 71, 0.16) 0, rgba(10, 16, 71, 0) 14px, rgba(255, 255, 255, 0.28) 30px, rgba(10, 16, 71, 0.1) 44px),
@@ -164,7 +169,7 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
   .lp2-menu { display: none; }
   .lp2-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .lp2-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .lp2-section { padding-top: 120px; }
+  .lp2-section { padding-top: 88px; }
   }
 
 @media (prefers-reduced-motion: reduce) {
@@ -185,8 +190,11 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 .lp2-faq details[open] { border-color: var(--pumpkin); }
 .lp2-faq summary { cursor: pointer; list-style: none; min-height: 52px; display: flex; align-items: center; justify-content: space-between; font-weight: 500; }
 .lp2-faq summary::-webkit-details-marker { display: none; }
-.lp2-faq summary::after { content: "+"; font-weight: 400; font-size: 20px; transition: transform 0.3s ease; }
-.lp2-faq details[open] summary::after { transform: rotate(45deg); }
+.lp2-faq-ic { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--lp-line); transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, background-color 0.3s ease; }
+.lp2-faq-ic .v { transform-box: fill-box; transform-origin: center; transition: transform 0.3s ease, opacity 0.3s ease; }
+.lp2-faq details[open] .lp2-faq-ic { transform: rotate(180deg); border-color: var(--pumpkin); }
+.lp2-faq details[open] .lp2-faq-ic .v { transform: scaleY(0); opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .lp2-faq-ic, .lp2-faq-ic .v, .lp2-plus svg { transition: none; } }
 .lp2-faq p { margin: 0 0 18px; color: var(--lp-muted); line-height: 1.6; }
 
 /* Featured campaigns: rounded gray panel */

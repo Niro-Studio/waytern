@@ -27,7 +27,7 @@ type ExampleText = { title: string; owner: string; place: string; milestones: st
 
 export type Dict = {
   meta: { title: string; description: string };
-  nav: { how: string; campaigns: string; faq: string; cta: string; menu: string; wallet: string; main: string; lang: string };
+  nav: { how: string; campaigns: string; faq: string; cta: string; menu: string; wallet: string; account: string; main: string; lang: string };
   hero: { words: string[]; sub: string; start: string; explore: string };
   cases: { eyebrow: string; titleA: string; titleB: string; titleC: string; sub: string; items: Card[]; individual: { who: string; chips: string[]; progress: string }; community: { who: string; stages: string[] }; sponsorsLead: string; sponsorsRest: string; fundAll: string; soon: string };
   how: { eyebrow: string; titleA: string; titleB: string; sub: string; steps: Card[] };
@@ -35,7 +35,7 @@ export type Dict = {
   faq: { eyebrow: string; titleA: string; titleB: string; items: { q: string; a: string }[] };
   common: { types: Record<CampaignType, string>; categories: Record<Category, string> };
   escrow: { eyebrow: string; title: string; a: { t: string; p: string; link: string }; b: { t: string; p: string }; c: { t: string; p: string } };
-  footer: { about: string; product: string; browse: string; start: string; how: string; trust: string; escrowTestnet: string; proof: string; explorer: string; project: string; github: string; contact: string; terms: string; built: string; testnet: string; mainnet: string; noSponsoring: string };
+  footer: { about: string; product: string; browse: string; start: string; how: string; trust: string; escrowTestnet: string; proof: string; explorer: string; project: string; github: string; built: string; testnet: string; mainnet: string; noSponsoring: string };
   examples: Record<string, ExampleText>;
 };
 
@@ -45,7 +45,7 @@ export const DICT: Record<Lang, Dict> = {
       title: "Waytern · Back the people and projects moving forward.",
       description: "A marketplace of campaigns with milestones funded in escrow on Stellar. Your USDC is held in escrow and released when a milestone is met.",
     },
-    nav: { how: "How it works", campaigns: "Campaigns", faq: "FAQ", cta: "Start a campaign", menu: "Menu", wallet: "Connect wallet", main: "Main", lang: "Language" },
+    nav: { how: "How it works", campaigns: "Campaigns", faq: "FAQ", cta: "Start a campaign", menu: "Menu", wallet: "Connect wallet", account: "Account", main: "Main", lang: "Language" },
     hero: {
       words: ["Back", "the", "people", "and", "projects", "moving", "forward."],
       sub: "Waytern is a marketplace of campaigns with milestones funded in escrow. Your USDC is held on Stellar and released when a milestone is met.",
@@ -135,7 +135,7 @@ export const DICT: Record<Lang, Dict> = {
       about: "Campaigns with milestones funded in escrow. USDC waits on Stellar and is released when a milestone is met.",
       product: "Product", browse: "Browse campaigns", start: "Start a campaign", how: "How it works",
       trust: "Trust", escrowTestnet: "Escrow and testnet", proof: "Proof of attendance", explorer: "Stellar Expert",
-      project: "Project", github: "GitHub", contact: "Contact", terms: "Terms",
+      project: "Project", github: "GitHub",
       built: "Built on Stellar",
       testnet: "Stellar testnet · test USDC only, no real money moves yet",
       mainnet: "Stellar mainnet · real USDC · this software is not audited",
@@ -148,7 +148,7 @@ export const DICT: Record<Lang, Dict> = {
       title: "Waytern · Apoya a las personas y proyectos que siguen avanzando.",
       description: "Un marketplace de campañas con hitos financiados en escrow sobre Stellar. Tu USDC queda en escrow y se libera cuando se cumple un hito.",
     },
-    nav: { how: "Cómo funciona", campaigns: "Campañas", faq: "Preguntas", cta: "Crear una campaña", menu: "Menú", wallet: "Conectar wallet", main: "Principal", lang: "Idioma" },
+    nav: { how: "Cómo funciona", campaigns: "Campañas", faq: "Preguntas", cta: "Crear una campaña", menu: "Menú", wallet: "Conectar wallet", account: "Cuenta", main: "Principal", lang: "Idioma" },
     hero: {
       words: ["Apoya", "a", "las", "personas", "y", "proyectos", "que", "siguen", "avanzando."],
       sub: "Waytern es un marketplace de campañas con hitos financiados en escrow. Tu USDC queda en Stellar y se libera cuando se cumple un hito.",
@@ -238,7 +238,7 @@ export const DICT: Record<Lang, Dict> = {
       about: "Campañas con hitos financiados en escrow. El USDC espera en Stellar y se libera cuando se cumple un hito.",
       product: "Producto", browse: "Ver campañas", start: "Crear una campaña", how: "Cómo funciona",
       trust: "Confianza", escrowTestnet: "Escrow y testnet", proof: "Prueba de asistencia", explorer: "Stellar Expert",
-      project: "Proyecto", github: "GitHub", contact: "Contacto", terms: "Términos",
+      project: "Proyecto", github: "GitHub",
       built: "Construido sobre Stellar",
       testnet: "Stellar testnet · solo USDC de prueba, todavía no se mueve dinero real",
       mainnet: "Stellar mainnet · USDC real · este software no está auditado",

@@ -32,7 +32,7 @@ export function CheckIcon() {
 
 export function SpotIcon({ name }: { name: string }) {
   const key = name.toLowerCase();
-  if (key.includes("lodg") || key.includes("hotel") || key.includes("stay") || key.includes("room")) return <BedIcon />;
-  if (key.includes("ticket") || key.includes("pass") || key.includes("badge")) return <TicketIcon />;
+  if (key.includes("lodg") || key.includes("hotel") || key.includes("stay") || key.includes("room") || key.includes("alojam") || key.includes("hosped") || key.includes("hospeda") || key.includes("habitaci")) return <BedIcon />;
+  if (key.includes("ticket") || key.includes("pass") || key.includes("badge") || key.includes("entrada") || key.includes("boleto") || key.includes("pase") || key.includes("acreditaci")) return <TicketIcon />;
   return <PlaneIcon />;
 }

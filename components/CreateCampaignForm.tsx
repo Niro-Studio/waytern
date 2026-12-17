@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useI18n } from "@/components/I18n";
+import { fill, useI18n } from "@/components/I18n";
 import { CampaignTile } from "@/components/landing/CampaignTile";
 import { StaggerList } from "@/components/landing/motion";
+import { StepPanel, scrollToTop, useFocusField } from "@/components/StepPanel";
+import { SuccessCheck } from "@/components/SuccessCheck";
+import { useToast } from "@/components/Toast";
 import { DICT, LOCALE } from "@/lib/i18n";
 import { InstallFreighter } from "@/components/InstallFreighter";
 import { connectFreighter, signOwnershipMessage } from "@/components/wallet";
@@ -27,6 +30,9 @@ export function CreateCampaignForm({
   const router = useRouter();
   const { t: app, common, lang, err } = useI18n();
   const t = app.create;
+  const toast = useToast();
+  const [dir, setDir] = useState<1 | -1>(1);
+  const [published, setPublished] = useState(false);
   const [step, setStep] = useState(1);
   const [spots, setSpots] = useState<SpotDraft[]>(() =>
     lang === "es"
@@ -74,24 +80,26 @@ export function CreateCampaignForm({
   });
 
   function showIssue(issue: FieldIssue) {
+    setDir(issue.step > step ? 1 : -1);
     setStep(issue.step);
     setError(err(issue.message));
     setFocusField(issue.field);
     setFocusTick((current) => current + 1);
   }
 
-  useEffect(() => {
-    if (!focusField) return;
-    const node = document.querySelector<HTMLElement>(`[data-field="${CSS.escape(focusField)}"]`);
-    node?.focus({ preventScroll: true });
-    const message = document.getElementById("field-error");
-    (message ?? node)?.scrollIntoView({ block: "center" });
-  }, [focusField, focusTick, step]);
+  useFocusField(focusField, focusTick, step);
+
+  function changeStep(next: number) {
+    setDir(next > step ? 1 : -1);
+    setStep(next);
+    scrollToTop();
+  }
 
   async function connect() {
     setError(null);
     const connected = await connectFreighter(networkName);
     setAddress(connected);
+    toast.push("success", app.toast.walletConnected);
     return connected;
   }
 
@@ -105,7 +113,7 @@ export function CreateCampaignForm({
     }
     setError(null);
     setFocusField(null);
-    setStep(next);
+    changeStep(next);
   }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -130,7 +138,9 @@ export function CreateCampaignForm({
       });
       const challenge = (await challengeResponse.json()) as { message?: string; token?: string; error?: { message: string } };
       if (!challengeResponse.ok || !challenge.message || !challenge.token) {
-        setError(err(challenge.error?.message ?? t.walletFail));
+        const failure = err(challenge.error?.message ?? t.walletFail);
+        setError(failure);
+        toast.push("error", failure);
         setBusy(false);
         return;
       }
@@ -165,10 +175,15 @@ export function CreateCampaignForm({
         setFocusTick((current) => current + 1);
         return;
       }
-      router.push(`/c/${payload.slug}`);
+      setPublished(true);
+      toast.push("success", app.toast.published);
+      scrollToTop();
+      window.setTimeout(() => router.push(`/c/${payload.slug}`), 1300);
     } catch (caught) {
       setBusy(false);
-      setError(err(caught instanceof Error ? caught.message : "The wallet did not sign."));
+      const failure = err(caught instanceof Error ? caught.message : "The wallet did not sign.");
+      setError(failure);
+      toast.push("error", failure);
     }
   }
 
@@ -196,6 +211,16 @@ export function CreateCampaignForm({
       <p id="field-error" className="form-error" role="alert">{error}</p>
     ) : null;
 
+  if (published) {
+    return (
+      <div className="publish-ok" role="status">
+        <SuccessCheck size={88} />
+        <h2 className="cf-h">{t.publishedTitle}</h2>
+        <p className="cf-sub">{t.publishedBody}</p>
+      </div>
+    );
+  }
+
   return (
     <form onSubmit={onSubmit} noValidate>
       <div className="stepper" aria-label={t.aria}>
@@ -205,7 +230,9 @@ export function CreateCampaignForm({
         ))}
       </div>
 
-      <div className="form-grid" hidden={step !== 1}>
+      <StepPanel stepKey={step} dir={dir}>
+      {step === 1 ? (
+      <div className="form-grid">
         <label>
           {t.yourName}
           <input data-field="builderName" name="builderName" required minLength={2} maxLength={80} value={builderName} aria-invalid={invalid("builderName")} onChange={(event) => setBuilderName(event.target.value)} />
@@ -240,8 +267,10 @@ export function CreateCampaignForm({
         </label>
         <button type="button" className="btn primary" onClick={() => go(2)}>{t.continue}</button>
       </div>
+      ) : null}
 
-      <div className="form-grid" hidden={step !== 2}>
+      {step === 2 ? (
+      <div className="form-grid">
         <p className="mono" style={{ margin: 0 }}>{t.goal}: ${goal} USDC</p>
         {spots.map((spot, index) => (
           <div className="spot-draft" key={index}>
@@ -279,13 +308,27 @@ export function CreateCampaignForm({
           {fieldError("budgetUsdc")}
         </label>
         <div className="row">
-          <button type="button" className="btn secondary" onClick={() => setStep(1)}>{t.back}</button>
+          <button type="button" className="btn secondary" onClick={() => changeStep(1)}>{t.back}</button>
           <button type="button" className="btn primary" onClick={() => go(3)}>{t.continue}</button>
         </div>
       </div>
+      ) : null}
 
-      <div className="form-grid" hidden={step !== 3}>
-        <StaggerList className="lp2-grid cl-preview"><CampaignTile card={preview} text={{ common, featured: DICT[lang].featured, locale: LOCALE[lang] }} /></StaggerList>
+      {step === 3 ? (
+      <div className="form-grid">
+        <StaggerList className="lp2-grid cl-preview"><CampaignTile card={preview} text={{ common, featured: DICT[lang].featured, locale: LOCALE[lang], goal: fill(t.goalLine, { amount: goal }) }} /></StaggerList>
+        <section className="rv-break" aria-label={t.breakdownTitle}>
+          <h3>{t.breakdownTitle}</h3>
+          <ul>
+            {spots.map((item, index) => (
+              <li key={index}>
+                <span>{item.name.trim() || t.previewSpot}</span>
+                <b>${formatCents(readCents(item.priceUsdc) ?? 0n)} USDC</b>
+              </li>
+            ))}
+          </ul>
+          <div className="rv-total"><span>{t.totalGoal}</span><b>${goal} USDC</b></div>
+        </section>
         <ul className="preview-spots">
           {spots.map((spot, index) => (
             <li key={index}>
@@ -311,17 +354,19 @@ export function CreateCampaignForm({
           {fieldError("releaseCondition")}
         </label>
         <div className="row">
-          <button type="button" className="btn secondary" onClick={() => void connect().catch((caught: unknown) => setError(err(caught instanceof Error ? caught.message : "The wallet did not connect.")))}>
+          <button type="button" className="btn secondary" onClick={() => void connect().catch((caught: unknown) => { const failure = err(caught instanceof Error ? caught.message : "The wallet did not connect."); setError(failure); toast.push("error", failure); })}>
             {address ? t.connected : t.connect}
           </button>
           <InstallFreighter />
         </div>
         {address ? <p className="mono">{address}</p> : <p className="small muted">{t.connectHint}</p>}
         <div className="row">
-          <button type="button" className="btn secondary" onClick={() => setStep(2)}>{t.back}</button>
+          <button type="button" className="btn secondary" onClick={() => changeStep(2)}>{t.back}</button>
           <button type="submit" className="btn primary lg" disabled={busy}>{busy ? t.publishing : t.publish}</button>
         </div>
       </div>
+      ) : null}
+      </StepPanel>
       {error && !focusField ? <p className="form-error" role="alert">{error}</p> : null}
     </form>
   );

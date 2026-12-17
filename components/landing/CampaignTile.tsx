@@ -17,6 +17,8 @@ export type TileText = {
   common: Dict["common"];
   featured: Dict["featured"];
   locale: string;
+  /** Preview before publishing: show the goal instead of "$0 of $X". */
+  goal?: string;
 };
 
 /** Campaign card: gradient header with the category icon, progress and milestone chips. */
@@ -39,12 +41,18 @@ export function CampaignTile({ card, text }: { card: LandingCampaign; text: Tile
       <div className="lp2-ct-body">
         <h3>{card.title}</h3>
         <p className="lp2-owner">{[card.owner, card.place].filter(Boolean).join(" · ")}</p>
-        <p className="lp2-money">
-          <CountUp value={card.raised} prefix="$" locale={text.locale} /> <span>{featured.of} ${card.total.toLocaleString(text.locale)} USDC</span>
-        </p>
-        <div className="lp2-meter" role="img" aria-label={`${card.raised} ${featured.of} ${card.total} USDC ${featured.funded}`}>
-          <i style={{ transform: `scaleX(${percent / 100})` }} />
-        </div>
+        {text.goal ? (
+          <p className="lp2-money lp2-goal">{text.goal}</p>
+        ) : (
+          <>
+            <p className="lp2-money">
+              <CountUp value={card.raised} prefix="$" locale={text.locale} /> <span>{featured.of} ${card.total.toLocaleString(text.locale)} USDC</span>
+            </p>
+            <div className="lp2-meter" role="img" aria-label={`${card.raised} ${featured.of} ${card.total} USDC ${featured.funded}`}>
+              <i style={{ transform: `scaleX(${percent / 100})` }} />
+            </div>
+          </>
+        )}
         <ul className="lp2-chips" aria-label={featured.milestones}>
           {card.milestones.slice(0, 4).map((milestone) => (
             <li key={milestone.name}>{milestone.name}</li>

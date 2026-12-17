@@ -84,7 +84,12 @@ export default async function HomePage() {
         <Reveal className="lp2-faq">
           {t.faq.items.map((item, index) => (
             <details key={item.q} open={index === 0}>
-              <summary>{item.q}</summary>
+              <summary>
+                {item.q}
+                <span className="lp2-faq-ic" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path className="h" d="M1 7h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /><path className="v" d="M7 1v12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+                </span>
+              </summary>
               <p>{item.a}</p>
             </details>
           ))}

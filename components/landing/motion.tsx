@@ -44,26 +44,27 @@ export function StaggerList({ children, className }: { children: React.ReactNode
 }
 
 /** Counts up to `value` when scrolled into view. Writes to the DOM node directly (no re-renders). */
-export function CountUp({ value, prefix = "", suffix = "", locale = "en-US" }: { value: number; prefix?: string; suffix?: string; locale?: string }) {
+export function CountUp({ value, prefix = "", suffix = "", locale = "en-US", decimals = 0 }: { value: number; prefix?: string; suffix?: string; locale?: string; decimals?: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true });
   const reduce = useReducedMotion();
   useEffect(() => {
     const node = ref.current;
     if (!node || !inView || reduce) return;
+    const fmt = (n: number) => n.toLocaleString(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
     const controls = animate(0, value, {
       duration: 1.4,
       ease: [0.22, 1, 0.36, 1],
       onUpdate: (latest) => {
-        node.textContent = `${prefix}${Math.round(latest).toLocaleString(locale)}${suffix}`;
+        node.textContent = `${prefix}${fmt(latest)}${suffix}`;
       },
     });
     return () => controls.stop();
-  }, [inView, reduce, value, prefix, suffix, locale]);
+  }, [inView, reduce, value, prefix, suffix, locale, decimals]);
   return (
     <span ref={ref}>
       {prefix}
-      {value.toLocaleString(locale)}
+      {value.toLocaleString(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}
       {suffix}
     </span>
   );

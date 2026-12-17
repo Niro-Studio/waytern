@@ -11,7 +11,9 @@ import { campaigns } from "@/lib/db/schema";
 import { liveProbe } from "@/lib/domain/live";
 import { loadCampaign } from "@/lib/domain/queries";
 import { isTravel, type ProofType } from "@/lib/categories";
-import { formatUtc } from "@/lib/format";
+import { CountUp } from "@/components/landing/motion";
+import { LocalDate } from "@/components/LocalDate";
+import { ProgressRing, SegmentedBar } from "@/components/ProgressVisual";
 import { DICT, LOCALE } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n-server";
 import { APP } from "@/lib/i18n-app";
@@ -106,7 +108,7 @@ export default async function CampaignPage({
           </div>
           <dl className="cp-facts">
             {travel ? <div><dt>{t.event}</dt><dd>{campaign.eventName}</dd></div> : <div><dt>{t.category}</dt><dd>{common.categories[campaign.category]}</dd></div>}
-            {campaign.deadline ? <div><dt>{t.deadline}</dt><dd>{formatUtc(campaign.deadline, locale)}</dd></div> : null}
+            {campaign.deadline ? <div><dt>{t.deadline}</dt><dd><LocalDate iso={campaign.deadline} locale={locale} /></dd></div> : null}
             <div><dt>{t.escrow}</dt><dd>{t.escrowValue}</dd></div>
           </dl>
         </div>
@@ -115,15 +117,31 @@ export default async function CampaignPage({
       {campaign.isExample ? <p className="info" style={{ marginTop: 18 }}>{t.exampleNote}</p> : null}
 
       <div className="prog cp-prog">
-        <div className="row">
-          <span className="big">${campaign.progress.raised} <span>{t.of} ${campaign.progress.total} USDC</span></span>
-          <span className="mono small muted">
-            {(travel ? t.spotsFunded : t.milestonesFunded).replace("{a}", String(campaign.progress.fundedSpots)).replace("{b}", String(campaign.progress.totalSpots))}
-          </span>
+        <div className="pv-top">
+          <ProgressRing
+            percent={campaign.progress.percent}
+            label={t.ringLabel.replace("{p}", String(Math.round(campaign.progress.percent)))}
+            locale={locale}
+          />
+          <div className="pv-amount">
+            <span className="big">
+              <CountUp value={Number(campaign.progress.raised)} prefix="$" decimals={2} locale={locale} />{" "}
+              <span>{t.of} <CountUp value={Number(campaign.progress.total)} prefix="$" decimals={2} locale={locale} /> USDC</span>
+            </span>
+            <span className="mono small muted">
+              {(travel ? t.spotsFunded : t.milestonesFunded).replace("{a}", String(campaign.progress.fundedSpots)).replace("{b}", String(campaign.progress.totalSpots))}
+            </span>
+          </div>
         </div>
-        <div className="bar lg" role="img" aria-label={`${campaign.progress.raised} ${t.of} ${campaign.progress.total} USDC`}>
-          <i style={{ width: `${Math.min(campaign.progress.percent, 100)}%` }} />
-        </div>
+        <SegmentedBar
+          segments={campaign.spots.map((spot) => ({
+            name: spot.name,
+            amount: spot.priceUsdc,
+            filled: ["funded", "approved", "disbursed"].includes(spot.status),
+          }))}
+          fundedLabel={t.legendFunded}
+          openLabel={t.legendOpen}
+        />
         {travel ? (
           <p className="small muted" style={{ marginTop: 10 }}>
             {t.stated.replace("{budget}", campaign.budgetUsdc).replace("{missing}", campaign.missingAmountUsdc)}
@@ -232,7 +250,7 @@ export default async function CampaignPage({
                 <div className="fact">
                   <span className="fact-ic"><CalendarI size={20} /></span>
                   <div className="k">{t.deadline}</div>
-                  <div className="v">{formatUtc(campaign.deadline, locale)}</div>
+                  <div className="v"><LocalDate iso={campaign.deadline} locale={locale} /></div>
                 </div>
               ) : null}
               <div className="fact">

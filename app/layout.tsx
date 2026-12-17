@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Inter } from "next/font/google";
 import { getNetwork, isEscrowConfigured } from "@/lib/config";
 import { I18nProvider } from "@/components/I18n";
 import { SiteNav } from "@/components/SiteNav";
+import { ToastProvider } from "@/components/Toast";
 import { DICT } from "@/lib/i18n";
 import { APP } from "@/lib/i18n-app";
 import { getLang } from "@/lib/i18n-server";
@@ -39,8 +40,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={lang}>
       <body className={`${inter.variable} ${mono.variable} ${geist.variable} ${geistMono.variable}`}>
         <I18nProvider lang={lang} app={APP[lang]} common={t.common}>
-          <SiteNav t={t.nav} lang={lang} />
-          <div className="wrap">{children}</div>
+          <ToastProvider>
+            <SiteNav t={t.nav} lang={lang} />
+            <div className="wrap">{children}</div>
+          </ToastProvider>
         </I18nProvider>
         <footer className="site-foot">
           <div className="foot-bar" aria-hidden="true" />
@@ -70,12 +73,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <h4>{t.footer.project}</h4>
                 <ul>
                   <li><a href="https://github.com/WayTern-Labs/waytern">{t.footer.github}</a></li>
-                  <li><a href="https://github.com/WayTern-Labs/waytern">{t.footer.contact}</a></li>
-                  <li><a href="#legal">{t.footer.terms}</a></li>
                 </ul>
               </div>
             </div>
-            <div className="foot-legal" id="legal">
+            <div className="foot-legal">
               <span>© 2026 Waytern · {t.footer.built} {network.name}</span>
               <span className="foot-net">
                 {network.name === "testnet" ? t.footer.testnet : t.footer.mainnet}

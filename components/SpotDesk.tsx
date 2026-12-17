@@ -4,13 +4,15 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SpotIcon } from "@/components/icons";
 import type { CampaignView, SpotView } from "@/lib/domain/queries";
-import { useI18n, fill } from "@/components/I18n";
+import { fill, useI18n } from "@/components/I18n";
 import { CategoryIcon } from "@/components/Icons2";
 import { isTravel } from "@/lib/categories";
-import { formatUtc } from "@/lib/format";
 import { SPONSORING_PREVIEW_NOTE, spotTone } from "@/lib/present";
 import { shortAddress } from "@/lib/stellar/addresses";
 import { InstallFreighter } from "@/components/InstallFreighter";
+import { LocalDate } from "@/components/LocalDate";
+import { SuccessCheck } from "@/components/SuccessCheck";
+import { useToast } from "@/components/Toast";
 import { connectFreighter, signWithFreighter } from "@/components/wallet";
 
 type NetworkProps = {
@@ -40,12 +42,14 @@ export function SpotDesk({
   const router = useRouter();
   const { t, locale, err } = useI18n();
   const d = t.desk;
+  const toast = useToast();
   const travel = isTravel(campaign.category);
   const conditionText = spot.releaseCondition ?? campaign.releaseCondition ?? "";
   const [address, setAddress] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ code?: string; message: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [noticeOk, setNoticeOk] = useState(false);
   const [evidenceUrl, setEvidenceUrl] = useState(spot.sponsorship?.evidenceUrl ?? campaign.evidenceUrl ?? "");
   const [sponsorName, setSponsorName] = useState("");
   const [sponsorUrl, setSponsorUrl] = useState("");
@@ -68,12 +72,27 @@ export function SpotDesk({
   const isSponsor = Boolean(address && sponsorship && address === sponsorship.sponsorAddress);
   const isBuilder = Boolean(address && address === campaign.builderAddress);
 
+  function notify(message: string) {
+    setNotice(message);
+    setNoticeOk(true);
+    toast.push("success", message);
+  }
+
+  function info(message: string) {
+    setNotice(message);
+    setNoticeOk(false);
+    toast.push("info", message);
+  }
+
   async function connect() {
     setError(null);
     try {
       setAddress(await connectFreighter(network.name));
+      toast.push("success", t.toast.walletConnected);
     } catch (caught) {
-      setError({ message: caught instanceof Error ? caught.message : d.walletNoConnect });
+      const message = caught instanceof Error ? caught.message : d.walletNoConnect;
+      setError({ message });
+      toast.push("error", err(message));
     }
   }
 
@@ -88,6 +107,7 @@ export function SpotDesk({
       const coded = caught as Error & { code?: string };
       if (coded.code && previewClosed({ code: coded.code, message: coded.message })) console.info(coded.code);
       setError({ code: coded.code, message: coded.message });
+      if (!previewClosed({ code: coded.code, message: coded.message })) toast.push("error", err(coded.message));
     } finally {
       setBusy(false);
     }
@@ -115,7 +135,7 @@ export function SpotDesk({
         await signStep(sponsorshipId, "deploy", address);
       }
       await signStep(sponsorshipId, "fund", address);
-      setNotice(d.funded);
+      notify(d.funded);
     });
   }
 
@@ -150,7 +170,8 @@ export function SpotDesk({
   }
 
   const tone = spotTone(spot.status);
-  const step = !address ? 1 : spot.status === "disbursed" ? 3 : 2;
+  // Where this spot is, so the stepper is right for anyone looking at it: wallet, funding, release.
+  const stepNow = spot.status === "disbursed" ? 4 : spot.status === "funded" || spot.status === "approved" ? 3 : address ? 2 : 1;
 
   return (
     <section className="box stack">
@@ -170,19 +191,29 @@ export function SpotDesk({
       </div>
       {travel ? <p className="gets">{d.sponsorGets} {spot.sponsorGets}</p> : <p className="gets">{conditionText}</p>}
       <p className="fine" style={{ marginTop: 0 }}>{travel ? d.recognition : d.recognitionOther}</p>
-      <ol className="tl">
-        <li className={step === 1 ? "on" : ""}>
-          <span className="n">1</span>
-          <div><b>{d.step1}</b><span>{fill(d.step1Sub, { network: network.name })}</span></div>
-        </li>
-        <li className={step === 2 ? "on" : ""}>
-          <span className="n">2</span>
-          <div><b>{d.step2}</b><span>{fill(d.step2Sub, { amount: `$${spot.priceUsdc}`, asset: `${network.name === "testnet" ? d.step2Test : ""}${network.usdcCode}` })}</span></div>
-        </li>
-        <li className={step === 3 ? "on" : ""}>
-          <span className="n">3</span>
-          <div><b>{d.step3}</b><span>{d.step3Sub}</span></div>
-        </li>
+      <ol className="sp-steps" aria-label={d.stepsAria}>
+        {[
+          [d.step1, fill(d.step1Sub, { network: network.name })],
+          [d.step2, fill(d.step2Sub, { amount: `$${spot.priceUsdc}`, asset: `${network.name === "testnet" ? d.step2Test : ""}${network.usdcCode}` })],
+          [d.step3, d.step3Sub],
+        ].map(([title, sub], index) => {
+          const number = index + 1;
+          const state = stepNow > number ? "done" : stepNow === number ? "on" : "todo";
+          return (
+            <li key={title} className={state} aria-current={state === "on" ? "step" : undefined}>
+              <span className="n">
+                {state === "done" ? (
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 7.4l2.6 2.6L11 4.4" /></svg>
+                ) : number}
+              </span>
+              <div>
+                <b>{title}</b>
+                <span>{sub}</span>
+                {state !== "todo" ? <span className="sr-only">{state === "done" ? d.stepDone : d.stepCurrent}</span> : null}
+              </div>
+            </li>
+          );
+        })}
       </ol>
 
       {!escrowConfigured ? <p className="info">{d.previewClosed}</p> : null}
@@ -233,7 +264,7 @@ export function SpotDesk({
                 signer: address,
                 step: sponsorship.escrowContractId ? "fund" : "deploy",
               });
-              setNotice(
+              info(
                 result.releasedReservation
                   ? d.cancelledAvailable
                   : d.cancelledPending,
@@ -252,7 +283,7 @@ export function SpotDesk({
             event.preventDefault();
             void run(async () => {
               await signStep(sponsorship.id, "evidence", address, { evidenceUrl });
-              setNotice(d.evidenceSubmitted);
+              notify(d.evidenceSubmitted);
             });
           }}
         >
@@ -267,7 +298,7 @@ export function SpotDesk({
       {address && isSponsor && spot.status === "funded" && sponsorship?.evidenceUrl ? (
         <button type="button" className="btn primary" disabled={busy} onClick={() => run(async () => {
           await signStep(sponsorship.id, "approve", address);
-          setNotice(d.approved);
+          notify(d.approved);
         })}>
           {d.approve}
         </button>
@@ -276,7 +307,7 @@ export function SpotDesk({
       {address && isSponsor && spot.status === "approved" && sponsorship ? (
         <button type="button" className="btn primary" disabled={busy} onClick={() => run(async () => {
           await signStep(sponsorship.id, "release", address);
-          setNotice(d.disbursed);
+          notify(d.disbursed);
         })}>
           {d.release}
         </button>
@@ -290,36 +321,44 @@ export function SpotDesk({
           {previewClosed(error) ? d.previewClosed : err(error.message)}
         </p>
       ) : null}
-      {notice ? <p className="ok">{notice}</p> : null}
+      {notice ? <p className="ok">{noticeOk ? <SuccessCheck size={22} /> : null}<span>{notice}</span></p> : null}
 
       <dl>
         <dt>{d.amount}</dt>
         <dd className="amount">{spot.priceUsdc} {network.usdcCode}</dd>
         <dt>{d.network}</dt>
         <dd>{network.name}</dd>
-        <dt>{d.passphrase}</dt>
-        <dd className="mono">{network.passphrase}</dd>
-        <dt>{d.issuer}</dt>
-        <dd className="mono">{network.usdcIssuer}</dd>
         <dt>{d.condition}</dt>
         <dd>{conditionText}</dd>
         <dt>{d.destination}</dt>
-        <dd className="mono">{campaign.builderName}<br />{campaign.builderAddress}</dd>
-        <dt>{d.approver}</dt>
-        <dd>{sponsorship ? <span className="mono">{shortAddress(sponsorship.approverAddress)}</span> : d.approverDefault}</dd>
-        <dt>{d.releaseSigner}</dt>
-        <dd>{sponsorship ? <span className="mono">{shortAddress(sponsorship.releaseSignerAddress)}</span> : d.releaseSignerDefault}</dd>
-        <dt>{d.resolver}</dt>
-        <dd className="mono">{sponsorship ? shortAddress(sponsorship.disputeResolverAddress) : d.resolverDefault}</dd>
-        <dt>{d.escrowLabel}</dt>
-        <dd className="mono">{sponsorship?.escrowContractId ?? d.escrowDefault}</dd>
+        <dd>{campaign.builderName} · <span className="mono">{shortAddress(campaign.builderAddress)}</span></dd>
         {sponsorship ? (
           <>
             <dt>{d.reservedUntil}</dt>
-            <dd>{formatUtc(sponsorship.reservedUntil, locale)}</dd>
+            <dd><LocalDate iso={new Date(sponsorship.reservedUntil).toISOString()} locale={locale} time /></dd>
           </>
         ) : null}
       </dl>
+
+      <details className="tech">
+        <summary>{d.technical}</summary>
+        <dl>
+          <dt>{d.passphrase}</dt>
+          <dd className="mono">{network.passphrase}</dd>
+          <dt>{d.issuer}</dt>
+          <dd className="mono">{network.usdcIssuer}</dd>
+          <dt>{d.destination}</dt>
+          <dd className="mono">{campaign.builderAddress}</dd>
+          <dt>{d.approver}</dt>
+          <dd>{sponsorship ? <span className="mono">{shortAddress(sponsorship.approverAddress)}</span> : d.approverDefault}</dd>
+          <dt>{d.releaseSigner}</dt>
+          <dd>{sponsorship ? <span className="mono">{shortAddress(sponsorship.releaseSignerAddress)}</span> : d.releaseSignerDefault}</dd>
+          <dt>{d.resolver}</dt>
+          <dd className="mono">{sponsorship ? shortAddress(sponsorship.disputeResolverAddress) : d.resolverDefault}</dd>
+          <dt>{d.escrowLabel}</dt>
+          <dd className="mono">{sponsorship?.escrowContractId ?? d.escrowDefault}</dd>
+        </dl>
+      </details>
 
       <h3>{d.transactions}</h3>
       {transactionRows.length === 0 ? (

@@ -148,12 +148,23 @@ export async function loadAccount(db: Database, address: string) {
     .where(eq(sponsorships.sponsorAddress, address))
     .orderBy(desc(sponsorships.createdAt));
   return {
-    campaigns: built.map((campaign) => ({
-      slug: campaign.slug,
-      eventName: campaign.title,
-      isExample: campaign.isExample,
-      network: campaign.network,
-    })),
+    campaigns: await Promise.all(
+      built.map(async (campaign) => {
+        const rows = await db.select().from(spots).where(eq(spots.campaignId, campaign.id)).orderBy(asc(spots.sortOrder));
+        const progress = campaignProgress(rows);
+        return {
+          slug: campaign.slug,
+          eventName: campaign.title,
+          isExample: campaign.isExample,
+          network: campaign.network,
+          category: campaign.category,
+          raised: progress.raised,
+          total: progress.total,
+          percent: progress.percent,
+          spots: rows.map((spot) => ({ name: spot.name, status: spot.status, priceUsdc: formatCampaignUsdc(spot.priceUsdc) })),
+        };
+      }),
+    ),
     sponsorships: sponsored.map((row) => ({
       id: row.sponsorship.id,
       status: row.sponsorship.status,
