@@ -74,7 +74,7 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 .lp2-hero-in a { pointer-events: auto; }
 .lp2-hero-title { font-size: 36px; line-height: 1.05; font-weight: 500; letter-spacing: -0.03em; }
 .lp2-word { display: inline-block; margin-right: 0.22em; will-change: transform, opacity, filter; }
-.lp2-hero-sub { max-width: 560px; text-wrap: balance; margin: 22px auto 0; font-size: 16px; line-height: 1.55; font-weight: 500; color: #fff; }
+.lp2-hero-sub { max-width: 520px; margin: 22px auto 0; font-size: 16px; line-height: 1.55; font-weight: 500; color: #fff; }
 .lp2-hero-ctas { display: flex; flex-direction: column; gap: 10px; align-items: stretch; margin-top: 30px; }
 
 /* Marquee */
@@ -267,25 +267,3 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 @media (prefers-reduced-motion: reduce) {
   .lp2-ct, .lp2-ct-icon { transition: none; }
 }
-
-/* Hero line art */
-.lp2-art-wrap { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-.lp2-art { position: absolute; will-change: transform; }
-.lp2-art svg { display: block; width: 100%; height: auto; overflow: visible; }
-.lp2-art.left { left: 3%; top: 50%; width: clamp(190px, 20vw, 320px); margin-top: calc(clamp(190px, 20vw, 320px) * -0.4); }
-.lp2-art.right { right: 3%; top: 50%; width: clamp(150px, 17vw, 260px); margin-top: calc(clamp(150px, 17vw, 260px) * -0.62); }
-.art-flow { stroke-dasharray: 3 7; animation: art-flow 2.6s linear infinite; }
-.art-node circle { fill: rgba(255, 255, 255, 0.22); }
-.art-node circle:last-child { fill: none; }
-.art-node, .art-pulse { transform-box: fill-box; transform-origin: center; animation: art-pulse 3.6s ease-in-out infinite; }
-@keyframes art-flow { to { stroke-dashoffset: -20; } }
-@keyframes art-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.55; transform: scale(1.12); } }
-@media (prefers-reduced-motion: reduce) { .art-flow, .art-node, .art-pulse { animation: none; } }
-@media (max-width: 767px) {
-  .lp2-art-wrap { opacity: 0.12; }
-  .lp2-art.left { left: -4%; top: auto; bottom: 14px; width: 150px; margin-top: 0; }
-  .lp2-art.right { right: -2%; top: auto; bottom: 10px; width: 112px; margin-top: 0; }
-}
-.lp2-arr { display: inline-block; transition: transform 0.25s ease; }
-.lp2-btn.white:hover .lp2-arr, .lp2-btn.white:focus-visible .lp2-arr { transform: translateX(3px); }
-@media (prefers-reduced-motion: reduce) { .lp2-arr { transition: none; } }

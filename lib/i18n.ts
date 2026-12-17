@@ -48,7 +48,7 @@ export const DICT: Record<Lang, Dict> = {
     nav: { how: "How it works", campaigns: "Campaigns", faq: "FAQ", cta: "Start a campaign", menu: "Menu", wallet: "Connect wallet", account: "Account", main: "Main", lang: "Language" },
     hero: {
       words: ["Back", "the", "people", "and", "projects", "moving", "forward."],
-      sub: "Milestones funded in USDC on Stellar, released when proof is verified.",
+      sub: "Waytern is a marketplace of campaigns with milestones funded in escrow. Your USDC is held on Stellar and released when a milestone is met.",
       start: "Start a campaign",
       explore: "Explore campaigns",
     },
@@ -151,8 +151,8 @@ export const DICT: Record<Lang, Dict> = {
     nav: { how: "Cómo funciona", campaigns: "Campañas", faq: "Preguntas", cta: "Crear una campaña", menu: "Menú", wallet: "Conectar wallet", account: "Cuenta", main: "Principal", lang: "Idioma" },
     hero: {
       words: ["Apoya", "a", "las", "personas", "y", "proyectos", "que", "siguen", "avanzando."],
-      sub: "Hitos financiados en USDC en Stellar, liberados al verificar la prueba.",
-      start: "Crear campaña",
+      sub: "Waytern es un marketplace de campañas con hitos financiados en escrow. Tu USDC queda en Stellar y se libera cuando se cumple un hito.",
+      start: "Crear una campaña",
       explore: "Explorar campañas",
     },
     cases: {
