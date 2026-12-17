@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist_Mono, Inter } from "next/font/google";
+import { Geist_Mono, Inter, Instrument_Serif } from "next/font/google";
 import { getNetwork, isEscrowConfigured } from "@/lib/config";
 import { SPONSORING_PREVIEW_NOTE } from "@/lib/present";
 import { siteUrl } from "@/lib/site";
@@ -7,10 +7,11 @@ import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
+const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: "italic", variable: "--font-serif" });
 
-const title = "Waytern · Help builders get there.";
+const title = "Waytern · Back the people and projects moving forward.";
 const description =
-  "Sponsor a builder's flight, lodging or ticket to a hackathon or conference. Your USDC waits in escrow and is released when the builder shows proof of the trip: a booking, ticket or event acceptance.";
+  "A marketplace of campaigns with milestones funded in escrow on Stellar. Your USDC is held in escrow and released when a milestone is met.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
@@ -35,7 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const escrowReady = isEscrowConfigured();
   return (
     <html lang="en">
-      <body className={`${inter.variable} ${mono.variable}`}>
+      <body className={`${inter.variable} ${mono.variable} ${serif.variable}`}>
         <div className="site-head">
           <div className="strip">
             {network.name === "testnet" ? (
@@ -58,9 +59,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <img className="wordmark" src="/logo-v3.svg" alt="Waytern" height={26} />
               </a>
               <div className="nav-links">
-                <a href="/#campaigns">Campaigns</a>
                 <a href="/#how">How it works</a>
-                <a href="/#sponsors">For sponsors</a>
+                <a href="/#campaigns">Campaigns</a>
                 <a href="/#faq">FAQ</a>
               </div>
               <div className="sp" />
@@ -70,9 +70,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <details className="menu">
                   <summary className="btn ghost sm">Menu</summary>
                   <div className="menu-panel">
-                    <a href="/#campaigns">Campaigns</a>
                     <a href="/#how">How it works</a>
-                    <a href="/#sponsors">For sponsors</a>
+                    <a href="/#campaigns">Campaigns</a>
                     <a href="/#faq">FAQ</a>
                     <a href="/account">Connect wallet</a>
                   </div>
@@ -88,7 +87,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <div>
                 <img src="/logo-v3.svg" alt="" height={24} style={{ height: 24, width: "auto" }} />
                 <p style={{ marginTop: 14, maxWidth: 300 }}>
-                  Help builders get there. Sponsors fund the trip; USDC waits in escrow on Stellar and is released when the builder shows proof of the trip: a booking, ticket or event acceptance.
+                  Campaigns with milestones funded in escrow. USDC waits on Stellar and is released when a milestone is met.
                 </p>
               </div>
               <div>

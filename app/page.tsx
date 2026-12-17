@@ -1,224 +1,169 @@
-import { CampaignBoard } from "@/components/CampaignBoard";
-import { CheckIcon } from "@/components/icons";
+import "./landing.css";
+import { FeaturedCampaigns } from "@/components/FeaturedCampaigns";
+import { Reveal } from "@/components/Reveal";
 import { getNetwork } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
-import { listCampaignCards, listHomeActivity } from "@/lib/domain/queries";
+import { listCampaignCards } from "@/lib/domain/queries";
 import { isAppError } from "@/lib/errors";
-import { initials, relativeTime, SPONSORING_PREVIEW_NOTE } from "@/lib/present";
+import { buildLandingCampaigns } from "@/lib/landing-examples";
+import { SPONSORING_PREVIEW_NOTE } from "@/lib/present";
 
 export const dynamic = "force-dynamic";
+
+const STEPS = [
+  { n: "01", title: "Create campaign", body: "Name the goal and split it into milestones, each with a fixed USDC amount and a condition to meet." },
+  { n: "02", title: "Sponsor a milestone", body: "A sponsor picks the milestone they want to cover and signs the funding in their own Stellar wallet." },
+  { n: "03", title: "Funds held in escrow", body: "The USDC sits in a Trustless Work escrow contract on Stellar. Waytern never holds it." },
+  { n: "04", title: "Released on proof", body: "When the milestone condition is met and the sponsor approves the proof, the escrow releases the USDC." },
+];
+
+const FAQ = [
+  { q: "Is this real money?", a: "Not on this preview. Waytern runs on Stellar testnet with test USDC while the flow is validated. Test USDC has no value." },
+  { q: "Who holds the funds?", a: "A single-release escrow contract on Stellar holds the USDC for each milestone. Waytern cannot move it." },
+  { q: "What counts as proof?", a: "Each milestone states its own condition, for example a booking, a ticket, an event acceptance or a public report. Share a public link and never a private document." },
+  { q: "What if a milestone is never met?", a: "This MVP does not refund automatically. The USDC stays in escrow until the sponsor signs a release." },
+  { q: "Can I fund a whole campaign at once?", a: "Not yet. Today a sponsor funds one milestone at a time. Funding an entire campaign is coming soon." },
+  { q: "Why can't I sponsor on this preview?", a: SPONSORING_PREVIEW_NOTE },
+];
 
 export default async function HomePage() {
   const network = getNetwork();
   let cards: Awaited<ReturnType<typeof listCampaignCards>> = [];
-  let activity: Awaited<ReturnType<typeof listHomeActivity>> = [];
   let databaseError: string | null = null;
   try {
-    const db = getDb();
-    [cards, activity] = await Promise.all([listCampaignCards(db), listHomeActivity(db)]);
+    cards = await listCampaignCards(getDb());
   } catch (error) {
-    databaseError = isAppError(error) ? error.message : "The database is not available. Set DATABASE_URL, migrate, and seed.";
+    databaseError = isAppError(error) ? error.message : "Live campaigns are not available right now.";
   }
 
-  const models = cards.map((campaign) => ({
-    id: campaign.id,
-    slug: campaign.slug,
-    eventName: campaign.eventName,
-    builderName: campaign.builderName,
-    location: campaign.location,
-    isExample: campaign.isExample,
-    deadline: campaign.deadline.toISOString(),
-    progress: campaign.progress,
-    spots: campaign.spots,
-  }));
+  const featured = buildLandingCampaigns(
+    cards.map((card) => ({
+      id: card.id,
+      slug: card.slug,
+      eventName: card.eventName,
+      builderName: card.builderName,
+      location: card.location,
+      isExample: card.isExample,
+      deadline: card.deadline.toISOString(),
+      progress: card.progress,
+      spots: card.spots,
+    })),
+  );
 
   return (
-    <main>
-      <div className="hero">
-        {network.name === "testnet" ? (
-          <span className="chip testnet"><span className="dot" />Live on Stellar testnet</span>
-        ) : (
-          <span className="chip funded">Stellar mainnet</span>
-        )}
-        <h1 className="display">Help builders get there.</h1>
-        <p className="lead">
-          Sponsor a builder&apos;s flight, lodging or ticket to a hackathon or conference. Your USDC waits in escrow and is released when the builder shows proof of the trip: a booking, ticket or event acceptance.
-        </p>
-        <div className="ctas">
-          <a className="btn primary lg" href="/campaigns/new">Start a campaign</a>
-          <a className="btn secondary lg" href="#campaigns">Sponsor a builder</a>
-        </div>
-        <p className="note">Free for builders · Funds never touch Waytern&apos;s wallet</p>
-        <img
-          className="hero-art"
-          src="/hero-tag.svg"
-          alt="Waytern luggage tag with sponsor spots (example data)"
-          width={1200}
-          height={900}
-        />
-        <div className="ticker">
-          {activity.length > 0 ? (
-            activity.slice(0, 3).map((item) => (
-              <a className="tick" href={`/c/${item.campaignSlug}`} key={item.hash}>
-                <span className="avatar">{initials(item.spotName)}</span>
-                <span>
-                  {item.spotName} {item.operation}
-                  {item.isExample ? " · example data" : ""}
-                </span>
-                <span className="mono">
-                  {item.amountUsdc ? `$${item.amountUsdc}` : item.status} · {relativeTime(item.createdAt)}
-                </span>
-              </a>
-            ))
-          ) : (
-            <>
-              <span className="eyebrow">Latest activity · example data</span>
-              <span className="tick"><span className="avatar">EB</span>Flight spot funded <span className="mono">$100 · 2h</span></span>
-              <span className="tick"><span className="avatar">EX</span>Ticket spot reserved <span className="mono">$150 · 5h</span></span>
-              <span className="tick"><span className="avatar">EG</span>Campaign published <span className="mono">3 spots · 1d</span></span>
-            </>
-          )}
-        </div>
-      </div>
-
-      <section className="band" id="campaigns">
-        <div className="panel">
-          {databaseError ? <p className="form-error">{databaseError}</p> : null}
-          {!databaseError && cards.length === 0 ? (
-            <p className="muted">No campaigns yet. Run the seed for the labeled example, or create one.</p>
-          ) : null}
-          <CampaignBoard cards={models} />
-        </div>
-      </section>
-
-      <section className="band" id="how">
-        <div className="sec-head">
-          <div>
-            <div className="eyebrow">How it works</div>
-            <h2 className="sec" style={{ marginTop: 10 }}>Three steps, one escrow</h2>
-          </div>
-          <p>Every spot is a separate milestone. Sponsors pick the one they want to cover. USDC is released when the builder shows proof of the trip: a booking, ticket or event acceptance.</p>
-        </div>
-        <div className="steps">
-          <article className="step">
-            <span className="n">01</span>
-            <h3>Builder posts the trip</h3>
-            <p>Event, dates and the spots still missing: flight, lodging, ticket. Each spot has a fixed USDC amount.</p>
-            <div className="ex mono">SPOT 01 · FLIGHT · $100</div>
-          </article>
-          <article className="step">
-            <span className="n">02</span>
-            <h3>Sponsor funds a spot</h3>
-            <p>Connect a Stellar wallet and send USDC to the escrow contract for that spot. You can see the transaction on Stellar Expert.</p>
-            <div className="ex mono">HELD IN ESCROW</div>
-          </article>
-          <article className="step">
-            <span className="n">03</span>
-            <h3>Released on proof</h3>
-            <p>The builder shares proof of the trip: a booking, ticket or event acceptance. The sponsor approves it and releases the USDC before the trip.</p>
-            <div className="ex mono">RELEASED · PROOF APPROVED</div>
-          </article>
-        </div>
-      </section>
-
-      <section className="band" id="trust">
-        <div className="sec-head">
-          <div>
-            <div className="eyebrow">Trust</div>
-            <h2 className="sec" style={{ marginTop: 10 }}>Rules you can check yourself</h2>
+    <main className="lp">
+      <section className="lp-hero">
+        <div className="lp-glow" aria-hidden="true" />
+        <div className="lp-hero-in">
+          <span className="lp-pill">Escrow on Stellar · {network.name === "testnet" ? "testnet" : "mainnet"}</span>
+          <h1 className="lp-display">
+            Back the people and projects <em>moving forward.</em>
+          </h1>
+          <p className="lp-lead">
+            Waytern is a marketplace of campaigns with milestones funded in escrow. Your USDC is held on Stellar and released when a milestone is met.
+          </p>
+          <div className="lp-ctas">
+            <a className="lp-btn primary" href="/campaigns/new">Start a campaign</a>
+            <a className="lp-btn ghost" href="#campaigns">Explore campaigns</a>
           </div>
         </div>
-        <div className="bento">
-          <article className="tile big">
-            <span className="ic"><CheckIcon /></span>
-            <h3>Waytern never holds the money</h3>
-            <p>Each spot is a milestone in a Trustless Work escrow on Stellar. The contract holds the USDC, not us.</p>
-            <div className="flow">
-              <div>Sponsor wallet<span className="mono">SENDS</span></div>
-              <div>Escrow contract<span className="mono">HOLDS</span></div>
-              <div>Builder wallet<span className="mono">ON PROOF</span></div>
-            </div>
-          </article>
-          <article className="tile">
-            <span className="ic"><CheckIcon /></span>
-            <h3>{network.name === "testnet" ? "Testnet, said plainly" : "Mainnet, said plainly"}</h3>
-            <p>
-              {network.name === "testnet"
-                ? "Today everything runs on Stellar testnet with test USDC. No real money moves."
-                : "This deployment is configured for Stellar mainnet and real USDC. The code is not audited."}
-            </p>
-          </article>
-          <article className="tile">
-            <span className="ic"><CheckIcon /></span>
-            <h3>Proof before release</h3>
-            <p>USDC is released when the builder shows proof of the trip — a booking, ticket or event acceptance — and the sponsor signs the release.</p>
-          </article>
-          <article className="tile">
-            <span className="ic"><CheckIcon /></span>
-            <h3>Every transaction is public</h3>
-            <p>Each funding links to its hash on Stellar Expert.</p>
-          </article>
-          <article className="tile">
-            <span className="ic"><CheckIcon /></span>
-            <h3>Pay for one spot</h3>
-            <p>Cover just the ticket or just the flight. No bundles.</p>
-          </article>
-        </div>
       </section>
 
-      <section className="band dual" id="sponsors">
-        <div className="panel">
-          <div className="eyebrow">For builders</div>
-          <h3>Going somewhere that matters?</h3>
-          <p className="muted">Post your trip and share the link. Sponsors fund a spot into escrow. Waytern never holds the USDC.</p>
-          <ul>
-            <li><CheckIcon />Spots for flight, lodging and a ticket</li>
-            <li><CheckIcon />Freighter wallet, no bank needed</li>
-            <li><CheckIcon />Your story, your link</li>
-          </ul>
-          <a className="btn primary" href="/campaigns/new">Start a campaign</a>
+      <section className="lp-section" id="cases">
+        <Reveal className="lp-head">
+          <p className="lp-eyebrow">Two ways to use it</p>
+          <h2 className="lp-h2">One escrow, <em>two</em> kinds of campaign.</h2>
+        </Reveal>
+        <div className="lp-grid lp-two">
+          <Reveal className="lp-card lp-case">
+            <p className="lp-eyebrow">Individual campaigns</p>
+            <h3>A person funds a concrete goal.</h3>
+            <p>Travel to a hackathon, get the equipment you need or pay for a course. Each cost is its own milestone with a fixed amount.</p>
+            <p className="lp-ex"><b>Example:</b> a builder accepted to a hackathon posts the flight, the lodging and the ticket as three milestones.</p>
+            <p className="lp-funds"><b>Each milestone funds:</b> one cost, released when its proof is approved.</p>
+          </Reveal>
+          <Reveal className="lp-card lp-case feature" delay={80}>
+            <p className="lp-eyebrow">Community impact projects</p>
+            <h3>A group funds a project with checkpoints.</h3>
+            <p>An organization or community sets verifiable milestones, so sponsors can see what each contribution unlocks.</p>
+            <p className="lp-ex"><b>Example:</b> a youth club raises money for a lab, with equipment bought, first workshop held and a public report.</p>
+            <p className="lp-funds"><b>Each milestone funds:</b> one verifiable step of the project.</p>
+          </Reveal>
         </div>
-        <div className="panel dark">
-          <div className="eyebrow">For sponsors</div>
-          <h3>Back a builder, not a promise.</h3>
-          <p>Choose the exact spot you cover and follow it on-chain until it&apos;s released.</p>
-          <ul>
-            <li><CheckIcon />See the trip, the event and the amount</li>
-            <li><CheckIcon />USDC held in escrow until proof</li>
-            <li><CheckIcon />Public transaction hash</li>
-          </ul>
-          <a className="btn primary" href="#campaigns">Browse campaigns</a>
-        </div>
+        <Reveal className="lp-sponsor">
+          <p>
+            <b>Sponsors</b> can fund a single milestone today.
+          </p>
+          <button type="button" className="lp-btn ghost" disabled aria-disabled="true">
+            Fund entire campaign <span className="lp-soon">Coming soon</span>
+          </button>
+        </Reveal>
       </section>
 
-      <section className="band" id="faq">
-        <div className="sec-head" style={{ justifyContent: "center", textAlign: "center" }}>
-          <div>
-            <div className="eyebrow">FAQ</div>
-            <h2 className="sec" style={{ marginTop: 10 }}>Questions</h2>
+      <section className="lp-section" id="how">
+        <Reveal className="lp-head">
+          <p className="lp-eyebrow">How it works</p>
+          <h2 className="lp-h2">Four steps from goal to <em>proof.</em></h2>
+        </Reveal>
+        <ol className="lp-steps">
+          {STEPS.map((step, index) => (
+            <li key={step.n}>
+              <Reveal className="lp-card lp-step" delay={index * 70}>
+                <span className="lp-n">{step.n}</span>
+                <h3>{step.title}</h3>
+                <p>{step.body}</p>
+              </Reveal>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="lp-section" id="campaigns">
+        <Reveal className="lp-head">
+          <p className="lp-eyebrow">Featured campaigns</p>
+          <h2 className="lp-h2">Find something worth <em>backing.</em></h2>
+        </Reveal>
+        {databaseError ? <p className="lp-fine" role="status">Live campaigns are not available right now. Examples are shown below.</p> : null}
+        <FeaturedCampaigns cards={featured} />
+      </section>
+
+      <section className="lp-dark" id="escrow">
+        <div className="lp-stripes" aria-hidden="true" />
+        <div className="lp-dark-in">
+          <Reveal className="lp-head">
+            <p className="lp-eyebrow on-dark">Why escrow</p>
+            <h2 className="lp-h2">Rules you can <em>check yourself.</em></h2>
+          </Reveal>
+          <div className="lp-grid lp-three">
+            <Reveal className="lp-dcard">
+              <h3>On-chain transparency</h3>
+              <p>Every funding and release is a Stellar transaction. Each one links to its hash on Stellar Expert.</p>
+              <a href={network.explorerUrl}>Open Stellar Expert</a>
+            </Reveal>
+            <Reveal className="lp-dcard" delay={70}>
+              <h3>Release by milestone</h3>
+              <p>USDC for a milestone moves only when its condition is met and the sponsor approves the proof.</p>
+            </Reveal>
+            <Reveal className="lp-dcard" delay={140}>
+              <h3>Not held by Waytern</h3>
+              <p>The contract holds the funds, not us. Sponsors and builders sign in their own wallets.</p>
+            </Reveal>
           </div>
         </div>
-        <div className="faq">
-          <details className="q" open>
-            <summary>Is this real money? <span>+</span></summary>
-            <p>Not on this preview. Waytern runs on Stellar testnet with test USDC while the flow is validated. Test USDC has no value.</p>
-          </details>
-          <details className="q">
-            <summary>What happens if the builder doesn&apos;t go? <span>+</span></summary>
-            <p>This MVP does not refund automatically. USDC stays in the escrow contract until the sponsor signs a release. Waytern cannot move it.</p>
-          </details>
-          <details className="q">
-            <summary>What counts as proof? <span>+</span></summary>
-            <p>Proof of the trip is a booking, ticket or event acceptance: a public link the sponsor is allowed to see. Do not upload a passport or a private document.</p>
-          </details>
-          <details className="q">
-            <summary>Do sponsors get anything in return? <span>+</span></summary>
-            <p>Each spot says what it covers and what the sponsor gets, such as a logo on the campaign page. The escrow releases on proof of the trip (booking, ticket or event acceptance); the recognition is delivered by the builder. Presence, not performance: no impressions or clicks are promised.</p>
-          </details>
-          <details className="q">
-            <summary>Why isn&apos;t sponsoring open on this preview? <span>+</span></summary>
-            <p>{SPONSORING_PREVIEW_NOTE}</p>
-          </details>
+      </section>
+
+      <section className="lp-section" id="faq">
+        <Reveal className="lp-head center">
+          <p className="lp-eyebrow">FAQ</p>
+          <h2 className="lp-h2">Straight <em>answers.</em></h2>
+        </Reveal>
+        <div className="lp-faq">
+          {FAQ.map((item, index) => (
+            <details key={item.q} open={index === 0}>
+              <summary>{item.q}</summary>
+              <p>{item.a}</p>
+            </details>
+          ))}
         </div>
       </section>
     </main>
