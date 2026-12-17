@@ -25,7 +25,7 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 .lp2-btn.sm { min-height: 40px; padding: 0 18px; }
 .lp2-btn.white { background: #fff; color: var(--penn-blue); }
 .lp2-btn.white:hover { transform: translateY(-2px); }
-.lp2-btn.outline { border-color: rgba(255, 255, 255, 0.9); color: #fff; }
+.lp2-btn.outline { border-color: rgba(255, 255, 255, 0.95); color: #fff; background: rgba(10, 16, 71, 0.3); }
 .lp2-btn.outline:hover { background: rgba(255, 255, 255, 0.18); }
 .lp2-btn.solid { background: var(--pumpkin-deep); color: #fff; }
 .lp2-btn.solid:hover { transform: translateY(-1px); }
@@ -65,15 +65,17 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 .lp2-menu-panel a:hover { background: #f4f5f9; }
 
 /* Hero: framed rounded block, 100svh minus the frame */
-.lp2-hero { position: relative; isolation: isolate; overflow: hidden; margin: 12px; border-radius: 28px; background: var(--pumpkin); color: #fff; height: clamp(560px, 78svh, 760px); display: flex; align-items: center; justify-content: center; touch-action: pan-y; }
-.lp2-hero::before { content: ""; position: absolute; inset: 0; z-index: 0; background: linear-gradient(180deg, rgba(168, 58, 10, 0.4) 0%, rgba(168, 58, 10, 0) 60%); pointer-events: none; }
-.lp2-canvas { position: absolute; inset: 0; z-index: 1; }
-.lp2-hero-glow { position: absolute; z-index: 1; left: 50%; bottom: -300px; width: min(1500px, 190vw); height: 700px; margin-left: calc(min(1500px, 190vw) / -2); background: radial-gradient(ellipse 50% 50% at 50% 55%, #fff 0%, #ffe3d0 18%, var(--sandy-brown) 42%, rgba(255, 163, 100, 0) 70%); filter: blur(24px); transform-origin: 50% 70%; pointer-events: none; will-change: transform, opacity; }
-.lp2-hero-in { position: relative; z-index: 2; max-width: 880px; text-align: center; padding: 96px 20px 40px; pointer-events: none; }
+.lp2-hero { position: relative; isolation: isolate; overflow: hidden; margin: 12px; border-radius: 28px; background: #f3841a; color: #fff; height: clamp(560px, 78svh, 760px); display: flex; align-items: flex-start; justify-content: flex-start; touch-action: pan-y; }
+/* Hero background: the halftone illustration. Bird and globe stay anchored bottom right. */
+.lp2-hero-bg { position: absolute; inset: -10px; z-index: 0; width: calc(100% + 20px); height: calc(100% + 20px); max-width: none; object-fit: cover; object-position: 80% bottom; user-select: none; pointer-events: none; will-change: transform; }
+/* Soft warm scrim only behind the text, so white copy stays readable on the Pumpkin gradient. */
+.lp2-hero::before { content: ""; position: absolute; inset: 0; z-index: 1; background: radial-gradient(ellipse 62% 78% at 20% 40%, rgba(150, 48, 8, 0.66) 0%, rgba(168, 58, 10, 0.42) 48%, rgba(168, 58, 10, 0) 80%); pointer-events: none; }
+.lp2-canvas { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.lp2-hero-in { position: relative; z-index: 2; max-width: 620px; text-align: left; padding: 108px 22px 40px; pointer-events: none; }
 .lp2-hero-in a { pointer-events: auto; }
-.lp2-hero-title { font-size: 36px; line-height: 1.05; font-weight: 500; letter-spacing: -0.03em; }
+.lp2-hero-title { text-shadow: 0 2px 22px rgba(120, 40, 5, 0.35); font-size: 36px; line-height: 1.05; font-weight: 500; letter-spacing: -0.03em; }
 .lp2-word { display: inline-block; margin-right: 0.22em; will-change: transform, opacity, filter; }
-.lp2-hero-sub { max-width: 520px; margin: 22px auto 0; font-size: 16px; line-height: 1.55; font-weight: 500; color: #fff; }
+.lp2-hero-sub { max-width: 520px; margin: 22px 0 0; text-shadow: 0 1px 14px rgba(120, 40, 5, 0.35); font-size: 16px; line-height: 1.55; font-weight: 500; color: #fff; }
 .lp2-hero-ctas { display: flex; flex-direction: column; gap: 10px; align-items: stretch; margin-top: 30px; }
 
 /* Marquee */
@@ -154,7 +156,7 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 /* FAQ */
 
 @media (min-width: 640px) {
-  .lp2-hero-ctas { flex-direction: row; justify-content: center; }
+  .lp2-hero-ctas { flex-direction: row; justify-content: flex-start; }
   .lp2-sponsor { flex-direction: row; align-items: center; justify-content: space-between; }
   .lp2-two, .lp2-camps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lp2-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -265,4 +267,16 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 }
 @media (prefers-reduced-motion: reduce) {
   .lp2-ct, .lp2-ct-icon { transition: none; }
+}
+
+/* Hero primary button: Penn Blue with white text */
+.lp2-hero .lp2-btn.white { background: var(--penn-blue); color: #fff; }
+.lp2-hero .lp2-btn.white:hover { background: #151c63; }
+@media (min-width: 960px) { .lp2-hero-in { padding: 140px 0 60px 56px; } }
+@media (max-width: 639px) {
+  /* Phone: text on top, the illustration sits in the lower part so bird and globe are never covered. */
+  .lp2-hero { height: 780px; background: linear-gradient(180deg, #e7700b 0%, #f08a14 60%, #f6b04a 100%); }
+  .lp2-hero::before { background: radial-gradient(ellipse 120% 52% at 30% 24%, rgba(150, 48, 8, 0.5) 0%, rgba(168, 58, 10, 0) 80%); }
+  .lp2-hero-bg { inset: auto -10px -10px -10px; height: 58%; width: calc(100% + 20px); object-position: 90% bottom; -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 30%); mask-image: linear-gradient(to bottom, transparent 0%, #000 30%); }
+  .lp2-hero-in { padding-top: 104px; }
 }

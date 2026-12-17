@@ -2,14 +2,15 @@
 
 import { useEffect, useRef } from "react";
 
-const GAP = 26;
-const RADIUS = 150;
+const GAP = 14;
+const RADIUS = 140;
 
 /**
- * Interactive dot grid. Dots near the pointer (mouse or touch) are pushed away
- * and lit, and a soft glow follows the pointer with easing. The loop only runs
- * while the hero is visible and something is moving. With reduced motion the
- * grid is drawn once, static.
+ * Halftone layer over the hero illustration. Dots inside a soft radius around the
+ * pointer grow and glow warm (#F6E9E0 / #FD7118) with a ripple that travels outward,
+ * eased so it feels fluid. It never blocks clicks (pointer-events: none on the canvas,
+ * events come from the hero). The loop runs only while the hero is visible and something
+ * moves. With reduced motion nothing is drawn at rest.
  */
 export function HeroCanvas() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -28,37 +29,21 @@ export function HeroCanvas() {
     const target = { x: -9999, y: -9999, on: 0 };
     const cur = { x: -9999, y: -9999, on: 0 };
 
-    const draw = () => {
+    const draw = (time = 0) => {
       ctx.clearRect(0, 0, w, h);
-      if (cur.on > 0.01) {
-        const g = ctx.createRadialGradient(cur.x, cur.y, 0, cur.x, cur.y, 300);
-        g.addColorStop(0, `rgba(255,255,255,${0.34 * cur.on})`);
-        g.addColorStop(1, "rgba(255,255,255,0)");
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, w, h);
-      }
+      if (cur.on < 0.01) return;
       for (let y = GAP / 2; y < h; y += GAP) {
         for (let x = GAP / 2; x < w; x += GAP) {
-          let px = x;
-          let py = y;
-          let alpha = 0.24;
-          let radius = 1.2;
-          if (cur.on > 0.01) {
-            const dx = x - cur.x;
-            const dy = y - cur.y;
-            const d = Math.hypot(dx, dy);
-            if (d < RADIUS && d > 0.1) {
-              const t = (1 - d / RADIUS) * cur.on;
-              const push = t * t * 18;
-              px += (dx / d) * push;
-              py += (dy / d) * push;
-              alpha = 0.24 + t * 0.7;
-              radius = 1.2 + t * 1.8;
-            }
-          }
-          ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+          const dx = x - cur.x;
+          const dy = y - cur.y;
+          const d = Math.hypot(dx, dy);
+          if (d >= RADIUS) continue;
+          const falloff = 1 - d / RADIUS;
+          const wave = 0.5 + 0.5 * Math.sin(d * 0.09 - time * 0.004);
+          const t = falloff * falloff * (0.55 + 0.45 * wave) * cur.on;
+          ctx.fillStyle = d < RADIUS * 0.45 ? `rgba(246,233,224,${0.15 + t * 0.7})` : `rgba(253,113,24,${0.12 + t * 0.7})`;
           ctx.beginPath();
-          ctx.arc(px, py, radius, 0, Math.PI * 2);
+          ctx.arc(x, y, 0.6 + t * 2.6, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -69,8 +54,8 @@ export function HeroCanvas() {
       cur.x += (target.x - cur.x) * 0.14;
       cur.y += (target.y - cur.y) * 0.14;
       cur.on += (target.on - cur.on) * 0.1;
-      draw();
-      const settled = Math.abs(target.x - cur.x) < 0.5 && Math.abs(target.y - cur.y) < 0.5 && Math.abs(target.on - cur.on) < 0.01;
+      draw(performance.now());
+      const settled = target.on === 0 && cur.on < 0.01;
       if (!settled && visible) raf = requestAnimationFrame(tick);
     };
     const wake = () => {
