@@ -11,6 +11,12 @@ export function assertActionAllowed(action: EscrowAction, sponsorship: Sponsorsh
   if (signer !== expected) {
     throw new AppError("WRONG_ROLE", wrongRoleMessage(action), 403);
   }
+  if (sponsorship.escrowMode === "multi" && (action === "deploy" || action === "fund") && sponsorship.milestoneIndex !== 0) {
+    throw new AppError("INVALID_STATE", "A whole-campaign escrow is deployed and funded once, from its first milestone.", 409);
+  }
+  if (sponsorship.disputedAt && action !== "dispute") {
+    throw invalid("This milestone is in dispute. It cannot move until the dispute resolver decides.");
+  }
 
   switch (action) {
     case "deploy":
@@ -56,6 +62,14 @@ export function assertActionAllowed(action: EscrowAction, sponsorship: Sponsorsh
         throw invalid("The sponsor must approve the evidence before the funds can be released.");
       }
       return;
+    case "dispute":
+      if (sponsorship.status !== "funded" && sponsorship.status !== "approved") {
+        throw invalid("A dispute can be opened only while the funds are held in escrow.");
+      }
+      if (sponsorship.disputedAt) {
+        throw invalid("A dispute is already open for this milestone.");
+      }
+      return;
   }
 }
 
@@ -67,6 +81,7 @@ function signerFor(action: EscrowAction, sponsorship: Sponsorship): string {
     case "evidence":
       return sponsorship.serviceProviderAddress;
     case "approve":
+    case "dispute":
       return sponsorship.approverAddress;
     case "release":
       return sponsorship.releaseSignerAddress;
@@ -81,6 +96,8 @@ function wrongRoleMessage(action: EscrowAction): string {
       return "Only the sponsor who is the release signer can release these funds.";
     case "evidence":
       return "Only the builder can submit evidence for this spot.";
+    case "dispute":
+      return "Only the sponsor who funded this milestone can open a dispute.";
     case "deploy":
     case "fund":
       return "Only the sponsor who reserved this spot can sign this transaction.";

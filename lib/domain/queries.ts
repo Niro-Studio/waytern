@@ -1,10 +1,18 @@
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { campaigns, chainTransactions, spots, sponsorships, type Campaign } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/client";
 import { campaignProgress, type Progress } from "@/lib/domain/progress";
 import { reconcileSpot, type ChainProbe } from "@/lib/domain/reserve";
 import { formatCampaignUsdc, formatUsdc } from "@/lib/money";
 import { normalizeKind, type CampaignType, type Category } from "@/lib/categories";
+import {
+  buildSponsorWall,
+  canFundWholeCampaign,
+  milestoneStatus,
+  totalOfSpots,
+  type MilestoneStatus,
+  type WallEntry,
+} from "@/lib/domain/milestones";
 
 export type TxView = {
   operation: string;
@@ -24,6 +32,13 @@ export type SponsorshipView = {
   sponsorLogoUrl: string | null;
   escrowContractId: string | null;
   evidenceUrl: string | null;
+  evidenceNote: string | null;
+  evidenceSubmittedAt: string | null;
+  disputedAt: string | null;
+  disputeReason: string | null;
+  recognitionNote: string | null;
+  escrowMode: "single" | "multi";
+  milestoneIndex: number | null;
   reservedUntil: string;
   approverAddress: string;
   releaseSignerAddress: string;
@@ -41,6 +56,7 @@ export type SpotView = {
   proofType: string | null;
   priceUsdc: string;
   status: string;
+  milestone: MilestoneStatus;
   sortOrder: number;
   sponsorship: SponsorshipView | null;
   transactions: TxView[];
@@ -78,6 +94,12 @@ export type CampaignView = {
   network: string;
   isExample: boolean;
   spots: SpotView[];
+  /** True while no milestone is taken and there are at least two, so one sponsor can fund them all. */
+  canFundAll: boolean;
+  totalUsdc: string;
+  /** Set while a whole-campaign escrow is being funded or already holds the milestones. */
+  fullFunding: { anchorSponsorshipId: string; sponsorAddress: string; status: string; escrowContractId: string | null } | null;
+  wall: WallEntry[];
   activity: ActivityView[];
   progress: Progress;
   warning: string | null;
@@ -161,7 +183,18 @@ export async function loadAccount(db: Database, address: string) {
           raised: progress.raised,
           total: progress.total,
           percent: progress.percent,
-          spots: rows.map((spot) => ({ name: spot.name, status: spot.status, priceUsdc: formatCampaignUsdc(spot.priceUsdc) })),
+          spots: await Promise.all(
+            rows.map(async (spot) => {
+              const open = await openSponsorshipOf(db, spot.id);
+              return {
+                id: spot.id,
+                name: spot.name,
+                status: spot.status,
+                milestone: milestoneStatus(spot.status, open),
+                priceUsdc: formatCampaignUsdc(spot.priceUsdc),
+              };
+            }),
+          ),
         };
       }),
     ),
@@ -174,13 +207,26 @@ export async function loadAccount(db: Database, address: string) {
       spotId: row.spot.id,
       eventName: row.campaign.title,
       escrowContractId: row.sponsorship.escrowContractId,
+      escrowMode: row.sponsorship.escrowMode === "multi" ? "multi" : "single",
+      milestone: milestoneStatus(row.spot.status, row.sponsorship),
     })),
   };
+}
+
+async function openSponsorshipOf(db: Database, spotId: string): Promise<OpenSponsorship | null> {
+  const [sponsorship] = await db
+    .select()
+    .from(sponsorships)
+    .where(eq(sponsorships.spotId, spotId))
+    .orderBy(desc(sponsorships.createdAt))
+    .limit(1);
+  return sponsorship && OPEN.includes(sponsorship.status) ? sponsorship : null;
 }
 
 async function buildCampaignView(db: Database, campaign: Campaign, warning: string | null): Promise<CampaignView> {
   const spotRows = await db.select().from(spots).where(eq(spots.campaignId, campaign.id)).orderBy(asc(spots.sortOrder));
   const spotViews: SpotView[] = [];
+  const opens = new Map<string, OpenSponsorship | null>();
   for (const spot of spotRows) {
     const [sponsorship] = await db
       .select()
@@ -188,14 +234,35 @@ async function buildCampaignView(db: Database, campaign: Campaign, warning: stri
       .where(eq(sponsorships.spotId, spot.id))
       .orderBy(desc(sponsorships.createdAt))
       .limit(1);
-    const open = sponsorship && OPEN.includes(sponsorship.status) ? sponsorship : null;
-    const txs = open
+    opens.set(spot.id, sponsorship && OPEN.includes(sponsorship.status) ? sponsorship : null);
+  }
+  const anchors = new Map<string, string>();
+  for (const open of opens.values()) {
+    if (open && open.escrowMode === "multi" && open.milestoneIndex === 0) anchors.set(open.sponsorAddress, open.id);
+  }
+  for (const spot of spotRows) {
+    const open = opens.get(spot.id) ?? null;
+    // A whole-campaign escrow is deployed and funded once, from its first milestone: those receipts belong to every milestone.
+    const own = open
       ? await db
           .select()
           .from(chainTransactions)
           .where(eq(chainTransactions.sponsorshipId, open.id))
           .orderBy(desc(chainTransactions.createdAt))
       : [];
+    const shared =
+      open && open.escrowMode === "multi" && open.milestoneIndex !== 0 && anchors.get(open.sponsorAddress)
+        ? await db
+            .select()
+            .from(chainTransactions)
+            .where(
+              and(
+                eq(chainTransactions.sponsorshipId, anchors.get(open.sponsorAddress) as string),
+                inArray(chainTransactions.operation, ["deploy", "fund"]),
+              ),
+            )
+        : [];
+    const txs = [...own, ...shared].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
     spotViews.push({
       id: spot.id,
       name: spot.name,
@@ -205,6 +272,7 @@ async function buildCampaignView(db: Database, campaign: Campaign, warning: stri
       proofType: spot.proofType,
       priceUsdc: formatCampaignUsdc(spot.priceUsdc),
       status: spot.status,
+      milestone: milestoneStatus(spot.status, open),
       sortOrder: spot.sortOrder,
       sponsorship: open
         ? {
@@ -216,6 +284,13 @@ async function buildCampaignView(db: Database, campaign: Campaign, warning: stri
             sponsorLogoUrl: open.sponsorLogoUrl,
             escrowContractId: open.escrowContractId,
             evidenceUrl: open.evidenceUrl,
+            evidenceNote: open.evidenceNote,
+            evidenceSubmittedAt: open.evidenceSubmittedAt ? open.evidenceSubmittedAt.toISOString() : null,
+            disputedAt: open.disputedAt ? open.disputedAt.toISOString() : null,
+            disputeReason: open.disputeReason,
+            recognitionNote: open.recognitionNote,
+            escrowMode: open.escrowMode === "multi" ? "multi" : "single",
+            milestoneIndex: open.milestoneIndex,
             reservedUntil: open.reservedUntil.toISOString(),
             approverAddress: open.approverAddress,
             releaseSignerAddress: open.releaseSignerAddress,
@@ -267,6 +342,10 @@ async function buildCampaignView(db: Database, campaign: Campaign, warning: stri
     network: campaign.network,
     isExample: campaign.isExample,
     spots: spotViews,
+    canFundAll: canFundWholeCampaign(spotViews.map((spot) => spot.status)),
+    totalUsdc: totalOfSpots(spotViews),
+    fullFunding: fullFundingOf(spotViews),
+    wall: buildSponsorWall(spotViews),
     activity: activity.map((row) => ({
       ...row,
       amountUsdc: row.amountUsdc ? formatUsdc(row.amountUsdc) : null,
@@ -326,5 +405,20 @@ function toTx(row: typeof chainTransactions.$inferSelect): TxView {
     explorerUrl: row.explorerUrl,
     amountUsdc: row.amountUsdc ? formatUsdc(row.amountUsdc) : null,
     createdAt: row.createdAt.toISOString(),
+  };
+}
+
+type OpenSponsorship = typeof sponsorships.$inferSelect;
+
+/** The milestone-0 sponsorship of a whole-campaign escrow: the one that holds the deploy and fund receipts. */
+function fullFundingOf(spotViews: SpotView[]): CampaignView["fullFunding"] {
+  const anchor = spotViews.find((spot) => spot.sponsorship?.escrowMode === "multi" && spot.sponsorship.milestoneIndex === 0);
+  const sponsorship = anchor?.sponsorship;
+  if (!anchor || !sponsorship) return null;
+  return {
+    anchorSponsorshipId: sponsorship.id,
+    sponsorAddress: sponsorship.sponsorAddress,
+    status: anchor.status,
+    escrowContractId: sponsorship.escrowContractId,
   };
 }

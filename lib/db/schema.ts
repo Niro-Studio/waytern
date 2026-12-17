@@ -43,9 +43,12 @@ export const campaigns = pgTable(
   releaseCondition: text("release_condition"),
   network: text("network").notNull(),
   isExample: boolean("is_example").notNull().default(false),
+  escrowMode: text("escrow_mode"),
+  escrowContractId: text("escrow_contract_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    check("campaigns_escrow_mode_check", sql`${table.escrowMode} is null or ${table.escrowMode} in ('single', 'multi')`),
     check("campaigns_type_check", sql`${table.campaignType} in ('individual', 'community')`),
     check(
       "campaigns_category_check",
@@ -70,6 +73,7 @@ export const spots = pgTable(
     proofType: text("proof_type"),
     status: text("status").notNull().default("available"),
     sortOrder: integer("sort_order").notNull().default(0),
+    milestoneIndex: integer("milestone_index"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -104,11 +108,19 @@ export const sponsorships = pgTable(
     receiverAddress: text("receiver_address").notNull(),
     platformAddress: text("platform_address").notNull(),
     disputeResolverAddress: text("dispute_resolver_address").notNull(),
+    escrowMode: text("escrow_mode").notNull().default("single"),
+    milestoneIndex: integer("milestone_index"),
+    recognitionNote: text("recognition_note"),
     evidenceUrl: text("evidence_url"),
+    evidenceNote: text("evidence_note"),
     evidenceSubmittedAt: timestamp("evidence_submitted_at", { withTimezone: true }),
+    disputedAt: timestamp("disputed_at", { withTimezone: true }),
+    disputeReason: text("dispute_reason"),
     preparedAction: text("prepared_action"),
     preparedHash: text("prepared_hash"),
     preparedEvidenceUrl: text("prepared_evidence_url"),
+    preparedEvidenceNote: text("prepared_evidence_note"),
+    preparedDisputeReason: text("prepared_dispute_reason"),
     network: text("network").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -118,6 +130,7 @@ export const sponsorships = pgTable(
     uniqueIndex("sponsorships_one_open_per_spot")
       .on(table.spotId)
       .where(sql`${table.status} in ('pending', 'funded', 'approved', 'disbursed')`),
+    check("sponsorships_escrow_mode_check", sql`${table.escrowMode} in ('single', 'multi')`),
     check(
       "sponsorships_status_check",
       sql`${table.status} in ('pending', 'funded', 'approved', 'disbursed', 'failed', 'expired', 'cancelled')`,
@@ -145,7 +158,7 @@ export const chainTransactions = pgTable(
   },
   (table) => [
     index("chain_transactions_sponsorship_idx").on(table.sponsorshipId),
-    check("chain_transactions_operation_check", sql`${table.operation} in ('deploy', 'fund', 'evidence', 'approve', 'release')`),
+    check("chain_transactions_operation_check", sql`${table.operation} in ('deploy', 'fund', 'evidence', 'approve', 'release', 'dispute')`),
     check("chain_transactions_status_check", sql`${table.status} in ('verified', 'failed')`),
   ],
 );

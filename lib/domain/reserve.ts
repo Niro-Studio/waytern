@@ -4,6 +4,8 @@ import type { Database } from "@/lib/db/client";
 import { getAppConfig, getNetworkName } from "@/lib/config";
 import { AppError } from "@/lib/errors";
 import { engagementId } from "@/lib/ids";
+import { assertRecognitionNote } from "@/lib/domain/milestones";
+import type { EscrowAction } from "@/lib/trustless/payloads";
 import { toStroops } from "@/lib/money";
 import { assertPublicKey } from "@/lib/stellar/addresses";
 import { buildEscrowRoles } from "@/lib/trustless/roles";
@@ -22,10 +24,12 @@ export async function reserveSpot(
     sponsorName?: string | null;
     sponsorUrl?: string | null;
     sponsorLogoUrl?: string | null;
+    recognitionNote?: string | null;
     now?: Date;
   },
   probe: ChainProbe,
 ): Promise<{ spot: Spot; sponsorship: Sponsorship }> {
+  const recognitionNote = assertRecognitionNote(input.recognitionNote);
   const sponsor = assertPublicKey(input.sponsorAddress, "Sponsor address");
   const now = input.now ?? new Date();
   const config = getAppConfig();
@@ -76,6 +80,7 @@ export async function reserveSpot(
         sponsorName: input.sponsorName?.trim() || null,
         sponsorUrl: input.sponsorUrl?.trim() || null,
         sponsorLogoUrl: input.sponsorLogoUrl?.trim() || null,
+        recognitionNote,
         engagementId: engagementId(),
         status: "pending",
         reservedUntil: new Date(now.getTime() + config.reservationTtlSeconds * 1000),
@@ -96,7 +101,7 @@ export async function reserveSpot(
 
 export async function cancelSignature(
   db: Database,
-  input: { sponsorshipId: string; signer: string; step: "deploy" | "fund" | "evidence" | "approve" | "release" },
+  input: { sponsorshipId: string; signer: string; step: EscrowAction },
 ): Promise<{ sponsorshipStatus: string; spotStatus: string; releasedReservation: boolean }> {
   const signer = assertPublicKey(input.signer, "Signer");
   const now = new Date();
@@ -135,7 +140,14 @@ export async function cancelSignature(
     if (input.step !== "deploy" || hasDeploy) {
       await executor
         .update(sponsorships)
-        .set({ preparedAction: null, preparedHash: null, preparedEvidenceUrl: null, updatedAt: now })
+        .set({
+          preparedAction: null,
+          preparedHash: null,
+          preparedEvidenceUrl: null,
+          preparedEvidenceNote: null,
+          preparedDisputeReason: null,
+          updatedAt: now,
+        })
         .where(eq(sponsorships.id, sponsorship.id));
       return {
         sponsorshipStatus: "pending",
@@ -144,6 +156,34 @@ export async function cancelSignature(
       };
     }
 
+    if (sponsorship.escrowMode === "multi") {
+      // A whole-campaign reservation is released as one: every milestone goes back to the market together.
+      const group = await executor
+        .select({ sponsorshipId: sponsorships.id, spotId: spots.id })
+        .from(sponsorships)
+        .innerJoin(spots, eq(spots.id, sponsorships.spotId))
+        .where(
+          and(
+            eq(spots.campaignId, spot.campaignId),
+            eq(sponsorships.escrowMode, "multi"),
+            eq(sponsorships.sponsorAddress, sponsorship.sponsorAddress),
+            eq(sponsorships.status, "pending"),
+          ),
+        );
+      const ids = group.map((row) => row.sponsorshipId);
+      const spotIds = group.map((row) => row.spotId);
+      if (ids.length) {
+        await executor
+          .update(sponsorships)
+          .set({ status: "cancelled", preparedAction: null, preparedHash: null, updatedAt: now })
+          .where(inArray(sponsorships.id, ids));
+        await executor
+          .update(spots)
+          .set({ status: "available", milestoneIndex: null, updatedAt: now })
+          .where(inArray(spots.id, spotIds));
+      }
+      return { sponsorshipStatus: "cancelled", spotStatus: "available", releasedReservation: true };
+    }
     await executor
       .update(sponsorships)
       .set({ status: "cancelled", preparedAction: null, preparedHash: null, preparedEvidenceUrl: null, updatedAt: now })

@@ -41,7 +41,6 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 .lp2-btn:disabled { cursor: not-allowed; border-style: dashed; }
 .lp2 a:focus-visible, .lp2 summary:focus-visible, .lp2-card:focus-visible, .lp2-filters button:focus-visible, .lp2-btn:focus-visible { outline: 3px solid var(--marian-blue); outline-offset: 3px; }
 .lp2-hero a:focus-visible { outline-color: #fff; }
-.lp2-soon { padding: 3px 8px; border-radius: 999px; background: var(--penn-blue); color: #fff; font: 500 10px/1.2 var(--font-geist-mono), monospace; letter-spacing: 0.06em; text-transform: uppercase; }
 
 /* Floating pill header */
 .lp2-navwrap { position: fixed; z-index: 50; top: 24px; left: 0; right: 0; display: flex; justify-content: center; padding: 0 16px; pointer-events: none; }

@@ -8,7 +8,7 @@ import { CountUp } from "@/components/landing/motion";
 import { useToast } from "@/components/Toast";
 import { connectFreighter } from "@/components/wallet";
 import type { Category } from "@/lib/categories";
-import { spotTone } from "@/lib/present";
+import { milestoneTone, nextActionFor, type MilestoneStatus } from "@/lib/domain/milestones";
 import { shortAddress } from "@/lib/stellar/addresses";
 
 type AccountPayload = {
@@ -21,7 +21,7 @@ type AccountPayload = {
     raised: string;
     total: string;
     percent: number;
-    spots: { name: string; status: string; priceUsdc: string }[];
+    spots: { id: string; name: string; status: string; milestone: MilestoneStatus; priceUsdc: string }[];
   }[];
   sponsorships: {
     id: string;
@@ -31,6 +31,8 @@ type AccountPayload = {
     campaignSlug: string;
     spotId: string;
     eventName: string;
+    escrowMode: "single" | "multi";
+    milestone: MilestoneStatus;
   }[];
 };
 
@@ -145,9 +147,15 @@ export function AccountDesk({ networkName }: { networkName: "testnet" | "mainnet
                       <i style={{ width: `${Math.min(campaign.percent, 100)}%` }} />
                     </div>
                     <ul className="acc-badges" aria-label={a.milestones}>
-                      {campaign.spots.map((spot, index) => (
-                        <li key={index} className={`chip ${spotTone(spot.status)}`}>{spot.name} · {t.campaign.status[spot.status] ?? spot.status}</li>
-                      ))}
+                      {campaign.spots.map((spot) => {
+                        const action = nextActionFor(spot.milestone, "builder");
+                        return (
+                          <li key={spot.id} className={`chip ${milestoneTone(spot.milestone)}`}>
+                            {spot.name} · {t.campaign.ms[spot.milestone] ?? spot.status}
+                            {action ? <b className="acc-need"> · {a.actions[action]}</b> : null}
+                          </li>
+                        );
+                      })}
                     </ul>
                   </a>
                 ))}
@@ -166,13 +174,21 @@ export function AccountDesk({ networkName }: { networkName: "testnet" | "mainnet
               </div>
             ) : (
               <div className="acc-list">
-                {data.sponsorships.map((item) => (
-                  <a className="card acc-card" key={item.id} href={`/c/${item.campaignSlug}/spots/${item.spotId}`}>
-                    <b>{item.eventName}</b>
-                    <div className="small">{item.spotName} · <span className="mono">${item.priceUsdc} USDC</span></div>
-                    <span className={`chip ${spotTone(item.status)}`}>{t.campaign.status[item.status] ?? item.status}</span>
-                  </a>
-                ))}
+                {data.sponsorships.map((item) => {
+                  const live = ["pending", "funded", "approved", "disbursed"].includes(item.status);
+                  const action = live ? nextActionFor(item.milestone, "sponsor") : null;
+                  return (
+                    <a className="card acc-card" key={item.id} href={`/c/${item.campaignSlug}/spots/${item.spotId}`}>
+                      <b>{item.eventName}</b>
+                      <div className="small">{item.spotName} · <span className="mono">${item.priceUsdc} USDC</span></div>
+                      <div className="acc-badges">
+                        <span className={`chip ${live ? milestoneTone(item.milestone) : "muted"}`}>{live ? t.campaign.ms[item.milestone] ?? item.status : t.campaign.status[item.status] ?? item.status}</span>
+                        {item.escrowMode === "multi" ? <span className="chip example">{a.fullTag}</span> : null}
+                        {action ? <span className="chip funded acc-need-chip">{a.needsAction}: {a.actions[action]}</span> : null}
+                      </div>
+                    </a>
+                  );
+                })}
               </div>
             )}
           </section>

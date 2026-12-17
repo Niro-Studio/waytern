@@ -29,7 +29,7 @@ export type Dict = {
   meta: { title: string; description: string };
   nav: { how: string; campaigns: string; faq: string; cta: string; menu: string; wallet: string; account: string; main: string; lang: string };
   hero: { words: string[]; sub: string; start: string; explore: string };
-  cases: { eyebrow: string; titleA: string; titleB: string; titleC: string; sub: string; items: Card[]; individual: { who: string; chips: string[]; progress: string }; community: { who: string; stages: string[] }; sponsorsLead: string; sponsorsRest: string; fundAll: string; soon: string };
+  cases: { eyebrow: string; titleA: string; titleB: string; titleC: string; sub: string; items: Card[]; individual: { who: string; chips: string[]; progress: string }; community: { who: string; stages: string[] }; sponsorsLead: string; sponsorsRest: string; fundAll: string };
   how: { eyebrow: string; titleA: string; titleB: string; sub: string; steps: Card[] };
   featured: { viewAll: string; eyebrow: string; titleA: string; titleB: string; sub: string; all: string; individual: string; community: string; filterLabel: string; example: string; closes: string; of: string; funded: string; milestones: string; fine: string; dbError: string };
   faq: { eyebrow: string; titleA: string; titleB: string; items: { q: string; a: string }[] };
@@ -65,9 +65,8 @@ export const DICT: Record<Lang, Dict> = {
       individual: { who: "Builder", chips: ["Flight", "Lodging", "Ticket"], progress: "$100 of $450 funded" },
       community: { who: "Community", stages: ["Equipment", "First workshop", "Public report"] },
       sponsorsLead: "Sponsors",
-      sponsorsRest: " can fund a single milestone today.",
+      sponsorsRest: " can fund one milestone, or the whole campaign at once.",
       fundAll: "Fund entire campaign",
-      soon: "Coming soon",
     },
     how: {
       eyebrow: "[ How it works ]",
@@ -107,7 +106,7 @@ export const DICT: Record<Lang, Dict> = {
         { q: "Who holds the funds?", a: "A single-release escrow contract on Stellar holds the USDC for each milestone. Waytern cannot move it." },
         { q: "What counts as proof?", a: "Each milestone states its own condition, for example a booking, a ticket, an event acceptance or a public report. Share a public link and never a private document." },
         { q: "What if a milestone is never met?", a: "This MVP does not refund automatically. The USDC stays in escrow until the sponsor signs a release." },
-        { q: "Can I fund a whole campaign at once?", a: "Not yet. Today a sponsor funds one milestone at a time. Funding an entire campaign is coming soon." },
+        { q: "Can I fund a whole campaign at once?", a: "Yes. A sponsor can fund one milestone, or choose Fund entire campaign while no milestone has a sponsor. One escrow holds every milestone and each one is released separately, only when you approve its proof." },
         { q: "Why can't I sponsor on this preview?", a: "Sponsoring isn't open on this preview yet. The testnet escrow isn't connected." },
       ],
     },
@@ -168,9 +167,8 @@ export const DICT: Record<Lang, Dict> = {
       individual: { who: "Creador", chips: ["Vuelo", "Alojamiento", "Entrada"], progress: "$100 de $450 financiados" },
       community: { who: "Comunidad", stages: ["Equipos", "Primer taller", "Informe público"] },
       sponsorsLead: "Quienes patrocinan",
-      sponsorsRest: " pueden financiar un solo hito hoy.",
-      fundAll: "Financiar la campaña completa",
-      soon: "Próximamente",
+      sponsorsRest: " pueden financiar un hito o la campaña completa de una vez.",
+      fundAll: "Financiar toda la campaña",
     },
     how: {
       eyebrow: "[ Cómo funciona ]",
@@ -210,7 +208,7 @@ export const DICT: Record<Lang, Dict> = {
         { q: "¿Quién guarda los fondos?", a: "Un contrato de escrow de liberación única en Stellar guarda el USDC de cada hito. Waytern no puede moverlo." },
         { q: "¿Qué cuenta como prueba?", a: "Cada hito define su propia condición, por ejemplo una reserva, una entrada, la aceptación a un evento o un informe público. Comparte un enlace público y nunca un documento privado." },
         { q: "¿Qué pasa si un hito nunca se cumple?", a: "Este MVP no reembolsa automáticamente. El USDC se queda en escrow hasta que quien patrocina firme una liberación." },
-        { q: "¿Puedo financiar una campaña completa de una vez?", a: "Todavía no. Hoy quien patrocina financia un hito a la vez. Financiar la campaña completa llegará pronto." },
+        { q: "¿Puedo financiar una campaña completa de una vez?", a: "Sí. Quien patrocina puede financiar un hito, o elegir Financiar toda la campaña mientras ningún hito tenga patrocinador. Un solo escrow guarda todos los hitos y cada uno se libera por separado, solo cuando apruebas su prueba." },
         { q: "¿Por qué no puedo patrocinar en esta vista previa?", a: "El patrocinio todavía no está abierto en esta vista previa. El escrow de testnet no está conectado." },
       ],
     },

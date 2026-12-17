@@ -7,22 +7,18 @@ import type { CampaignView, SpotView } from "@/lib/domain/queries";
 import { fill, useI18n } from "@/components/I18n";
 import { CategoryIcon } from "@/components/Icons2";
 import { isTravel } from "@/lib/categories";
-import { SPONSORING_PREVIEW_NOTE, spotTone } from "@/lib/present";
+import { SPONSORING_PREVIEW_NOTE } from "@/lib/present";
 import { shortAddress } from "@/lib/stellar/addresses";
 import { InstallFreighter } from "@/components/InstallFreighter";
 import { LocalDate } from "@/components/LocalDate";
 import { SuccessCheck } from "@/components/SuccessCheck";
 import { useToast } from "@/components/Toast";
-import { connectFreighter, signWithFreighter } from "@/components/wallet";
-
-type NetworkProps = {
-  name: "testnet" | "mainnet";
-  passphrase: string;
-  usdcCode: string;
-  usdcIssuer: string;
-};
-
-type ActionName = "deploy" | "fund" | "evidence" | "approve" | "release";
+import { connectFreighter } from "@/components/wallet";
+import { DisputeModal } from "@/components/DisputeModal";
+import { postJson, signStep as runSignStep, type NetworkProps, type StepExtra } from "@/components/escrow-client";
+import { EVIDENCE_NOTE_MAX, milestoneTone, nextActionFor } from "@/lib/domain/milestones";
+import type { EscrowAction } from "@/lib/trustless/payloads";
+import type { ProofType } from "@/lib/categories";
 
 function previewClosed(error: { code?: string; message: string }) {
   return error.code === "ESCROW_NOT_CONFIGURED" || error.message === SPONSORING_PREVIEW_NOTE;
@@ -54,6 +50,9 @@ export function SpotDesk({
   const [sponsorName, setSponsorName] = useState("");
   const [sponsorUrl, setSponsorUrl] = useState("");
   const [sponsorLogoUrl, setSponsorLogoUrl] = useState("");
+  const [recognitionNote, setRecognitionNote] = useState("");
+  const [evidenceNote, setEvidenceNote] = useState("");
+  const [disputeOpen, setDisputeOpen] = useState(false);
   const [hashes, setHashes] = useState<{ action: string; hash: string; explorerUrl: string }[]>([]);
 
   const sponsorship = spot.sponsorship;
@@ -127,6 +126,7 @@ export function SpotDesk({
           sponsorName: sponsorName.trim() || undefined,
           sponsorUrl: sponsorUrl.trim() || undefined,
           sponsorLogoUrl: sponsorLogoUrl.trim() || undefined,
+          recognitionNote: recognitionNote.trim() || undefined,
         });
         sponsorshipId = String(reserved.sponsorshipId);
       }
@@ -139,37 +139,41 @@ export function SpotDesk({
     });
   }
 
-  async function signStep(sponsorshipId: string, action: ActionName, signer: string, extra?: { evidenceUrl?: string }) {
-    try {
-      const prepared = await postJson(`/api/sponsorships/${sponsorshipId}/prepare`, {
-        signer,
-        action,
-        evidenceUrl: extra?.evidenceUrl,
-      });
-      const signedXdr = await signWithFreighter(String(prepared.unsignedXdr), signer, network.passphrase, network.name);
-      const submitted = await postJson(`/api/sponsorships/${sponsorshipId}/submit`, { signer, action, signedXdr });
-      setHashes((current) => [
-        { action, hash: String(submitted.hash), explorerUrl: String(submitted.explorerUrl) },
-        ...current,
-      ]);
-    } catch (caught) {
-      const coded = caught as Error & { code?: string };
-      if (!coded.code) {
-        await postJson(`/api/sponsorships/${sponsorshipId}/cancel`, { signer, step: action }).catch(() => undefined);
-        throw new Error(
-          action === "deploy"
-            ? d.cancelledDeploy
-            : d.cancelledOther,
-        );
-      }
-      if ((coded.code === "ACCOUNT_NOT_FOUND" || coded.code === "INSUFFICIENT_XLM") && action === "deploy") {
-        await postJson(`/api/sponsorships/${sponsorshipId}/cancel`, { signer, step: "deploy" }).catch(() => undefined);
-      }
-      throw caught;
-    }
+  async function signStep(sponsorshipId: string, action: EscrowAction, signer: string, extra?: StepExtra) {
+    const submitted = await runSignStep({
+      sponsorshipId,
+      action,
+      signer,
+      network,
+      extra,
+      cancelledMessage: (failed) => (failed === "deploy" ? d.cancelledDeploy : d.cancelledOther),
+    });
+    setHashes((current) => [{ action, hash: submitted.hash, explorerUrl: submitted.explorerUrl }, ...current]);
   }
 
-  const tone = spotTone(spot.status);
+  async function approveAndRelease() {
+    if (!address || !sponsorship) return;
+    await run(async () => {
+      if (spot.status === "funded") await signStep(sponsorship.id, "approve", address);
+      await signStep(sponsorship.id, "release", address);
+      notify(d.approvedAndReleased);
+    });
+  }
+
+  async function openDispute(reason: string) {
+    if (!address || !sponsorship) return;
+    await run(async () => {
+      await signStep(sponsorship.id, "dispute", address, { disputeReason: reason });
+      setDisputeOpen(false);
+      notify(d.disputeOpened);
+    });
+  }
+
+  const tone = milestoneTone(spot.milestone);
+  const proofKind = ((spot.proofType ?? "link") as ProofType);
+  const role = isSponsor ? "sponsor" : isBuilder ? "builder" : null;
+  const nextAction = nextActionFor(spot.milestone, role);
+  const inWholeCampaign = sponsorship?.escrowMode === "multi";
   // Where this spot is, so the stepper is right for anyone looking at it: wallet, funding, release.
   const stepNow = spot.status === "disbursed" ? 4 : spot.status === "funded" || spot.status === "approved" ? 3 : address ? 2 : 1;
 
@@ -178,7 +182,8 @@ export function SpotDesk({
       <h3>{travel ? d.title : d.titleMilestone}</h3>
       <p className="small muted" style={{ margin: 0 }}>{travel ? d.sub : d.subOther}</p>
       <div className="pills">
-        <span className={`chip ${tone}`}>{t.campaign.status[spot.status] ?? spot.status}</span>
+        <span className={`chip ${tone}`}>{t.campaign.ms[spot.milestone] ?? spot.status}</span>
+        {inWholeCampaign ? <span className="chip example">{t.campaign.fullCampaign}</span> : null}
         {campaign.isExample ? <span className="chip example">{d.example}</span> : network.name === "testnet" ? <span className="chip testnet"><span className="dot" />{d.testnet}</span> : null}
       </div>
       <div className="sel-spot">
@@ -239,10 +244,16 @@ export function SpotDesk({
             {d.logoUrl}
             <input value={sponsorLogoUrl} type="url" placeholder="https://" onChange={(event) => setSponsorLogoUrl(event.target.value)} />
           </label>
+          <label>
+            {d.recognitionLabel}
+            <input value={recognitionNote} maxLength={140} placeholder={d.recognitionPlaceholder} onChange={(event) => setRecognitionNote(event.target.value)} />
+          </label>
         </div>
       ) : null}
 
-      {address && (spot.status === "available" || (isSponsor && spot.status === "pending")) ? (
+      {address && inWholeCampaign && spot.status === "pending" ? <p className="info">{d.fullPending}</p> : null}
+
+      {address && !inWholeCampaign && (spot.status === "available" || (isSponsor && spot.status === "pending")) ? (
         <button type="button" className="btn primary lg block" disabled={busy} onClick={pay}>
           {busy ? d.waiting : spot.status === "pending" ? d.continueSigning : fill(d.fund, { amount: spot.priceUsdc })}
         </button>
@@ -252,7 +263,7 @@ export function SpotDesk({
         <p className="small">{d.held}{transactionRows[0] ? <> · <a className="hash" href={transactionRows[0].explorerUrl}>{transactionRows[0].hash.slice(0, 4)}…{transactionRows[0].hash.slice(-4)}</a></> : null}</p>
       ) : null}
 
-      {address && isSponsor && spot.status === "pending" ? (
+      {address && isSponsor && !inWholeCampaign && spot.status === "pending" ? (
         <button
           type="button"
           className="btn secondary block"
@@ -276,44 +287,83 @@ export function SpotDesk({
         </button>
       ) : null}
 
-      {address && isBuilder && spot.status === "funded" && sponsorship ? (
+      {inWholeCampaign && spot.status !== "pending" ? <p className="fine">{d.partOfFull}</p> : null}
+
+      {sponsorship && ["funded", "approved", "disbursed"].includes(spot.status) ? (
+        <div className="ms-proof">
+          <div>
+            <div className="eyebrow">{t.campaign.agreedCondition}</div>
+            <p>{conditionText}</p>
+          </div>
+          {sponsorship.evidenceUrl ? (
+            <div>
+              <div className="eyebrow">{t.campaign.proofFrom}</div>
+              <p>
+                <a href={sponsorship.evidenceUrl} target="_blank" rel="noreferrer">{t.campaign.openProof}</a>
+                <span className="small muted mono"> {sponsorship.evidenceUrl.replace(/^https?:\/\//, "").slice(0, 48)}</span>
+              </p>
+              {sponsorship.evidenceNote ? <p className="small"><b>{t.campaign.builderNote}:</b> {sponsorship.evidenceNote}</p> : null}
+            </div>
+          ) : null}
+          {sponsorship.disputedAt ? (
+            <div className="ms-disputed" role="status">
+              <b>{t.campaign.ms.disputed}</b>
+              <p className="small">{d.disputedInfo}</p>
+              {sponsorship.disputeReason ? <p className="small"><b>{t.campaign.disputeReasonShown}:</b> {sponsorship.disputeReason}</p> : null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      {address && isBuilder && spot.milestone === "funded" && sponsorship ? (
         <form
-          className="form-grid"
+          className="form-grid ms-form"
           onSubmit={(event) => {
             event.preventDefault();
             void run(async () => {
-              await signStep(sponsorship.id, "evidence", address, { evidenceUrl });
+              await signStep(sponsorship.id, "evidence", address, { evidenceUrl, evidenceNote: evidenceNote.trim() || undefined });
               notify(d.evidenceSubmitted);
             });
           }}
         >
+          <h4 className="block-title">{d.proofTitle}</h4>
           <label>
-            {d.evidenceUrl}
-            <input value={evidenceUrl} onChange={(event) => setEvidenceUrl(event.target.value)} type="url" required />
+            {d.proofLabels[proofKind] ?? d.evidenceUrl}
+            <input value={evidenceUrl} onChange={(event) => setEvidenceUrl(event.target.value)} type="url" inputMode="url" placeholder="https://" required />
+            <span className="fine">{d.proofHints[proofKind]}</span>
           </label>
-          <button type="submit" className="btn primary" disabled={busy}>{d.signEvidence}</button>
+          <label>
+            {d.noteLabel}
+            <textarea
+              rows={3}
+              value={evidenceNote}
+              maxLength={EVIDENCE_NOTE_MAX}
+              placeholder={d.notePlaceholder}
+              onChange={(event) => setEvidenceNote(event.target.value)}
+            />
+            <span className="fine">{fill(d.noteCount, { n: evidenceNote.length, max: EVIDENCE_NOTE_MAX })}</span>
+          </label>
+          <button type="submit" className="btn primary" disabled={busy}>{busy ? d.waiting : d.submitProof}</button>
         </form>
       ) : null}
 
-      {address && isSponsor && spot.status === "funded" && sponsorship?.evidenceUrl ? (
-        <button type="button" className="btn primary" disabled={busy} onClick={() => run(async () => {
-          await signStep(sponsorship.id, "approve", address);
-          notify(d.approved);
-        })}>
-          {d.approve}
-        </button>
+      {address && isSponsor && spot.milestone === "funded" ? <p className="small muted">{d.waitProof}</p> : null}
+      {address && isBuilder && spot.milestone === "proof" ? <p className="small muted">{d.waitSponsor}</p> : null}
+
+      {address && isSponsor && sponsorship && (nextAction === "review" || nextAction === "release") ? (
+        <div className="ms-actions">
+          <button type="button" className="btn primary" disabled={busy} onClick={() => void approveAndRelease()}>
+            {busy ? d.waiting : nextAction === "release" ? d.release : d.approveRelease}
+          </button>
+          {nextAction === "review" ? <p className="fine">{d.approveReleaseHint}</p> : null}
+        </div>
       ) : null}
 
-      {address && isSponsor && spot.status === "approved" && sponsorship ? (
-        <button type="button" className="btn primary" disabled={busy} onClick={() => run(async () => {
-          await signStep(sponsorship.id, "release", address);
-          notify(d.disbursed);
-        })}>
-          {d.release}
-        </button>
+      {address && isSponsor && sponsorship && !sponsorship.disputedAt && (spot.status === "funded" || spot.status === "approved") ? (
+        <button type="button" className="btn secondary" disabled={busy} onClick={() => setDisputeOpen(true)}>{d.openDispute}</button>
       ) : null}
+      <DisputeModal open={disputeOpen} busy={busy} onClose={() => setDisputeOpen(false)} onConfirm={(reason) => void openDispute(reason)} />
 
-      {sponsorship?.evidenceUrl ? <p>{d.evidence} <a href={sponsorship.evidenceUrl}>{sponsorship.evidenceUrl}</a></p> : null}
       {network.name === "testnet" ? <p className="fine">{d.testnetOnly}</p> : null}
       {error && !( !escrowConfigured && previewClosed(error) ) ? (
         <p className={previewClosed(error) ? "info" : "form-error"}>
@@ -368,26 +418,11 @@ export function SpotDesk({
           {transactionRows.map((tx) => (
             <li key={tx.hash}>
               <span>{tx.action}</span>{" "}
-              <a className="hash" href={tx.explorerUrl}>{tx.hash.slice(0, 10)}…{tx.hash.slice(-6)}</a>
+              <a className="hash" href={tx.explorerUrl} target="_blank" rel="noreferrer" title={d.explorerTx}>{tx.hash.slice(0, 10)}…{tx.hash.slice(-6)}</a>
             </li>
           ))}
         </ul>
       )}
     </section>
   );
-}
-
-async function postJson(url: string, body: Record<string, unknown>): Promise<Record<string, unknown>> {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const payload = (await response.json()) as { error?: { code?: string; message?: string } };
-  if (!response.ok) {
-    const error = new Error(payload.error?.message ?? "The request failed.") as Error & { code?: string };
-    error.code = payload.error?.code;
-    throw error;
-  }
-  return payload as Record<string, unknown>;
 }

@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { ShareLinks } from "@/components/ShareLinks";
+import { ShareButton } from "@/components/ShareButton";
+import { FundChoice } from "@/components/FundChoice";
+import { SponsorsWall } from "@/components/SponsorsWall";
 import { SpotDesk } from "@/components/SpotDesk";
 import { CategoryIcon, DocI, LinkI, LockI, PinI, ProofIcon, ShieldI, CalendarI } from "@/components/Icons2";
 import { SpotIcon } from "@/components/icons";
@@ -17,7 +20,8 @@ import { ProgressRing, SegmentedBar } from "@/components/ProgressVisual";
 import { DICT, LOCALE } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n-server";
 import { APP } from "@/lib/i18n-app";
-import { closesOn, initials, purposeParagraphs, relativeTime, routeParts, spotTone } from "@/lib/present";
+import { closesOn, initials, purposeParagraphs, relativeTime, routeParts } from "@/lib/present";
+import { milestoneTone } from "@/lib/domain/milestones";
 import { shortAddress } from "@/lib/stellar/addresses";
 import { siteUrl } from "@/lib/site";
 
@@ -64,10 +68,6 @@ export default async function CampaignPage({
     ?? campaign.spots.find((spot) => spot.status === "available")
     ?? campaign.spots[0];
   const shareUrl = `${siteUrl()}/c/${campaign.slug}`;
-  const listedSponsors = campaign.spots.filter(
-    (spot): spot is typeof spot & { sponsorship: NonNullable<(typeof spot)["sponsorship"]> } =>
-      Boolean(spot.sponsorship) && ["funded", "approved", "disbursed"].includes(spot.status),
-  );
   const word = travel ? t.spot : t.milestone;
   const proofs = APP[lang].create.proofs;
 
@@ -99,6 +99,7 @@ export default async function CampaignPage({
             <span className="cp-chip">{network.name === "testnet" ? t.testnetUsdc : campaign.network}</span>
             <span className="cp-chip">{campaign.deadline ? `${t.closes} ${closesOn(campaign.deadline, locale)}` : t.open}</span>
           </div>
+          <ShareButton url={shareUrl} title={campaign.title} />
           <div className="cp-who">
             <span className="avatar">{initials(campaign.builderName)}</span>
             <div>
@@ -151,14 +152,14 @@ export default async function CampaignPage({
 
       <div className="slots cp-slots">
         {campaign.spots.map((spot, index) => {
-          const tone = spotTone(spot.status);
+          const tone = milestoneTone(spot.milestone);
           const tx = spot.transactions.find((item) => item.status === "verified") ?? spot.transactions[0];
           const proof = (spot.proofType ?? null) as ProofType | null;
           return (
             <article className={`slot ${tone}${selected?.id === spot.id ? " sel" : ""}`} key={spot.id}>
               <div className="top">
                 <span className="ic">{travel ? <SpotIcon name={spot.name} /> : proof ? <ProofIcon proof={proof} size={20} /> : <DocI size={20} />}</span>
-                <span className={`chip ${tone}`}>{t.status[spot.status] ?? spot.status}</span>
+                <span className={`chip ${tone}`}>{t.ms[spot.milestone] ?? spot.status}</span>
               </div>
               <div className="lab">{word} {String(index + 1).padStart(2, "0")}{travel ? ` · ${spot.name}` : ""}</div>
               <h3>{travel ? spot.covers : spot.name}</h3>
@@ -174,7 +175,7 @@ export default async function CampaignPage({
                 )}
                 {tone === "funded" ? <span className="small">{travel ? t.heldUntilProof : t.heldUntilProofOther}</span> : null}
                 {tone === "released" ? <span className="small">{t.released}</span> : null}
-                {tx ? <a className="tx hash" href={tx.explorerUrl}>{tx.hash.slice(0, 4)}…{tx.hash.slice(-4)}</a> : null}
+                {tx ? <a className="tx hash" href={tx.explorerUrl} target="_blank" rel="noreferrer" title={t.explorerLink}>{tx.hash.slice(0, 4)}…{tx.hash.slice(-4)}</a> : null}
                 {spot.status === "available" || spot.status === "pending" ? (
                   <a className="btn primary sm block" href={`/c/${campaign.slug}?spot=${spot.id}#sponsor`}>{travel ? t.sponsorSpot : t.sponsorMilestone}</a>
                 ) : (
@@ -186,29 +187,7 @@ export default async function CampaignPage({
         })}
       </div>
 
-      <section className="sponsors">
-        <h2>{t.sponsors} {campaign.isExample ? <span className="chip example">{t.example}</span> : null}</h2>
-        {listedSponsors.length === 0 ? (
-          <p className="muted">{t.sponsorsEmpty}</p>
-        ) : (
-          <div className="sponsor-strip">
-            {listedSponsors.map((spot) => {
-              const sponsorship = spot.sponsorship;
-              const name = sponsorship.sponsorName?.trim() || shortAddress(sponsorship.sponsorAddress);
-              const href = sponsorship.sponsorUrl || explorerAccountUrl(sponsorship.sponsorAddress);
-              return (
-                <a className="sponsor-chip" href={href} key={spot.id} {...(sponsorship.sponsorUrl ? { target: "_blank", rel: "noreferrer" } : {})}>
-                  {sponsorship.sponsorLogoUrl ? <img src={sponsorship.sponsorLogoUrl} alt="" /> : <span className="avatar">{initials(name)}</span>}
-                  <span>
-                    <b className={sponsorship.sponsorUrl ? undefined : "hash"}>{name}</b>
-                    <span>{spot.covers}</span>
-                  </span>
-                </a>
-              );
-            })}
-          </div>
-        )}
-      </section>
+      <SponsorsWall entries={campaign.wall} explorerBase={network.explorerUrl} isExample={campaign.isExample} />
 
       {campaign.warning ? <p className="form-error" style={{ marginTop: 20 }}>{campaign.warning}</p> : null}
 
@@ -287,12 +266,18 @@ export default async function CampaignPage({
         </div>
         <aside className="side" id="sponsor">
           {selected ? (
-            <SpotDesk
+            <FundChoice
               campaign={campaign}
-              spot={selected}
               escrowConfigured={isEscrowConfigured()}
               network={{ name: network.name, passphrase: network.passphrase, usdcCode: network.usdcCode, usdcIssuer: network.usdcIssuer }}
-            />
+            >
+              <SpotDesk
+                campaign={campaign}
+                spot={selected}
+                escrowConfigured={isEscrowConfigured()}
+                network={{ name: network.name, passphrase: network.passphrase, usdcCode: network.usdcCode, usdcIssuer: network.usdcIssuer }}
+              />
+            </FundChoice>
           ) : null}
           <ShareLinks url={shareUrl} text={campaign.title} />
         </aside>

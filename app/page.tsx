@@ -57,9 +57,7 @@ export default async function HomePage() {
         <CaseCards t={t.cases} />
         <Reveal className="lp2-sponsor">
           <p><b>{t.cases.sponsorsLead}</b>{t.cases.sponsorsRest}</p>
-          <button type="button" className="lp2-btn ghost" disabled aria-disabled="true">
-            {t.cases.fundAll} <span className="lp2-soon">{t.cases.soon}</span>
-          </button>
+          <a className="lp2-btn ghost" href="/campaigns">{t.cases.fundAll}</a>
         </Reveal>
       </section>
 

@@ -63,6 +63,19 @@ const ES: Record<string, string> = {
   "The builder cannot sponsor their own spot.": "Quien crea la campaña no puede patrocinar su propio spot.",
   "Sponsoring isn't open on this preview yet. The testnet escrow isn't connected.": "El patrocinio todavía no está abierto en esta vista previa. El escrow de testnet no está conectado.",
   "Signature cancelled. The spot was released and was not marked funded.": "Firma cancelada. El spot se liberó y no se marcó como financiado.",
+  "The whole campaign can be funded only while no milestone has been sponsored. Sponsor a single milestone instead.":
+    "La campaña completa se puede financiar solo mientras ningún hito tenga patrocinador. Patrocina un hito individual.",
+  "The builder cannot sponsor their own campaign.": "Quien crea la campaña no puede patrocinar su propia campaña.",
+  "The campaign deadline has passed, so it cannot be funded.": "La fecha límite de la campaña ya pasó, así que no se puede financiar.",
+  "A whole-campaign escrow is deployed and funded once, from its first milestone.": "El escrow de campaña completa se despliega y se financia una sola vez, desde su primer hito.",
+  "This milestone is in dispute. It cannot move until the dispute resolver decides.": "Este hito está en disputa. No puede avanzar hasta que quien resuelve disputas decida.",
+  "A dispute can be opened only while the funds are held in escrow.": "Solo se puede abrir una disputa mientras los fondos están en escrow.",
+  "A dispute is already open for this milestone.": "Ya hay una disputa abierta para este hito.",
+  "Only the sponsor who funded this milestone can open a dispute.": "Solo quien financió este hito puede abrir una disputa.",
+  "The note must be 280 characters or fewer.": "La nota debe tener 280 caracteres o menos.",
+  "The reason must be 500 characters or fewer.": "El motivo debe tener 500 caracteres o menos.",
+  "The recognition note must be 140 characters or fewer.": "La nota de reconocimiento debe tener 140 caracteres o menos.",
+  "Explain the dispute in at least 10 characters.": "Explica la disputa con al menos 10 caracteres.",
   "Signature cancelled. Nothing was marked funded or disbursed.": "Firma cancelada. No se marcó nada como financiado ni liberado.",
 };
 
