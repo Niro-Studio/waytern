@@ -3,22 +3,23 @@
 import { useMemo, useState } from "react";
 import { HoverCard } from "@/components/landing/HoverCard";
 import { CountUp, StaggerList } from "@/components/landing/motion";
+import { LOCALE, type Dict, type Lang } from "@/lib/i18n";
 import { filterLanding, type CampaignKind, type LandingCampaign } from "@/lib/landing-examples";
 
 type Filter = "all" | CampaignKind;
-const FILTERS: { id: Filter; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "individual", label: "Individual" },
-  { id: "community", label: "Community" },
-];
 
-export function Featured({ cards }: { cards: LandingCampaign[] }) {
+export function Featured({ cards, t, lang }: { cards: LandingCampaign[]; t: Dict["featured"]; lang: Lang }) {
+  const FILTERS: { id: Filter; label: string }[] = [
+    { id: "all", label: t.all },
+    { id: "individual", label: t.individual },
+    { id: "community", label: t.community },
+  ];
   const [filter, setFilter] = useState<Filter>("all");
   const visible = useMemo(() => filterLanding(cards, filter), [cards, filter]);
 
   return (
     <>
-      <div className="lp2-filters" role="group" aria-label="Filter campaigns">
+      <div className="lp2-filters" role="group" aria-label={t.filterLabel}>
         {FILTERS.map((item) => (
           <button
             key={item.id}
@@ -38,23 +39,23 @@ export function Featured({ cards }: { cards: LandingCampaign[] }) {
           const body = (
             <>
               <div className="lp2-tags">
-                <span className="lp2-tag">{card.kind === "individual" ? "Individual" : "Community"}</span>
-                {card.isExample ? <span className="lp2-tag solid">Example</span> : null}
+                <span className="lp2-tag">{card.kind === "individual" ? t.individual : t.community}</span>
+                {card.isExample ? <span className="lp2-tag solid">{t.example}</span> : null}
               </div>
               <h3>{card.title}</h3>
               <p className="lp2-owner">{card.owner} · {card.place}</p>
               <p className="lp2-money">
-                <CountUp value={card.raised} prefix="$" /> <span>of ${card.total.toLocaleString("en-US")} USDC</span>
+                <CountUp value={card.raised} prefix="$" locale={LOCALE[lang]} /> <span>{t.of} ${card.total.toLocaleString(LOCALE[lang])} USDC</span>
               </p>
-              <div className="lp2-meter" role="img" aria-label={`${card.raised} of ${card.total} USDC funded`}>
+              <div className="lp2-meter" role="img" aria-label={`${card.raised} ${t.of} ${card.total} USDC ${t.funded}`}>
                 <i style={{ transform: `scaleX(${percent / 100})` }} />
               </div>
-              <ul className="lp2-chips" aria-label="Milestones">
+              <ul className="lp2-chips" aria-label={t.milestones}>
                 {card.milestones.map((milestone) => (
                   <li key={milestone.name}>{milestone.name}</li>
                 ))}
               </ul>
-              <p className="lp2-foot">Closes {card.closes}</p>
+              <p className="lp2-foot">{t.closes} {card.closes}</p>
             </>
           );
           return (
@@ -64,7 +65,7 @@ export function Featured({ cards }: { cards: LandingCampaign[] }) {
           );
         })}
       </StaggerList>
-      <p className="lp2-fine">Cards marked Example are illustrations, not live campaigns. Amounts are test USDC.</p>
+      <p className="lp2-fine">{t.fine}</p>
     </>
   );
 }

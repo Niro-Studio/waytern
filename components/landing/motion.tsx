@@ -44,7 +44,7 @@ export function StaggerList({ children, className }: { children: React.ReactNode
 }
 
 /** Counts up to `value` when scrolled into view. Writes to the DOM node directly (no re-renders). */
-export function CountUp({ value, prefix = "", suffix = "" }: { value: number; prefix?: string; suffix?: string }) {
+export function CountUp({ value, prefix = "", suffix = "", locale = "en-US" }: { value: number; prefix?: string; suffix?: string; locale?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true });
   const reduce = useReducedMotion();
@@ -55,15 +55,15 @@ export function CountUp({ value, prefix = "", suffix = "" }: { value: number; pr
       duration: 1.4,
       ease: [0.22, 1, 0.36, 1],
       onUpdate: (latest) => {
-        node.textContent = `${prefix}${Math.round(latest).toLocaleString("en-US")}${suffix}`;
+        node.textContent = `${prefix}${Math.round(latest).toLocaleString(locale)}${suffix}`;
       },
     });
     return () => controls.stop();
-  }, [inView, reduce, value, prefix, suffix]);
+  }, [inView, reduce, value, prefix, suffix, locale]);
   return (
     <span ref={ref}>
       {prefix}
-      {value.toLocaleString("en-US")}
+      {value.toLocaleString(locale)}
       {suffix}
     </span>
   );

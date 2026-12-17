@@ -3,9 +3,10 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { HeroCanvas } from "@/components/landing/HeroCanvas";
 
-const TITLE = ["Back", "the", "people", "and", "projects", "moving", "forward."];
+import type { Dict } from "@/lib/i18n";
 
-export function Hero() {
+export function Hero({ t }: { t: Dict["hero"] }) {
+  const TITLE = t.words;
   const reduce = useReducedMotion();
   return (
     <section className="lp2-hero" aria-labelledby="hero-title">
@@ -32,11 +33,11 @@ export function Hero() {
           ))}
         </h1>
         <motion.p className="lp2-hero-sub" initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.75 }}>
-          Waytern is a marketplace of campaigns with milestones funded in escrow. Your USDC is held on Stellar and released when a milestone is met.
+          {t.sub}
         </motion.p>
         <motion.div className="lp2-hero-ctas" initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.9 }}>
-          <a className="lp2-btn white" href="/campaigns/new">Start a campaign</a>
-          <a className="lp2-btn outline" href="#campaigns">Explore campaigns</a>
+          <a className="lp2-btn white" href="/campaigns/new">{t.start}</a>
+          <a className="lp2-btn outline" href="#campaigns">{t.explore}</a>
         </motion.div>
       </div>
     </section>

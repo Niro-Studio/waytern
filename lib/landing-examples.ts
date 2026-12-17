@@ -1,3 +1,5 @@
+import { DICT, LOCALE, type Lang } from "@/lib/i18n";
+
 export type CampaignKind = "individual" | "community";
 
 export type LandingCampaign = {
@@ -101,7 +103,7 @@ export type RealCardInput = {
 };
 
 /** Real, non-example campaigns are individual trips today; examples fill the rest. */
-export function buildLandingCampaigns(real: RealCardInput[]): LandingCampaign[] {
+export function buildLandingCampaigns(real: RealCardInput[], lang: Lang = "en"): LandingCampaign[] {
   const mapped: LandingCampaign[] = real
     .filter((card) => !card.isExample)
     .map((card) => ({
@@ -115,9 +117,22 @@ export function buildLandingCampaigns(real: RealCardInput[]): LandingCampaign[] 
       raised: Number(card.progress.raised),
       total: Number(card.progress.total),
       milestones: card.spots.map((spot) => ({ name: spot.name, priceUsdc: 0 })),
-      closes: new Intl.DateTimeFormat("en-US", { month: "short", day: "2-digit", timeZone: "UTC" }).format(new Date(card.deadline)),
+      closes: new Intl.DateTimeFormat(LOCALE[lang], { month: "short", day: "2-digit", timeZone: "UTC" }).format(new Date(card.deadline)),
     }));
-  return [...mapped, ...LANDING_EXAMPLES];
+  return [...mapped, ...LANDING_EXAMPLES.map((example) => localizeExample(example, lang))];
+}
+
+function localizeExample(example: LandingCampaign, lang: Lang): LandingCampaign {
+  const text = DICT[lang].examples[example.id];
+  if (!text) return example;
+  return {
+    ...example,
+    title: text.title,
+    owner: text.owner,
+    place: text.place,
+    closes: text.closes,
+    milestones: example.milestones.map((milestone, index) => ({ ...milestone, name: text.milestones[index] ?? milestone.name })),
+  };
 }
 
 export function filterLanding(cards: LandingCampaign[], filter: "all" | CampaignKind): LandingCampaign[] {
