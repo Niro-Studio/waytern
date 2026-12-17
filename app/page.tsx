@@ -1,5 +1,7 @@
 import "./landing.css";
 import { FeaturedCampaigns } from "@/components/FeaturedCampaigns";
+import { HowItWorks } from "@/components/HowItWorks";
+import { PageFX } from "@/components/PageFX";
 import { Reveal } from "@/components/Reveal";
 import { getNetwork } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
@@ -52,7 +54,9 @@ export default async function HomePage() {
 
   return (
     <main className="lp">
+      <PageFX />
       <section className="lp-hero">
+        <div className="lp-stripes hero" aria-hidden="true" />
         <div className="lp-glow" aria-hidden="true" />
         <div className="lp-hero-in">
           <span className="lp-pill">Escrow on Stellar · {network.name === "testnet" ? "testnet" : "mainnet"}</span>
@@ -73,6 +77,7 @@ export default async function HomePage() {
         <Reveal className="lp-head">
           <p className="lp-eyebrow">Two ways to use it</p>
           <h2 className="lp-h2">One escrow, <em>two</em> kinds of campaign.</h2>
+          <p className="lp-sub">Fund a person with a concrete goal or a community with a plan. Every milestone is paid only when it is met.</p>
         </Reveal>
         <div className="lp-grid lp-two">
           <Reveal className="lp-card lp-case">
@@ -104,24 +109,16 @@ export default async function HomePage() {
         <Reveal className="lp-head">
           <p className="lp-eyebrow">How it works</p>
           <h2 className="lp-h2">Four steps from goal to <em>proof.</em></h2>
+          <p className="lp-sub">No middleman holds the money. The contract does, and it follows the rules set up front.</p>
         </Reveal>
-        <ol className="lp-steps">
-          {STEPS.map((step, index) => (
-            <li key={step.n}>
-              <Reveal className="lp-card lp-step" delay={index * 70}>
-                <span className="lp-n">{step.n}</span>
-                <h3>{step.title}</h3>
-                <p>{step.body}</p>
-              </Reveal>
-            </li>
-          ))}
-        </ol>
+        <HowItWorks steps={STEPS} />
       </section>
 
       <section className="lp-section" id="campaigns">
         <Reveal className="lp-head">
           <p className="lp-eyebrow">Featured campaigns</p>
           <h2 className="lp-h2">Find something worth <em>backing.</em></h2>
+          <p className="lp-sub">Filter by type and fund the milestone you care about.</p>
         </Reveal>
         {databaseError ? <p className="lp-fine" role="status">Live campaigns are not available right now. Examples are shown below.</p> : null}
         <FeaturedCampaigns cards={featured} />
