@@ -35,7 +35,7 @@ export type Dict = {
   faq: { eyebrow: string; titleA: string; titleB: string; items: { q: string; a: string }[] };
   common: { types: Record<CampaignType, string>; categories: Record<Category, string> };
   escrow: { eyebrow: string; title: string; a: { t: string; p: string; link: string }; b: { t: string; p: string }; c: { t: string; p: string } };
-  footer: { about: string; product: string; browse: string; start: string; how: string; trust: string; escrowTestnet: string; proof: string; explorer: string; project: string; github: string; built: string; testnet: string; mainnet: string; noSponsoring: string };
+  footer: { about: string; product: string; browse: string; start: string; how: string; trust: string; escrowTestnet: string; docs: string; analytics: string; explorer: string; project: string; github: string; built: string; testnet: string; mainnet: string; noSponsoring: string };
   examples: Record<string, ExampleText>;
 };
 
@@ -133,7 +133,7 @@ export const DICT: Record<Lang, Dict> = {
     footer: {
       about: "Campaigns with milestones funded in escrow. USDC waits on Stellar and is released when a milestone is met.",
       product: "Product", browse: "Browse campaigns", start: "Start a campaign", how: "How it works",
-      trust: "Trust", escrowTestnet: "Escrow and testnet", proof: "Proof of attendance", explorer: "Stellar Expert",
+      trust: "Trust", escrowTestnet: "Escrow and testnet", docs: "Documentation", analytics: "Analytics", explorer: "Stellar Expert",
       project: "Project", github: "GitHub",
       built: "Built on Stellar",
       testnet: "Stellar testnet · test USDC only, no real money moves yet",
@@ -235,7 +235,7 @@ export const DICT: Record<Lang, Dict> = {
     footer: {
       about: "Campañas con hitos financiados en escrow. El USDC espera en Stellar y se libera cuando se cumple un hito.",
       product: "Producto", browse: "Ver campañas", start: "Crear una campaña", how: "Cómo funciona",
-      trust: "Confianza", escrowTestnet: "Escrow y testnet", proof: "Prueba de asistencia", explorer: "Stellar Expert",
+      trust: "Confianza", escrowTestnet: "Escrow y testnet", docs: "Documentación", analytics: "Analíticas", explorer: "Stellar Expert",
       project: "Proyecto", github: "GitHub",
       built: "Construido sobre Stellar",
       testnet: "Stellar testnet · solo USDC de prueba, todavía no se mueve dinero real",

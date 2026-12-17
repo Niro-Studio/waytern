@@ -401,3 +401,59 @@ body:not(:has(.lp2)) > .wrap { padding-top: 112px; }
 .edit-rows { display: grid; gap: 12px; border: 0; padding: 0; }
 .edit-row { display: grid; gap: 10px; padding: 14px; }
 @media (prefers-reduced-motion: reduce) { .pf-role, .lp2-nav-me, .lp2-nav-connect { transition: none; } }
+
+/* Analytics */
+.an { display: grid; gap: 22px; }
+.an-kpis { display: grid; gap: 12px; grid-template-columns: 1fr; margin: 0; }
+@media (min-width: 560px) { .an-kpis { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 960px) { .an-kpis { grid-template-columns: repeat(3, 1fr); } }
+.an-kpi { display: grid; gap: 4px; padding: 18px 20px; align-content: start; }
+.an-kpi dt { font-size: 13px; color: var(--ui-muted); font-weight: 600; }
+.an-kpi dd { margin: 0; font-size: clamp(26px, 3.4vw, 36px); font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; }
+.an-kpi dd small { font-size: 13px; color: var(--ui-muted); letter-spacing: 0; }
+.an-grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
+@media (min-width: 960px) { .an-grid { grid-template-columns: 1fr 1fr; } .an-wide { grid-column: 1 / -1; } }
+.an-card { padding: 20px 22px; display: grid; gap: 12px; align-content: start; }
+.an-card h2 { margin: 0; font-size: 20px; }
+.an-two { display: grid; gap: 22px; grid-template-columns: 1fr; }
+@media (min-width: 760px) { .an-two { grid-template-columns: 1fr 1fr; } }
+.an-sub { margin: 4px 0 0; }
+.an-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.an-bar-top { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; margin-bottom: 5px; }
+.an-bar-svg { display: block; }
+.an-table-wrap { overflow-x: auto; }
+.an-table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 560px; }
+.an-table th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ui-muted); padding: 8px 10px; border-bottom: 1px solid #e6e8f5; }
+.an-table td { padding: 10px; border-bottom: 1px solid #eef0f8; vertical-align: top; }
+.an-net { display: grid; gap: 14px; margin: 0; }
+.an-net dt { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ui-muted); margin-bottom: 4px; }
+.an-net dd { margin: 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.an-contract { margin-right: 4px; }
+
+/* Docs */
+.dc-layout { display: grid; gap: 24px; grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 960px) { .dc-layout { grid-template-columns: 240px minmax(0, 1fr); gap: 56px; } }
+.dc-toc-d { display: none; }
+.dc-toc-m { border: 1px solid #dfe2f3; border-radius: 14px; padding: 10px 14px; background: #fff; }
+.dc-toc-m summary { cursor: pointer; font-weight: 600; }
+.dc-toc ol { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; }
+.dc-toc a { display: block; padding: 6px 10px; border-radius: 10px; color: var(--penn-blue); text-decoration: none; font-size: 14px; }
+.dc-toc a:hover { background: #eef1fb; }
+.dc-toc a:focus-visible { outline: 3px solid var(--marian-blue); outline-offset: 2px; }
+@media (min-width: 960px) {
+  .dc-toc { position: sticky; top: 104px; }
+  .dc-toc-m { display: none; }
+  .dc-toc-d { display: block; }
+  .dc-toc-d h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--ui-muted); margin: 0 0 6px 10px; }
+}
+.dc-body { max-width: 70ch; }
+.dc-sec { scroll-margin-top: 104px; padding-bottom: 28px; margin-bottom: 28px; border-bottom: 1px solid #e6e8f5; }
+.dc-sec:last-child { border-bottom: 0; }
+.dc-sec h2 { font-size: 26px; margin: 0 0 12px; letter-spacing: -0.01em; }
+.dc-sec p { font-size: 16px; line-height: 1.65; margin: 0 0 12px; }
+.dc-items { display: grid; gap: 10px; margin: 14px 0; }
+.dc-items > div { padding: 12px 16px; border-radius: 14px; background: #faf6f2; border: 1px solid #f0e4d8; }
+.dc-items dt { font-weight: 600; margin-bottom: 2px; }
+.dc-items dd { margin: 0; line-height: 1.55; }
+.dc-contract { word-break: break-all; font-size: 13px; }
+.dc-body a { color: #8a3208; font-weight: 600; text-underline-offset: 3px; }
