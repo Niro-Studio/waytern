@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ESCROW_ACTIONS } from "@/lib/trustless/payloads";
 import { jsonError, parseBody, readJson } from "@/lib/api";
 import { getDb } from "@/lib/db/client";
 import { submitSignedAction } from "@/lib/domain/escrow-flow";
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 const schema = z.object({
   signer: z.string().trim().min(56).max(56),
-  action: z.enum(["deploy", "fund", "evidence", "approve", "release"]),
+  action: z.enum(ESCROW_ACTIONS),
   signedXdr: z.string().trim().min(20),
 });
 

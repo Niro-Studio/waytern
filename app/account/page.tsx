@@ -1,24 +1,23 @@
 import type { Metadata } from "next";
 import { AccountDesk } from "@/components/AccountDesk";
 import { getNetworkName } from "@/lib/config";
+import { getLang } from "@/lib/i18n-server";
+import { APP } from "@/lib/i18n-app";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Account",
-  description: "Campaigns you published and spots you sponsored.",
-  openGraph: {
-    title: "Account · Waytern",
-    description: "Campaigns you published and spots you sponsored.",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = APP[await getLang()].account;
+  return { title: t.eyebrow, description: t.metaDescription, openGraph: { title: `${t.eyebrow} · Waytern`, description: t.metaDescription } };
+}
 
-export default function AccountPage() {
+export default async function AccountPage() {
+  const t = APP[await getLang()].account;
   return (
-    <main className="form-shell">
-      <p className="eyebrow">Account</p>
-      <h1 className="campaign-title" style={{ fontSize: 40, marginTop: 12 }}>Your wallet</h1>
-      <p className="muted">Connect the wallet that published a campaign, or the wallet that funded a spot. Pasting a public key is only for reading.</p>
+    <main className="ap form-shell">
+      <p className="lp2-mono">[ {t.eyebrow} ]</p>
+      <h1 className="ap-title">{t.title}</h1>
+      <p className="ap-lead">{t.lead}</p>
       <AccountDesk networkName={getNetworkName()} />
     </main>
   );

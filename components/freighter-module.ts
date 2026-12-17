@@ -24,7 +24,7 @@ function fail(error: unknown): never {
   if (error && typeof error === "object" && "message" in error && (error as { message?: unknown }).message) {
     throw new Error(String((error as { message: unknown }).message));
   }
-  throw new Error("Freighter could not complete that request.");
+  throw new Error("Varial could not complete that request.");
 }
 
 function asText(value: unknown): string {
@@ -40,7 +40,7 @@ function asText(value: unknown): string {
 export class WayternFreighterModule implements ModuleInterface {
   moduleType = ModuleType.HOT_WALLET;
   productId = WAYTERN_FREIGHTER_ID;
-  productName = "Freighter";
+  productName = "Varial";
   productUrl = "https://www.freighter.app/";
   productIcon = ICON;
 
@@ -55,14 +55,14 @@ export class WayternFreighterModule implements ModuleInterface {
 
   async getAddress(): Promise<{ address: string }> {
     const response = await requestAccess();
-    if (response.error || !response.address) fail(response.error ?? new Error("Allow Freighter to share the account address."));
+    if (response.error || !response.address) fail(response.error ?? new Error("Allow Varial to share the account address."));
     return { address: response.address };
   }
 
   async getNetwork(): Promise<KitNetwork> {
     const response = await getNetworkDetails();
     if (response.error || !response.network || !response.networkPassphrase) {
-      fail(response.error ?? new Error("Freighter did not share its network."));
+      fail(response.error ?? new Error("Varial did not share its network."));
     }
     return { network: response.network, networkPassphrase: response.networkPassphrase };
   }
@@ -75,7 +75,7 @@ export class WayternFreighterModule implements ModuleInterface {
       networkPassphrase: opts?.networkPassphrase,
       address: opts?.address,
     });
-    if (response.error || !response.signedTxXdr) fail(response.error ?? new Error("Freighter did not sign the transaction."));
+    if (response.error || !response.signedTxXdr) fail(response.error ?? new Error("Varial did not sign the transaction."));
     return { signedTxXdr: response.signedTxXdr, signerAddress: opts?.address };
   }
 
@@ -85,20 +85,20 @@ export class WayternFreighterModule implements ModuleInterface {
       networkPassphrase: opts?.networkPassphrase,
     });
     const signedAuthEntry = "signedAuthEntry" in response ? response.signedAuthEntry : undefined;
-    if (response.error || !signedAuthEntry) fail(response.error ?? new Error("Freighter did not sign the authorization entry."));
+    if (response.error || !signedAuthEntry) fail(response.error ?? new Error("Varial did not sign the authorization entry."));
     return { signedAuthEntry, signerAddress: opts?.address ?? opts?.accountToSign };
   }
 
   async signMessage(message: string, opts?: { address?: string; networkPassphrase?: string }): Promise<{ signedMessage: string; signerAddress?: string }> {
     const response = await signMessage(message, { address: opts?.address, networkPassphrase: opts?.networkPassphrase });
     const signedMessage = asText(response.signedMessage);
-    if (response.error || !signedMessage) fail(response.error ?? new Error("Freighter did not sign the message."));
+    if (response.error || !signedMessage) fail(response.error ?? new Error("Varial did not sign the message."));
     return { signedMessage, signerAddress: opts?.address };
   }
 
   async getAddressSilently(): Promise<{ address: string }> {
     const response = await getAddress();
-    if (response.error || !response.address) fail(response.error ?? new Error("Freighter has no connected account."));
+    if (response.error || !response.address) fail(response.error ?? new Error("Varial has no connected account."));
     return { address: response.address };
   }
 }

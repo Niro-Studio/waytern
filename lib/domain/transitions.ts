@@ -1,5 +1,5 @@
-import { eq } from "drizzle-orm";
-import { chainTransactions, spots, sponsorships, type Sponsorship, type Spot } from "@/lib/db/schema";
+import { and, eq, inArray } from "drizzle-orm";
+import { campaigns, chainTransactions, spots, sponsorships, type Sponsorship, type Spot } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/client";
 import { AppError } from "@/lib/errors";
 import { assertActionAllowed } from "@/lib/domain/guards";
@@ -19,6 +19,27 @@ async function lockPair(tx: Database, sponsorshipId: string): Promise<{ sponsors
   const [sponsorship] = await tx.select().from(sponsorships).where(eq(sponsorships.id, sponsorshipId)).for("update").limit(1);
   if (!sponsorship) throw new AppError("NOT_FOUND", "That sponsorship does not exist.", 404);
   return { sponsorship, spot };
+}
+
+const ACTIVE_STATUSES = ["pending", "funded", "approved", "disbursed"];
+
+/** Every other milestone of the same whole-campaign escrow, with its spot locked. Empty for a single-release sponsorship. */
+async function lockSiblings(tx: Database, sponsorship: Sponsorship, spot: Spot): Promise<Array<{ sponsorship: Sponsorship; spot: Spot }>> {
+  if (sponsorship.escrowMode !== "multi") return [];
+  await tx.select({ id: spots.id }).from(spots).where(eq(spots.campaignId, spot.campaignId)).orderBy(spots.id).for("update");
+  const rows = await tx
+    .select({ sponsorship: sponsorships, spot: spots })
+    .from(sponsorships)
+    .innerJoin(spots, eq(spots.id, sponsorships.spotId))
+    .where(
+      and(
+        eq(spots.campaignId, spot.campaignId),
+        eq(sponsorships.escrowMode, "multi"),
+        eq(sponsorships.sponsorAddress, sponsorship.sponsorAddress),
+        inArray(sponsorships.status, ACTIVE_STATUSES),
+      ),
+    );
+  return rows.filter((row) => row.sponsorship.id !== sponsorship.id);
 }
 
 export async function applyVerifiedTransition(
@@ -79,22 +100,56 @@ export async function applyVerifiedTransition(
       preparedAction: null,
       preparedHash: null,
       preparedEvidenceUrl: null,
+      preparedEvidenceNote: null,
+      preparedDisputeReason: null,
       updatedAt: now,
     };
     const spotPatch: Partial<typeof spots.$inferInsert> = { updatedAt: now };
+    const siblings = input.action === "deploy" || input.action === "fund"
+      ? await lockSiblings(tx as unknown as Database, locked.sponsorship, locked.spot)
+      : [];
 
     switch (input.action) {
-      case "deploy":
+      case "deploy": {
         sponsorshipPatch.escrowContractId = input.contractId;
-        sponsorshipPatch.reservedUntil = new Date(now.getTime() + input.reservationTtlSeconds * 1000);
+        const reservedUntil = new Date(now.getTime() + input.reservationTtlSeconds * 1000);
+        sponsorshipPatch.reservedUntil = reservedUntil;
+        if (locked.sponsorship.escrowMode === "multi") {
+          if (siblings.length) {
+            await tx
+              .update(sponsorships)
+              .set({ escrowContractId: input.contractId, reservedUntil, preparedAction: null, preparedHash: null, updatedAt: now })
+              .where(inArray(sponsorships.id, siblings.map((row) => row.sponsorship.id)));
+          }
+          await tx
+            .update(campaigns)
+            .set({ escrowMode: "multi", escrowContractId: input.contractId ?? null })
+            .where(eq(campaigns.id, locked.spot.campaignId));
+        }
         break;
+      }
       case "fund":
         sponsorshipPatch.status = "funded";
         spotPatch.status = "funded";
+        if (siblings.length) {
+          await tx
+            .update(sponsorships)
+            .set({ status: "funded", preparedAction: null, preparedHash: null, updatedAt: now })
+            .where(inArray(sponsorships.id, siblings.map((row) => row.sponsorship.id)));
+          await tx
+            .update(spots)
+            .set({ status: "funded", updatedAt: now })
+            .where(inArray(spots.id, siblings.map((row) => row.spot.id)));
+        }
         break;
       case "evidence":
         sponsorshipPatch.evidenceUrl = input.evidenceUrl ?? locked.sponsorship.evidenceUrl;
+        sponsorshipPatch.evidenceNote = locked.sponsorship.preparedEvidenceNote;
         sponsorshipPatch.evidenceSubmittedAt = now;
+        break;
+      case "dispute":
+        sponsorshipPatch.disputedAt = now;
+        sponsorshipPatch.disputeReason = locked.sponsorship.preparedDisputeReason;
         break;
       case "approve":
         sponsorshipPatch.status = "approved";
@@ -150,6 +205,8 @@ export async function applyFailedTransition(
       preparedAction: null,
       preparedHash: null,
       preparedEvidenceUrl: null,
+      preparedEvidenceNote: null,
+      preparedDisputeReason: null,
       updatedAt: now,
     };
     const spotPatch: Partial<typeof spots.$inferInsert> = { updatedAt: now };
@@ -157,6 +214,18 @@ export async function applyFailedTransition(
     if (input.action === "deploy" && locked.sponsorship.status === "pending" && !locked.sponsorship.escrowContractId) {
       sponsorshipPatch.status = "failed";
       spotPatch.status = "available";
+      spotPatch.milestoneIndex = null;
+      const siblings = await lockSiblings(tx as unknown as Database, locked.sponsorship, locked.spot);
+      if (siblings.length) {
+        await tx
+          .update(sponsorships)
+          .set({ status: "failed", preparedAction: null, preparedHash: null, updatedAt: now })
+          .where(inArray(sponsorships.id, siblings.map((row) => row.sponsorship.id)));
+        await tx
+          .update(spots)
+          .set({ status: "available", milestoneIndex: null, updatedAt: now })
+          .where(inArray(spots.id, siblings.map((row) => row.spot.id)));
+      }
     }
 
     const [sponsorship] = await tx

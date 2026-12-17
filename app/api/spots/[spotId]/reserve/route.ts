@@ -15,6 +15,7 @@ const schema = z.object({
   sponsorName: z.string().trim().max(80, "The sponsor name must be 80 characters or fewer.").optional(),
   sponsorUrl: z.string().trim().max(500, "The site URL must be 500 characters or fewer.").optional(),
   sponsorLogoUrl: z.string().trim().max(500, "The logo URL must be 500 characters or fewer.").optional(),
+  recognitionNote: z.string().trim().max(140, "The recognition note must be 140 characters or fewer.").optional(),
 });
 
 function optionalUrl(value: string | undefined, label: string): string | null {
@@ -38,6 +39,7 @@ export async function POST(request: Request, context: { params: Promise<{ spotId
         sponsorName: body.sponsorName?.trim() || null,
         sponsorUrl: optionalUrl(body.sponsorUrl, "Site URL"),
         sponsorLogoUrl: optionalUrl(body.sponsorLogoUrl, "Logo URL"),
+        recognitionNote: body.recognitionNote?.trim() || null,
       },
       liveProbe(),
     );

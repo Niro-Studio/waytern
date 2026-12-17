@@ -22,6 +22,34 @@
       "when": 1797568000000,
       "tag": "0002_spot_covers",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797654400000,
+      "tag": "0003_campaign_types",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797740800000,
+      "tag": "0004_multi_release",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797827200000,
+      "tag": "0005_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797913600000,
+      "tag": "0006_sponsor_surface",
+      "breakpoints": true
     }
   ]
 }

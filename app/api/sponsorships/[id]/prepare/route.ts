@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ESCROW_ACTIONS } from "@/lib/trustless/payloads";
 import { jsonError, parseBody, readJson } from "@/lib/api";
 import { getDb } from "@/lib/db/client";
 import { prepareEscrowAction } from "@/lib/domain/escrow-flow";
@@ -8,8 +9,10 @@ export const dynamic = "force-dynamic";
 
 const schema = z.object({
   signer: z.string().trim().min(56).max(56),
-  action: z.enum(["deploy", "fund", "evidence", "approve", "release"]),
+  action: z.enum(ESCROW_ACTIONS),
   evidenceUrl: z.string().trim().optional(),
+  evidenceNote: z.string().trim().max(280, "The note must be 280 characters or fewer.").optional(),
+  disputeReason: z.string().trim().max(500, "The reason must be 500 characters or fewer.").optional(),
 });
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -18,7 +21,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const body = parseBody(schema, await readJson(request));
     const prepared = await prepareEscrowAction(
       getDb(),
-      { sponsorshipId: id, action: body.action, signer: body.signer, evidenceUrl: body.evidenceUrl },
+      { sponsorshipId: id, action: body.action, signer: body.signer, evidenceUrl: body.evidenceUrl, evidenceNote: body.evidenceNote, disputeReason: body.disputeReason },
       livePrepareDeps(),
     );
     return Response.json(prepared);

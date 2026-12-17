@@ -1,3 +1,4 @@
+import { SURFACES, surfacesFor } from "@/lib/sponsor-surface";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { campaigns, spots, type Campaign, type Spot } from "@/lib/db/schema";
@@ -5,6 +6,7 @@ import type { Database } from "@/lib/db/client";
 import { AppError } from "@/lib/errors";
 import { assertHttpUrl } from "@/lib/http";
 import { campaignSlug } from "@/lib/ids";
+import { ALL_CATEGORIES, PROOF_TYPES, TRAVEL, isTravel, typeOfCategory, type Category } from "@/lib/categories";
 import { deadlineIssue } from "@/lib/create-draft";
 import { campaignUsdcIssue, formatCents, toCents } from "@/lib/money";
 import { assertPublicKey } from "@/lib/stellar/addresses";
@@ -15,24 +17,68 @@ const OWNERSHIP_MESSAGE = "Sign with the wallet that owns this Stellar address."
 
 const spotInput = z.object({
   name: z.string().trim().min(2, "Enter a spot name.").max(80, "Spot names must be 80 characters or fewer."),
-  covers: z.string().trim().min(2, "Describe what this spot covers.").max(280, "What the spot covers must be 280 characters or fewer."),
-  sponsorGets: z.string().trim().min(2, "Describe what the sponsor gets.").max(280, "What the sponsor gets must be 280 characters or fewer."),
+  covers: z.string().trim().max(280, "What the spot covers must be 280 characters or fewer.").optional(),
+  sponsorGets: z.string().trim().max(280, "What the sponsor gets must be 280 characters or fewer.").optional(),
   priceUsdc: z.string().trim().min(1, "Enter a spot price in USDC.").max(24, "Enter a spot price in USDC."),
+  releaseCondition: z.string().trim().max(500, "The release condition must be 500 characters or fewer.").optional(),
+  proofType: z.enum(PROOF_TYPES).optional(),
 });
 
-export const createCampaignSchema = z.object({
-  builderName: z.string().trim().min(2, "Enter your name.").max(80, "Name must be 80 characters or fewer."),
-  builderAddress: z.string().trim().regex(/^G[A-Z2-7]{55}$/, ADDRESS_MESSAGE),
-  eventName: z.string().trim().min(2, "Enter the event name.").max(80, "Event name must be 80 characters or fewer."),
-  eventUrl: z.string().trim().min(8, "Enter the event URL.").max(500, "Event URL must be 500 characters or fewer."),
-  location: z.string().trim().min(2, "Enter the location.").max(80, "Location must be 80 characters or fewer."),
-  purpose: z.string().trim().min(10, "Describe the trip in a sentence or two.").max(2000, "The description must be 2000 characters or fewer."),
-  budgetUsdc: z.string().trim().min(1, "Enter a budget in USDC.").max(24, "Enter a budget in USDC."),
-  deadline: z.string().trim().min(4, "Enter a deadline."),
-  evidenceUrl: z.string().trim().min(8, "Enter a public eligibility link.").max(500, "The eligibility link must be 500 characters or fewer."),
-  releaseCondition: z.string().trim().min(10, "Describe when the sponsor should release the USDC.").max(1000, "The release condition must be 1000 characters or fewer."),
-  spots: z.array(spotInput).min(1, "Add at least one spot.").max(12, "A campaign can have at most 12 spots."),
-});
+const optionalText = (max: number, message: string) => z.string().trim().max(max, message).optional();
+
+export const createCampaignSchema = z
+  .object({
+    campaignType: z.enum(["individual", "community"]).optional(),
+    category: z.enum(ALL_CATEGORIES as [Category, ...Category[]]).optional(),
+    builderName: z.string().trim().min(2, "Enter your name.").max(80, "Name must be 80 characters or fewer."),
+    builderAddress: z.string().trim().regex(/^G[A-Z2-7]{55}$/, ADDRESS_MESSAGE),
+    title: optionalText(80, "The title must be 80 characters or fewer."),
+    eventName: optionalText(500, "Event name must be 80 characters or fewer."),
+    eventUrl: optionalText(500, "Event URL must be 500 characters or fewer."),
+    location: optionalText(80, "Location must be 80 characters or fewer."),
+    purpose: z.string().trim().max(2000, "The description must be 2000 characters or fewer."),
+    budgetUsdc: optionalText(24, "Enter a budget in USDC."),
+    deadline: optionalText(80, "The deadline is not a valid date."),
+    coverUrl: optionalText(500, "The cover image URL must be 500 characters or fewer."),
+    sponsorSurface: z.enum(SURFACES, { message: "Choose a valid item to carry your sponsors on." }).nullish(),
+    evidenceUrl: optionalText(500, "The eligibility link must be 500 characters or fewer."),
+    releaseCondition: optionalText(1000, "The release condition must be 1000 characters or fewer."),
+    spots: z.array(spotInput).min(1, "Add at least one spot."),
+  })
+  .superRefine((value, ctx) => {
+    const category: Category = value.category ?? TRAVEL;
+    const type = value.campaignType ?? typeOfCategory(category);
+    const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
+    if (typeOfCategory(category) !== type) issue(["category"], "Choose a category that belongs to the campaign type.");
+    if (value.sponsorSurface && !surfacesFor(type).includes(value.sponsorSurface)) {
+      issue(["sponsorSurface"], "That item is not available for this campaign type.");
+    }
+    if (isTravel(category)) {
+      const name = value.eventName?.trim() ?? "";
+      if (name.length < 2) issue(["eventName"], "Enter the event name.");
+      else if (name.length > 80) issue(["eventName"], "Event name must be 80 characters or fewer.");
+      if ((value.eventUrl?.trim().length ?? 0) < 8) issue(["eventUrl"], "Enter the event URL.");
+      if ((value.location?.trim().length ?? 0) < 2) issue(["location"], "Enter the location.");
+      if (value.purpose.trim().length < 10) issue(["purpose"], "Describe the trip in a sentence or two.");
+      if (!value.budgetUsdc?.trim()) issue(["budgetUsdc"], "Enter a budget in USDC.");
+      if ((value.deadline?.trim().length ?? 0) < 4) issue(["deadline"], "Enter a deadline.");
+      if ((value.evidenceUrl?.trim().length ?? 0) < 8) issue(["evidenceUrl"], "Enter a public eligibility link.");
+      if ((value.releaseCondition?.trim().length ?? 0) < 10) issue(["releaseCondition"], "Describe when the sponsor should release the USDC.");
+      if (value.spots.length > 12) issue(["spots"], "A campaign can have at most 12 spots.");
+      value.spots.forEach((spot, index) => {
+        if ((spot.covers?.trim().length ?? 0) < 2) issue(["spots", index, "covers"], "Describe what this spot covers.");
+        if ((spot.sponsorGets?.trim().length ?? 0) < 2) issue(["spots", index, "sponsorGets"], "Describe what the sponsor gets.");
+      });
+    } else {
+      if ((value.title?.trim().length ?? 0) < 2) issue(["title"], "Enter a title.");
+      if (value.purpose.trim().length < 10) issue(["purpose"], "Describe the campaign in a sentence or two.");
+      if (value.spots.length > 10) issue(["spots"], "A campaign can have at most 10 milestones.");
+      value.spots.forEach((spot, index) => {
+        if ((spot.releaseCondition?.trim().length ?? 0) < 4) issue(["spots", index, "releaseCondition"], "Describe when this milestone is released.");
+        if (!spot.proofType) issue(["spots", index, "proofType"], "Choose the type of proof.");
+      });
+    }
+  });
 
 const ownershipSchema = z.object({
   message: z.string().trim().min(1, OWNERSHIP_MESSAGE).max(800, OWNERSHIP_MESSAGE),
@@ -44,7 +90,7 @@ const createCampaignRequestSchema = createCampaignSchema.extend({
   ownership: ownershipSchema,
 });
 
-export type CreateCampaignInput = z.infer<typeof createCampaignSchema>;
+export type CreateCampaignInput = z.input<typeof createCampaignSchema>;
 export type OwnershipProof = z.infer<typeof ownershipSchema>;
 
 export function parseCreateCampaign(body: unknown): { input: CreateCampaignInput; ownership: OwnershipProof } {
@@ -59,64 +105,104 @@ export function parseCreateCampaign(body: unknown): { input: CreateCampaignInput
   return { input, ownership };
 }
 
-export async function createCampaign(
-  db: Database,
-  input: CreateCampaignInput,
-  options: { network: NetworkName; isExample?: boolean; now?: Date; slug?: string },
-): Promise<{ campaign: Campaign; spots: Spot[] }> {
-  const now = options.now ?? new Date();
+/** Validates a campaign form and turns it into the rows to store. Shared by create and edit. */
+export function buildCampaignValues(input: CreateCampaignInput, now: Date) {
+  const category: Category = input.category ?? TRAVEL;
+  const campaignType = input.campaignType ?? typeOfCategory(category);
+  const travel = isTravel(category);
   let builderAddress: string;
   try {
     builderAddress = assertPublicKey(input.builderAddress, "Builder address");
   } catch {
     throw new AppError("INVALID_ADDRESS", "Enter a valid Stellar address (starts with G, 56 characters).", 400);
   }
-  const eventUrl = assertHttpUrl(input.eventUrl, "Event URL");
-  const evidenceUrl = assertHttpUrl(input.evidenceUrl, "Eligibility evidence URL");
-  const deadlineMessage = deadlineIssue(input.deadline, now.getTime());
-  if (deadlineMessage) throw new AppError("INVALID_DEADLINE", deadlineMessage, 400, "deadline");
-  const deadline = new Date(input.deadline);
+  const eventUrl = travel ? assertHttpUrl(input.eventUrl ?? "", "Event URL") : null;
+  const evidenceUrl = travel ? assertHttpUrl(input.evidenceUrl ?? "", "Eligibility evidence URL") : null;
+  const coverUrl = input.coverUrl?.trim() ? assertHttpUrl(input.coverUrl, "Cover image URL") : null;
+  let deadline: Date | null = null;
+  if (travel || input.deadline?.trim()) {
+    const deadlineMessage = deadlineIssue(input.deadline ?? "", now.getTime());
+    if (deadlineMessage) throw new AppError("INVALID_DEADLINE", deadlineMessage, 400, "deadline");
+    deadline = new Date(input.deadline ?? "");
+  }
 
   const priced = input.spots.map((spot, index) => {
     const issue = campaignUsdcIssue(spot.priceUsdc, "price");
     if (issue) throw new AppError("INVALID_AMOUNT", issue, 400, `spot-${index}-price`);
+    const name = spot.name.trim();
     return {
-      name: spot.name.trim(),
-      covers: spot.covers.trim(),
-      sponsorGets: spot.sponsorGets.trim(),
-      perk: spot.sponsorGets.trim(),
+      name,
+      covers: travel ? (spot.covers ?? "").trim() : name,
+      sponsorGets: travel ? (spot.sponsorGets ?? "").trim() : "",
+      perk: travel ? (spot.sponsorGets ?? "").trim() : "",
+      releaseCondition: spot.releaseCondition?.trim() || null,
+      proofType: spot.proofType ?? null,
       priceUsdc: formatCents(toCents(spot.priceUsdc.trim())),
     };
   });
   const missing = priced.reduce((sum, spot) => sum + toCents(spot.priceUsdc), 0n);
-  const budgetIssue = campaignUsdcIssue(input.budgetUsdc, "budget");
-  if (budgetIssue) throw new AppError("INVALID_AMOUNT", budgetIssue, 400, "budgetUsdc");
-  const budget = toCents(input.budgetUsdc.trim());
-  if (budget < missing) {
-    throw new AppError(
-      "BUDGET_TOO_SMALL",
-      "The trip budget must be at least the sum of the spot prices. The budget is the whole trip; the spots are the amount still missing.",
-      400,
-      "budgetUsdc",
-    );
+  let budget = missing;
+  if (travel) {
+    const budgetIssue = campaignUsdcIssue(input.budgetUsdc ?? "", "budget");
+    if (budgetIssue) throw new AppError("INVALID_AMOUNT", budgetIssue, 400, "budgetUsdc");
+    budget = toCents((input.budgetUsdc ?? "").trim());
+    if (budget < missing) {
+      throw new AppError(
+        "BUDGET_TOO_SMALL",
+        "The trip budget must be at least the sum of the spot prices. The budget is the whole trip; the spots are the amount still missing.",
+        400,
+        "budgetUsdc",
+      );
+    }
   }
+  const title = (travel ? input.eventName : input.title)?.trim() ?? "";
+  return {
+    category,
+    campaignType,
+    sponsorSurface: input.sponsorSurface ?? null,
+    travel,
+    builderAddress,
+    title,
+    coverUrl,
+    eventUrl,
+    evidenceUrl,
+    deadline,
+    priced,
+    budget,
+    missing,
+  };
+}
+
+export async function createCampaign(
+  db: Database,
+  input: CreateCampaignInput,
+  options: { network: NetworkName; isExample?: boolean; now?: Date; slug?: string },
+): Promise<{ campaign: Campaign; spots: Spot[] }> {
+  const now = options.now ?? new Date();
+  const { category, campaignType, sponsorSurface, travel, builderAddress, title, coverUrl, eventUrl, evidenceUrl, deadline, priced, budget, missing } =
+    buildCampaignValues(input, now);
 
   return db.transaction(async (tx) => {
     const [campaign] = await tx
       .insert(campaigns)
       .values({
-        slug: options.slug ?? campaignSlug(input.eventName),
+        slug: options.slug ?? campaignSlug(title),
         builderName: input.builderName.trim(),
         builderAddress,
-        eventName: input.eventName.trim(),
+        campaignType,
+        category,
+        title,
+        coverUrl,
+        sponsorSurface,
+        eventName: travel ? title : null,
         eventUrl,
-        location: input.location.trim(),
+        location: input.location?.trim() || null,
         purpose: input.purpose.trim(),
         budgetUsdc: formatCents(budget),
         missingAmountUsdc: formatCents(missing),
         deadline,
         evidenceUrl,
-        releaseCondition: input.releaseCondition.trim(),
+        releaseCondition: travel ? (input.releaseCondition ?? "").trim() : null,
         network: options.network,
         isExample: options.isExample ?? false,
       })
@@ -133,6 +219,8 @@ export async function createCampaign(
           covers: spot.covers,
           sponsorGets: spot.sponsorGets,
           priceUsdc: spot.priceUsdc,
+          releaseCondition: spot.releaseCondition,
+          proofType: spot.proofType,
           sortOrder: index,
           status: "available" as const,
         })),

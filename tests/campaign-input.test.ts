@@ -171,14 +171,18 @@ describe("campaign input", () => {
     expect(body.error.message).toBe("This ownership proof was already used.");
   });
 
-  it("lists Freighter by name and does not load the kit's Varial alias", () => {
+  it("lists the Freighter module as Varial, with MetaMask after it, and does not load the kit's alias", () => {
     const wallet = readFileSync(path.join(root, "components/wallet.ts"), "utf8");
     const moduleSource = readFileSync(path.join(root, "components/freighter-module.ts"), "utf8");
     expect(wallet).not.toContain("modules/freighter");
+    expect(wallet).toContain("modules/metamask");
+    expect(wallet.indexOf("new MetaMaskModule()")).toBeGreaterThan(wallet.indexOf("new WayternFreighterModule()"));
+    expect(wallet.indexOf("new MetaMaskModule()")).toBeLessThan(wallet.indexOf("new xBullModule()"));
     expect(wallet).toContain("modules/xbull");
     expect(wallet).toContain("modules/albedo");
     expect(wallet).toContain("modules/lobstr");
-    expect(moduleSource).toContain('productName = "Freighter"');
+    expect(moduleSource).toContain('productName = "Varial"');
+    expect(moduleSource).toContain('WAYTERN_FREIGHTER_ID = "freighter"');
     expect(moduleSource).toContain("https://www.freighter.app/");
     expect(moduleSource).not.toContain("varialwallet.com");
     expect(moduleSource).toContain("@stellar/freighter-api");

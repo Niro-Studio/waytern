@@ -16,6 +16,8 @@ import {
 import { buildEscrowRoles, type EscrowRoles } from "@/lib/trustless/roles";
 import { trustlessRequestFor, type EscrowAction } from "@/lib/trustless/payloads";
 import { assertActionAllowed } from "@/lib/domain/guards";
+import { loadGroup, groupTotal } from "@/lib/domain/group";
+import { assertDisputeReason, assertEvidenceNote, buildMultiMilestones } from "@/lib/domain/milestones";
 import { applyFailedTransition, applyVerifiedTransition } from "@/lib/domain/transitions";
 export type EscrowContext = {
   campaign: Campaign;
@@ -73,7 +75,14 @@ export async function loadEscrowContext(db: Database, sponsorshipId: string): Pr
 
 export async function prepareEscrowAction(
   db: Database,
-  input: { sponsorshipId: string; action: EscrowAction; signer: string; evidenceUrl?: string },
+  input: {
+    sponsorshipId: string;
+    action: EscrowAction;
+    signer: string;
+    evidenceUrl?: string;
+    evidenceNote?: string;
+    disputeReason?: string;
+  },
   deps: {
     network: NetworkConfig;
     platformFeePercent: number;
@@ -87,11 +96,19 @@ export async function prepareEscrowAction(
     throw new AppError("WRONG_NETWORK", `This campaign is on ${context.campaign.network}.`, 409);
   }
   assertActionAllowed(input.action, context.sponsorship, input.signer);
+  const multi = context.sponsorship.escrowMode === "multi";
+  const group = await loadGroup(db, context.sponsorship, context.spot);
 
   let evidenceUrl: string | undefined;
+  let evidenceNote: string | null = null;
+  let disputeReason: string | null = null;
   if (input.action === "evidence") {
     if (!input.evidenceUrl) throw new AppError("INVALID_URL", "Add the acceptance evidence URL before signing.", 400);
     evidenceUrl = assertHttpUrl(input.evidenceUrl, "Acceptance evidence URL");
+    evidenceNote = assertEvidenceNote(input.evidenceNote);
+  }
+  if (input.action === "dispute") {
+    disputeReason = assertDisputeReason(input.disputeReason);
   }
   if (input.action === "deploy") {
     assertAccountExists(await deps.inspect(input.signer));
@@ -99,7 +116,7 @@ export async function prepareEscrowAction(
   if (input.action === "fund") {
     assertUsdcSpendable(
       await deps.inspect(input.signer),
-      centsToStroops(toCents(context.spot.priceUsdc)),
+      centsToStroops(toCents(multi ? groupTotal(group) : context.spot.priceUsdc)),
       deps.network.usdcIssuer,
     );
   }
@@ -119,12 +136,21 @@ export async function prepareEscrowAction(
     action: input.action,
     signer: input.signer,
     engagementId: context.sponsorship.engagementId,
-    title: `${context.campaign.eventName} — ${context.spot.name}`.slice(0, 140),
-    description: context.campaign.releaseCondition,
+    mode: multi ? "multi" : "single",
+    title: multi
+      ? (context.campaign.title).slice(0, 140)
+      : `${context.campaign.eventName ?? context.campaign.title} — ${context.spot.name}`.slice(0, 140),
+    description: context.campaign.releaseCondition ?? context.spot.releaseCondition ?? "",
     roles: context.roles,
-    amount: context.spot.priceUsdc,
+    amount: multi ? groupTotal(group) : context.spot.priceUsdc,
+    milestones: multi
+      ? buildMultiMilestones(
+          group.map((member) => member.spot),
+          context.campaign.releaseCondition,
+        )
+      : undefined,
     platformFeePercent: deps.platformFeePercent,
-    milestoneIndex: deps.milestoneIndex,
+    milestoneIndex: multi ? String(context.sponsorship.milestoneIndex ?? 0) : deps.milestoneIndex,
     contractId: context.sponsorship.escrowContractId,
     evidenceUrl,
     network: deps.network,
@@ -139,6 +165,8 @@ export async function prepareEscrowAction(
       preparedAction: input.action,
       preparedHash: hash,
       preparedEvidenceUrl: evidenceUrl ?? null,
+      preparedEvidenceNote: evidenceNote,
+      preparedDisputeReason: disputeReason,
       updatedAt: new Date(),
     })
     .where(eq(sponsorships.id, context.sponsorship.id));
@@ -146,7 +174,7 @@ export async function prepareEscrowAction(
   return {
     unsignedXdr,
     hash,
-    review: reviewOf(context, deps.network),
+    review: reviewOf(context, deps.network, multi ? groupTotal(group) : context.spot.priceUsdc),
   };
 }
 
@@ -175,6 +203,9 @@ export async function submitSignedAction(
     );
   }
   assertActionAllowed(input.action, context.sponsorship, input.signer);
+  const multi = context.sponsorship.escrowMode === "multi";
+  const group = await loadGroup(db, context.sponsorship, context.spot);
+  const fundedAmount = multi ? groupTotal(group) : context.spot.priceUsdc;
 
   let observed: ObservedTransaction;
   const onHorizon = await deps.fetchHorizon(hash);
@@ -236,7 +267,7 @@ export async function submitSignedAction(
         tokenContractId: deps.network.usdcContractId,
         from: context.sponsorship.sponsorAddress,
         to: contractId,
-        amount: centsToStroops(toCents(context.spot.priceUsdc)),
+        amount: centsToStroops(toCents(fundedAmount)),
       });
     }
     if (input.action === "release") {
@@ -263,7 +294,7 @@ export async function submitSignedAction(
     sourceAccount: input.signer,
     explorerUrl,
     contractId,
-    amountUsdc: input.action === "fund" ? context.spot.priceUsdc : payout,
+    amountUsdc: input.action === "fund" ? fundedAmount : payout,
     assetCode: input.action === "fund" || input.action === "release" ? deps.network.usdcCode : null,
     assetIssuer: input.action === "fund" || input.action === "release" ? deps.network.usdcIssuer : null,
     evidenceUrl,
@@ -272,14 +303,14 @@ export async function submitSignedAction(
   return { idempotent: result.idempotent, sponsorship: result.sponsorship, spot: result.spot, hash, explorerUrl };
 }
 
-function reviewOf(context: EscrowContext, network: NetworkConfig): Review {
+function reviewOf(context: EscrowContext, network: NetworkConfig, amount: string): Review {
   return {
-    amount: formatCampaignUsdc(context.spot.priceUsdc),
+    amount: formatCampaignUsdc(amount),
     asset: network.usdcCode,
     issuer: network.usdcIssuer,
     network: network.name,
     passphrase: network.passphrase,
-    condition: context.campaign.releaseCondition,
+    condition: context.campaign.releaseCondition ?? context.spot.releaseCondition ?? "",
     destination: context.sponsorship.receiverAddress,
     escrowContractId: context.sponsorship.escrowContractId,
     approver: context.sponsorship.approverAddress,

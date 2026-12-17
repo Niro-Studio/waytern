@@ -9,7 +9,7 @@ import { verifySep53Message } from "@/lib/stellar/message";
 
 const TTL_MS = 10 * 60 * 1000;
 
-function secret(): string {
+export function secret(): string {
   const configured = process.env.OWNERSHIP_CHALLENGE_SECRET?.trim();
   if (configured) return configured;
   const databaseUrl = process.env.DATABASE_URL?.trim();

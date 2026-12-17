@@ -22,8 +22,8 @@ export function deadlineMonth(iso: string): string {
     .toUpperCase();
 }
 
-export function closesOn(iso: string): string {
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(iso));
+export function closesOn(iso: string, locale = "en-US"): string {
+  return new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(iso));
 }
 
 export function spotTone(status: string): "available" | "reserved" | "funded" | "released" | "muted" {
@@ -51,7 +51,7 @@ export function relativeTime(iso: string, now = Date.now()): string {
 }
 
 export const SPONSORING_PREVIEW_NOTE =
-  "Sponsoring isn't open on this preview yet — the testnet escrow isn't connected.";
+  "Sponsoring isn't open on this preview yet. The testnet escrow isn't connected.";
 
 export const RECOGNITION_NOTE =
   "The escrow releases on proof of the trip (booking, ticket or event acceptance); the recognition is delivered by the builder. Presence, not performance: no impressions or clicks are promised.";

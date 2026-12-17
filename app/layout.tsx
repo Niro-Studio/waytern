@@ -1,125 +1,105 @@
 import type { Metadata } from "next";
-import { Geist_Mono, Inter } from "next/font/google";
+import { Geist, Geist_Mono, Inter } from "next/font/google";
 import { getNetwork, isEscrowConfigured } from "@/lib/config";
-import { SPONSORING_PREVIEW_NOTE } from "@/lib/present";
+import { Onboarding } from "@/components/Onboarding";
+import { SessionProvider } from "@/components/Session";
+import { cookies } from "next/headers";
+import { getDb } from "@/lib/db/client";
+import { getProfile } from "@/lib/domain/profiles";
+import { readSessionToken, SESSION_COOKIE } from "@/lib/domain/session";
+import { I18nProvider } from "@/components/I18n";
+import { SiteNav } from "@/components/SiteNav";
+import { ToastProvider } from "@/components/Toast";
+import { DICT } from "@/lib/i18n";
+import { APP } from "@/lib/i18n-app";
+import { getLang } from "@/lib/i18n-server";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
+import "./footer.css";
+import "./landing.css";
+import "./ui.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
+const geist = Geist({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-geist" });
+const geistMono = Geist_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-geist-mono" });
 
-const title = "Waytern · Help builders get there.";
-const description =
-  "Sponsor a builder's flight, lodging or ticket to a hackathon or conference. Your USDC waits in escrow and is released when the builder shows proof of the trip: a booking, ticket or event acceptance.";
-
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl()),
-  title: { default: title, template: "%s · Waytern" },
-  description,
-  openGraph: { title, description },
-  twitter: { card: "summary_large_image", title, description },
-  icons: {
-    icon: [
-      { url: "/favicon.ico", sizes: "32x32" },
-      { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
-      { url: "/favicon-v3.svg", type: "image/svg+xml" },
-    ],
-    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { title, description } = DICT[await getLang()].meta;
+  return {
+    metadataBase: new URL(siteUrl()),
+    title: { default: title, template: "%s · Waytern" },
+    description,
+    openGraph: { title, description },
+    twitter: { card: "summary_large_image", title, description },
+  };
+}
 
 export const dynamic = "force-dynamic";
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const lang = await getLang();
+  const t = DICT[lang];
   const network = getNetwork();
   const escrowReady = isEscrowConfigured();
+  const address = readSessionToken((await cookies()).get(SESSION_COOKIE)?.value);
+  let profile = null;
+  if (address) {
+    try {
+      profile = await getProfile(getDb(), address);
+    } catch {
+      profile = null;
+    }
+  }
   return (
-    <html lang="en">
-      <body className={`${inter.variable} ${mono.variable}`}>
-        <div className="site-head">
-          <div className="strip">
-            {network.name === "testnet" ? (
-              <>
-                <strong>Stellar testnet</strong>
-                {" · test USDC only, no real money moves yet · "}
-                <a href="/#faq">what this means</a>
-              </>
-            ) : (
-              <>
-                <strong>Stellar mainnet</strong>
-                {" · real USDC · this software is not audited"}
-              </>
-            )}
-            {escrowReady ? null : <span className="strip-note">{SPONSORING_PREVIEW_NOTE}</span>}
-          </div>
-          <nav className="top">
-            <div className="wrap bar">
-              <a href="/">
-                <img className="wordmark" src="/logo-v3.svg" alt="Waytern" height={26} />
-              </a>
-              <div className="nav-links">
-                <a href="/#campaigns">Campaigns</a>
-                <a href="/#how">How it works</a>
-                <a href="/#sponsors">For sponsors</a>
-                <a href="/#faq">FAQ</a>
-              </div>
-              <div className="sp" />
-              <div className="nav-actions">
-                <a className="btn ghost sm hide-m" href="/account">Connect wallet</a>
-                <a className="btn primary sm" href="/campaigns/new">Start a campaign</a>
-                <details className="menu">
-                  <summary className="btn ghost sm">Menu</summary>
-                  <div className="menu-panel">
-                    <a href="/#campaigns">Campaigns</a>
-                    <a href="/#how">How it works</a>
-                    <a href="/#sponsors">For sponsors</a>
-                    <a href="/#faq">FAQ</a>
-                    <a href="/account">Connect wallet</a>
-                  </div>
-                </details>
-              </div>
-            </div>
-          </nav>
-        </div>
-        <div className="wrap">{children}</div>
-        <footer className="site">
-          <div className="wrap">
-            <div className="cols">
+    <html lang={lang}>
+      <body className={`${inter.variable} ${mono.variable} ${geist.variable} ${geistMono.variable}`}>
+        <I18nProvider lang={lang} app={APP[lang]} common={t.common}>
+          <ToastProvider>
+            <SessionProvider initialAddress={address} initialProfile={profile} network={{ name: network.name, passphrase: network.passphrase }}>
+              <SiteNav t={t.nav} lang={lang} />
+              <div className="wrap">{children}</div>
+              <Onboarding />
+            </SessionProvider>
+          </ToastProvider>
+        </I18nProvider>
+        <footer className="site-foot">
+          <div className="foot-bar" aria-hidden="true" />
+          <div className="foot-wrap">
+            <div className="foot-cols">
               <div>
-                <img src="/logo-v3.svg" alt="" height={24} style={{ height: 24, width: "auto" }} />
-                <p style={{ marginTop: 14, maxWidth: 300 }}>
-                  Help builders get there. Sponsors fund the trip; USDC waits in escrow on Stellar and is released when the builder shows proof of the trip: a booking, ticket or event acceptance.
-                </p>
+                <img className="foot-mark" src="/brand/isotipo-gradient.png" alt="Waytern" height={24} />
+                <p className="foot-about">{t.footer.about}</p>
               </div>
               <div>
-                <h4>Product</h4>
+                <h4>{t.footer.product}</h4>
                 <ul>
-                  <li><a href="/#campaigns">Browse campaigns</a></li>
-                  <li><a href="/campaigns/new">Start a campaign</a></li>
-                  <li><a href="/#how">How it works</a></li>
+                  <li><a href="/campaigns">{t.footer.browse}</a></li>
+                  <li><a href="/campaigns/new">{t.footer.start}</a></li>
+                  <li><a href="/#how">{t.footer.how}</a></li>
                 </ul>
               </div>
               <div>
-                <h4>Trust</h4>
+                <h4>{t.footer.trust}</h4>
                 <ul>
-                  <li><a href="/#faq">Escrow and testnet</a></li>
-                  <li><a href="/#how">Proof of attendance</a></li>
-                  <li><a href={network.name === "testnet" ? "https://stellar.expert/explorer/testnet" : "https://stellar.expert/explorer/public"}>Stellar Expert</a></li>
+                  <li><a href="/docs#escrow">{t.footer.escrowTestnet}</a></li>
+                  <li><a href="/docs">{t.footer.docs}</a></li>
+                  <li><a href="/analytics">{t.footer.analytics}</a></li>
+                  <li><a href={network.explorerUrl}>{t.footer.explorer}</a></li>
                 </ul>
               </div>
               <div>
-                <h4>Project</h4>
+                <h4>{t.footer.project}</h4>
                 <ul>
-                  <li><a href="https://github.com/WayTern-Labs/waytern">GitHub</a></li>
-                  <li><a href="https://github.com/WayTern-Labs/waytern">Contact</a></li>
-                  <li><a href="#legal">Terms</a></li>
+                  <li><a href="https://github.com/WayTern-Labs/waytern">{t.footer.github}</a></li>
                 </ul>
               </div>
             </div>
-            <div className="legal" id="legal">
-              <span>© 2026 Waytern · Built on Stellar {network.name}</span>
-              <span className="mono">
-                {network.name === "testnet" ? "Not financial advice · test USDC has no value" : "Not financial advice · this software is not audited"}
+            <div className="foot-legal">
+              <span>© 2026 Waytern · {t.footer.built} {network.name}</span>
+              <span className="foot-net">
+                {network.name === "testnet" ? t.footer.testnet : t.footer.mainnet}
+                {escrowReady ? null : ` · ${t.footer.noSponsoring}`}
               </span>
             </div>
           </div>

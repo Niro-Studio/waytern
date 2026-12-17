@@ -21,24 +21,48 @@ export const ownershipNonces = pgTable("ownership_nonces", {
   usedAt: timestamp("used_at", { withTimezone: true }),
 });
 
-export const campaigns = pgTable("campaigns", {
+export const campaigns = pgTable(
+  "campaigns",
+  {
   id: uuid("id").primaryKey().defaultRandom(),
   slug: text("slug").notNull().unique(),
   builderName: text("builder_name").notNull(),
   builderAddress: text("builder_address").notNull(),
-  eventName: text("event_name").notNull(),
-  eventUrl: text("event_url").notNull(),
-  location: text("location").notNull(),
+  campaignType: text("campaign_type").notNull().default("individual"),
+  category: text("category").notNull().default("travel_to_event"),
+  title: text("title").notNull(),
+  coverUrl: text("cover_url"),
+  sponsorSurface: text("sponsor_surface"),
+  eventName: text("event_name"),
+  eventUrl: text("event_url"),
+  location: text("location"),
   purpose: text("purpose").notNull(),
   budgetUsdc: money("budget_usdc").notNull(),
   missingAmountUsdc: money("missing_amount_usdc").notNull(),
-  deadline: timestamp("deadline", { withTimezone: true }).notNull(),
-  evidenceUrl: text("evidence_url").notNull(),
-  releaseCondition: text("release_condition").notNull(),
+  deadline: timestamp("deadline", { withTimezone: true }),
+  evidenceUrl: text("evidence_url"),
+  releaseCondition: text("release_condition"),
   network: text("network").notNull(),
   isExample: boolean("is_example").notNull().default(false),
+  escrowMode: text("escrow_mode"),
+  escrowContractId: text("escrow_contract_id"),
+  status: text("status").notNull().default("active"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+  },
+  (table) => [
+    check(
+      "campaigns_sponsor_surface_check",
+      sql`${table.sponsorSurface} is null or ${table.sponsorSurface} in ('laptop', 'suitcase', 'tshirt', 'jacket', 'banner', 'lanyard')`,
+    ),
+    check("campaigns_status_check", sql`${table.status} in ('active', 'cancelled')`),
+    check("campaigns_escrow_mode_check", sql`${table.escrowMode} is null or ${table.escrowMode} in ('single', 'multi')`),
+    check("campaigns_type_check", sql`${table.campaignType} in ('individual', 'community')`),
+    check(
+      "campaigns_category_check",
+      sql`${table.category} in ('travel_to_event', 'education', 'equipment', 'founder_project', 'impact_project', 'community_organization', 'education_program', 'environment')`,
+    ),
+  ],
+);
 
 export const spots = pgTable(
   "spots",
@@ -52,13 +76,17 @@ export const spots = pgTable(
     covers: text("covers").notNull(),
     sponsorGets: text("sponsor_gets").notNull(),
     priceUsdc: money("price_usdc").notNull(),
+    releaseCondition: text("release_condition"),
+    proofType: text("proof_type"),
     status: text("status").notNull().default("available"),
     sortOrder: integer("sort_order").notNull().default(0),
+    milestoneIndex: integer("milestone_index"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     index("spots_campaign_idx").on(table.campaignId),
+    check("spots_proof_type_check", sql`${table.proofType} is null or ${table.proofType} in ('link', 'photo', 'document')`),
     check(
       "spots_status_check",
       sql`${table.status} in ('available', 'pending', 'funded', 'approved', 'disbursed', 'failed', 'expired')`,
@@ -87,11 +115,19 @@ export const sponsorships = pgTable(
     receiverAddress: text("receiver_address").notNull(),
     platformAddress: text("platform_address").notNull(),
     disputeResolverAddress: text("dispute_resolver_address").notNull(),
+    escrowMode: text("escrow_mode").notNull().default("single"),
+    milestoneIndex: integer("milestone_index"),
+    recognitionNote: text("recognition_note"),
     evidenceUrl: text("evidence_url"),
+    evidenceNote: text("evidence_note"),
     evidenceSubmittedAt: timestamp("evidence_submitted_at", { withTimezone: true }),
+    disputedAt: timestamp("disputed_at", { withTimezone: true }),
+    disputeReason: text("dispute_reason"),
     preparedAction: text("prepared_action"),
     preparedHash: text("prepared_hash"),
     preparedEvidenceUrl: text("prepared_evidence_url"),
+    preparedEvidenceNote: text("prepared_evidence_note"),
+    preparedDisputeReason: text("prepared_dispute_reason"),
     network: text("network").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -101,6 +137,7 @@ export const sponsorships = pgTable(
     uniqueIndex("sponsorships_one_open_per_spot")
       .on(table.spotId)
       .where(sql`${table.status} in ('pending', 'funded', 'approved', 'disbursed')`),
+    check("sponsorships_escrow_mode_check", sql`${table.escrowMode} in ('single', 'multi')`),
     check(
       "sponsorships_status_check",
       sql`${table.status} in ('pending', 'funded', 'approved', 'disbursed', 'failed', 'expired', 'cancelled')`,
@@ -128,9 +165,25 @@ export const chainTransactions = pgTable(
   },
   (table) => [
     index("chain_transactions_sponsorship_idx").on(table.sponsorshipId),
-    check("chain_transactions_operation_check", sql`${table.operation} in ('deploy', 'fund', 'evidence', 'approve', 'release')`),
+    check("chain_transactions_operation_check", sql`${table.operation} in ('deploy', 'fund', 'evidence', 'approve', 'release', 'dispute')`),
     check("chain_transactions_status_check", sql`${table.status} in ('verified', 'failed')`),
   ],
+);
+
+export const profiles = pgTable(
+  "profiles",
+  {
+    address: text("address").primaryKey(),
+    role: text("role").notNull(),
+    displayName: text("display_name").notNull(),
+    bio: text("bio"),
+    avatarUrl: text("avatar_url"),
+    websiteUrl: text("website_url"),
+    xHandle: text("x_handle"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [check("profiles_role_check", sql`${table.role} in ('individual', 'community', 'sponsor')`)],
 );
 
 export const campaignsRelations = relations(campaigns, ({ many }) => ({
@@ -157,4 +210,5 @@ export const chainTransactionsRelations = relations(chainTransactions, ({ one })
 export type Campaign = typeof campaigns.$inferSelect;
 export type Spot = typeof spots.$inferSelect;
 export type Sponsorship = typeof sponsorships.$inferSelect;
+export type Profile = typeof profiles.$inferSelect;
 export type ChainTransaction = typeof chainTransactions.$inferSelect;
