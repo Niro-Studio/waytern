@@ -10,6 +10,9 @@ export const PATCH_AREA: Record<SponsorSurface, { x: number; y: number; w: numbe
   lanyard: { x: 36, y: 50, w: 28, h: 38 },
 };
 
+/** Thickness in CSS pixels, used to extrude the flat silhouettes into slabs. */
+export const DEPTH: Record<SponsorSurface, number> = { laptop: 26, suitcase: 72, tshirt: 20, jacket: 30, banner: 18, lanyard: 9 };
+
 const LINE = "#C9CDDB";
 const FILL = "#E8EAF0";
 
