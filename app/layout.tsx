@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Inter } from "next/font/google";
 import { getNetwork, isEscrowConfigured } from "@/lib/config";
+import { Onboarding } from "@/components/Onboarding";
+import { SessionProvider } from "@/components/Session";
+import { cookies } from "next/headers";
+import { getDb } from "@/lib/db/client";
+import { getProfile } from "@/lib/domain/profiles";
+import { readSessionToken, SESSION_COOKIE } from "@/lib/domain/session";
 import { I18nProvider } from "@/components/I18n";
 import { SiteNav } from "@/components/SiteNav";
 import { ToastProvider } from "@/components/Toast";
@@ -36,13 +42,25 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const t = DICT[lang];
   const network = getNetwork();
   const escrowReady = isEscrowConfigured();
+  const address = readSessionToken((await cookies()).get(SESSION_COOKIE)?.value);
+  let profile = null;
+  if (address) {
+    try {
+      profile = await getProfile(getDb(), address);
+    } catch {
+      profile = null;
+    }
+  }
   return (
     <html lang={lang}>
       <body className={`${inter.variable} ${mono.variable} ${geist.variable} ${geistMono.variable}`}>
         <I18nProvider lang={lang} app={APP[lang]} common={t.common}>
           <ToastProvider>
-            <SiteNav t={t.nav} lang={lang} />
-            <div className="wrap">{children}</div>
+            <SessionProvider initialAddress={address} initialProfile={profile} network={{ name: network.name, passphrase: network.passphrase }}>
+              <SiteNav t={t.nav} lang={lang} />
+              <div className="wrap">{children}</div>
+              <Onboarding />
+            </SessionProvider>
           </ToastProvider>
         </I18nProvider>
         <footer className="site-foot">

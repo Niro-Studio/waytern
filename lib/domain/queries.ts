@@ -1,3 +1,5 @@
+import { campaignLock } from "@/lib/domain/campaign-edit";
+import { getProfiles } from "@/lib/domain/profiles";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { campaigns, chainTransactions, spots, sponsorships, type Campaign } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/client";
@@ -103,6 +105,10 @@ export type CampaignView = {
   activity: ActivityView[];
   progress: Progress;
   warning: string | null;
+  status: "active" | "cancelled";
+  /** Same lock rule the edit and cancel endpoints use, so the UI can explain why a button is off. */
+  locked: boolean;
+  builderHasProfile: boolean;
 };
 
 const OPEN = ["pending", "funded", "approved", "disbursed"];
@@ -139,7 +145,7 @@ export async function loadSpot(
 export type CardSpot = { name: string; status: string };
 
 export async function listCampaignCards(db: Database): Promise<Array<Campaign & { progress: Progress; spots: CardSpot[] }>> {
-  const rows = await db.select().from(campaigns).orderBy(desc(campaigns.createdAt));
+  const rows = await db.select().from(campaigns).where(eq(campaigns.status, "active")).orderBy(desc(campaigns.createdAt));
   const cards = [];
   for (const campaign of rows) {
     const spotRows = await db
@@ -177,6 +183,8 @@ export async function loadAccount(db: Database, address: string) {
         return {
           slug: campaign.slug,
           eventName: campaign.title,
+          status: campaign.status === "cancelled" ? ("cancelled" as const) : ("active" as const),
+          locked: (await campaignLock(db, campaign.id)).locked,
           isExample: campaign.isExample,
           network: campaign.network,
           category: campaign.category,
@@ -303,6 +311,10 @@ async function buildCampaignView(db: Database, campaign: Campaign, warning: stri
     });
   }
 
+  const profileSet = new Set(
+    (await getProfiles(db, [campaign.builderAddress, ...spotViews.map((spot) => spot.sponsorship?.sponsorAddress ?? "").filter(Boolean)])).keys(),
+  );
+
   const activity = await db
     .select({
       operation: chainTransactions.operation,
@@ -345,7 +357,7 @@ async function buildCampaignView(db: Database, campaign: Campaign, warning: stri
     canFundAll: canFundWholeCampaign(spotViews.map((spot) => spot.status)),
     totalUsdc: totalOfSpots(spotViews),
     fullFunding: fullFundingOf(spotViews),
-    wall: buildSponsorWall(spotViews),
+    wall: buildSponsorWall(spotViews).map((entry) => ({ ...entry, hasProfile: profileSet.has(entry.address) })),
     activity: activity.map((row) => ({
       ...row,
       amountUsdc: row.amountUsdc ? formatUsdc(row.amountUsdc) : null,
@@ -353,6 +365,9 @@ async function buildCampaignView(db: Database, campaign: Campaign, warning: stri
     })),
     progress: campaignProgress(spotViews),
     warning,
+    status: campaign.status === "cancelled" ? "cancelled" : "active",
+    locked: (await campaignLock(db, campaign.id)).locked,
+    builderHasProfile: profileSet.has(campaign.builderAddress),
   };
 }
 

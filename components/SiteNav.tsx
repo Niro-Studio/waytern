@@ -3,6 +3,9 @@
 import { useMotionValueEvent, useScroll } from "framer-motion";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { useI18n } from "@/components/I18n";
+import { useSession } from "@/components/Session";
+import { shortAddress } from "@/lib/stellar/addresses";
 import { LangSwitch } from "@/components/landing/LangSwitch";
 import type { Dict, Lang } from "@/lib/i18n";
 
@@ -16,6 +19,9 @@ export function SiteNav({ t, lang }: { t: Dict["nav"]; lang: Lang }) {
   const pathname = usePathname();
   const [compact, setCompact] = useState(false);
   const landing = pathname === "/";
+  const { t: app } = useI18n();
+  const session = useSession();
+  const label = session.profile?.displayName ?? (session.address ? shortAddress(session.address) : "");
 
   useMotionValueEvent(scrollY, "change", (y) => {
     setCompact(y > (landing ? window.innerHeight * 0.6 : 24));
@@ -33,9 +39,21 @@ export function SiteNav({ t, lang }: { t: Dict["nav"]; lang: Lang }) {
           <a href="/#faq">{t.faq}</a>
         </div>
         <div className="lp2-nav-end">
-          <a className="lp2-nav-account" href="/account" aria-label={t.account} title={t.account} aria-current={pathname === "/account" ? "page" : undefined}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 20c1.5-3.6 4.4-5.4 8-5.4s6.5 1.8 8 5.4" /></svg>
-          </a>
+          {session.address ? (
+            <a className="lp2-nav-me" href="/account" aria-label={app.auth.account} title={app.auth.account} aria-current={pathname === "/account" ? "page" : undefined}>
+              <span className="avatar sm" aria-hidden="true">
+                {session.profile?.avatarUrl ? <img src={session.profile.avatarUrl} alt="" /> : label.slice(0, 1).toUpperCase()}
+              </span>
+              <span className="lp2-nav-me-text">
+                <b>{session.profile?.displayName ?? shortAddress(session.address)}</b>
+                {session.profile ? <small className="mono">{shortAddress(session.address)}</small> : null}
+              </span>
+            </a>
+          ) : (
+            <button type="button" className="lp2-nav-connect" onClick={() => void session.signIn()} disabled={session.busy}>
+              {session.busy ? app.auth.connecting : app.auth.connect}
+            </button>
+          )}
           <span className="lp2-lang-desktop"><LangSwitch lang={lang} label={t.lang} compact /></span>
           <a className="lp2-btn grad sm" href="/campaigns/new">{t.cta}</a>
           <details className="lp2-menu">
@@ -45,6 +63,8 @@ export function SiteNav({ t, lang }: { t: Dict["nav"]; lang: Lang }) {
               <a href="/campaigns">{t.campaigns}</a>
               <a href="/#faq">{t.faq}</a>
               <a href="/account">{t.account}</a>
+              {!session.address ? <button type="button" className="lp2-menu-out" onClick={() => void session.signIn()}>{app.auth.connect}</button> : null}
+              {session.address ? <button type="button" className="lp2-menu-out" onClick={() => void session.signOut()}>{app.auth.signOut}</button> : null}
               <LangSwitch lang={lang} label={t.lang} />
             </div>
           </details>

@@ -23,7 +23,8 @@ export function SponsorsWall({ entries, explorerBase, isExample }: { entries: Wa
         <ul className="bw-list">
           {entries.map((entry, index) => {
             const name = entry.name || shortAddress(entry.address);
-            const href = entry.url || `${explorerBase}/account/${entry.address}`;
+            const profileHref = entry.hasProfile ? `/u/${entry.address}` : null;
+            const href = profileHref ?? (entry.url || `${explorerBase}/account/${entry.address}`);
             return (
               <motion.li
                 className="bw-card"
@@ -33,7 +34,7 @@ export function SponsorsWall({ entries, explorerBase, isExample }: { entries: Wa
                 viewport={{ once: true, margin: "-40px" }}
                 transition={{ duration: 0.35, delay: Math.min(index, 4) * 0.06 }}
               >
-                <a className="bw-who" href={href} target="_blank" rel="noreferrer">
+                <a className="bw-who" href={href} {...(profileHref ? {} : { target: "_blank", rel: "noreferrer" })}>
                   {entry.logoUrl ? <img src={entry.logoUrl} alt="" /> : <span className="avatar">{initials(name)}</span>}
                   <span>
                     <b className={entry.name ? undefined : "hash"}>{name}</b>

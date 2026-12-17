@@ -71,10 +71,18 @@ export default async function CampaignPage({
   const shareUrl = `${siteUrl()}/c/${campaign.slug}`;
   const word = travel ? t.spot : t.milestone;
   const proofs = APP[lang].create.proofs;
+  const cancelled = campaign.status === "cancelled";
 
   return (
     <main className="ap cp">
       <div className="crumb"><a href="/campaigns">{t.crumb}</a> / {campaign.title}</div>
+
+      {cancelled ? (
+        <div className="cancel-banner" role="status">
+          <b>{APP[lang].manage.cancelledBanner}</b>
+          <span>{APP[lang].manage.cancelledBody}</span>
+        </div>
+      ) : null}
 
       <section className="cp-panel">
         <div className="cp-grain" aria-hidden="true" />
@@ -104,7 +112,7 @@ export default async function CampaignPage({
           <div className="cp-who">
             <span className="avatar">{initials(campaign.builderName)}</span>
             <div>
-              <b>{campaign.builderName}</b>
+              {campaign.builderHasProfile ? <a href={`/u/${campaign.builderAddress}`}><b>{campaign.builderName}</b></a> : <b>{campaign.builderName}</b>}
               <div>{campaign.location ? `${campaign.location} · ` : ""}<a className="hash" href={explorerAccountUrl(campaign.builderAddress)} title={campaign.builderAddress}>{shortAddress(campaign.builderAddress)}</a></div>
             </div>
           </div>
@@ -178,7 +186,7 @@ export default async function CampaignPage({
                 {tone === "funded" ? <span className="small">{travel ? t.heldUntilProof : t.heldUntilProofOther}</span> : null}
                 {tone === "released" ? <span className="small">{t.released}</span> : null}
                 {tx ? <a className="tx hash" href={tx.explorerUrl} target="_blank" rel="noreferrer" title={t.explorerLink}>{tx.hash.slice(0, 4)}…{tx.hash.slice(-4)}</a> : null}
-                {spot.status === "available" || spot.status === "pending" ? (
+                {cancelled ? null : spot.status === "available" || spot.status === "pending" ? (
                   <a className="btn primary sm block" href={`/c/${campaign.slug}?spot=${spot.id}#sponsor`}>{travel ? t.sponsorSpot : t.sponsorMilestone}</a>
                 ) : (
                   <a className="btn secondary sm block" href={`/c/${campaign.slug}/spots/${spot.id}`}>{travel ? t.viewSpot : t.viewMilestone}</a>
@@ -267,7 +275,7 @@ export default async function CampaignPage({
           </div>
         </div>
         <aside className="side" id="sponsor">
-          {selected ? (
+          {selected && !cancelled ? (
             <FundChoice
               campaign={campaign}
               escrowConfigured={isEscrowConfigured()}

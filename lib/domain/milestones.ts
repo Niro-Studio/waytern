@@ -121,6 +121,8 @@ export type WallEntry = {
   recognition: string | null;
   amountUsdc: string;
   released: boolean;
+  /** Filled in by the campaign view: true when this sponsor has a public profile. */
+  hasProfile?: boolean;
 };
 
 type WallSpot = {

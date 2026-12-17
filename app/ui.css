@@ -355,3 +355,49 @@ body:not(:has(.lp2)) > .wrap { padding-top: 112px; }
 .xlm-badge i { width: 6px; height: 6px; border-radius: 50%; background: #1a7f3c; }
 .xlm-badge:hover { background: #e0e5f8; }
 .xlm-badge:focus-visible { outline: 2px solid var(--marian-blue); outline-offset: 2px; }
+
+/* Sign in with Stellar, profiles, edit and cancel */
+.lp2-nav-me, .lp2-nav-connect { display: none; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px 0 4px; border-radius: 999px; border: 1px solid var(--lp-line); background: transparent; color: var(--penn-blue); text-decoration: none; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color .25s ease, border-color .25s ease; }
+.lp2-nav-connect { padding: 0 14px; }
+.lp2-nav-me:hover, .lp2-nav-me[aria-current="page"], .lp2-nav-connect:hover { background: #eef1fb; border-color: #cfd6f2; }
+.lp2-nav-me:focus-visible, .lp2-nav-connect:focus-visible { outline: 3px solid var(--marian-blue); outline-offset: 2px; }
+.lp2-nav-connect:disabled { opacity: .6; cursor: progress; }
+.lp2-nav-me-text { display: grid; line-height: 1.15; text-align: left; max-width: 130px; }
+.lp2-nav-me-text b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.lp2-nav-me-text small { font-size: 11px; color: #4b5280; }
+@media (min-width: 960px) { .lp2-nav-me, .lp2-nav-connect { display: inline-flex; } }
+.lp2-menu-out { text-align: left; background: transparent; border: 0; padding: 10px 0; font: inherit; color: inherit; cursor: pointer; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.avatar.sm { width: 28px; height: 28px; font-size: 12px; flex: none; }
+.avatar.lg { width: 84px; height: 84px; font-size: 28px; flex: none; }
+.pf-form { display: grid; gap: 12px; }
+.pf-form label { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
+.pf-form input:not([type="radio"]), .pf-form textarea { width: 100%; font: inherit; padding: 11px 14px; border-radius: 14px; border: 1px solid #c9cde6; background: #fff; color: var(--penn-blue); }
+.pf-form textarea { min-height: 84px; resize: vertical; }
+.pf-roles { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.pf-roles legend { font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+.pf-role { position: relative; display: grid; gap: 2px; padding: 12px 14px; border-radius: 14px; border: 1px solid #c9cde6; cursor: pointer; transition: border-color .2s ease, background-color .2s ease; }
+.pf-role input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.pf-role.on { border-color: var(--marian-blue); background: #eef1fb; box-shadow: 0 0 0 1px var(--marian-blue); }
+.pf-role:focus-within { outline: 3px solid var(--marian-blue); outline-offset: 2px; }
+.acc-signin { display: grid; gap: 10px; padding: 22px; }
+.acc-profile { display: grid; gap: 14px; padding: 18px; }
+.acc-profile-head { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.acc-profile-head > div { flex: 1 1 200px; display: grid; gap: 4px; }
+.acc-other { border: 1px dashed #c9cde6; border-radius: 14px; padding: 10px 14px; }
+.acc-other summary { cursor: pointer; font-weight: 600; font-size: 14px; color: var(--marian-blue); }
+.acc-other[open] summary { margin-bottom: 10px; }
+.acc-card-link { display: grid; gap: 10px; color: inherit; text-decoration: none; }
+.acc-card.is-cancelled { opacity: .72; }
+.acc-actions { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 4px; border-top: 1px solid #e6e8f5; }
+.acc-tip { display: inline-flex; }
+.btn.danger { color: #8f1d12; border-color: #e3b2ac; }
+.btn.primary.danger { background: #b3261e; border-color: #b3261e; color: #fff; }
+.btn.danger:disabled { opacity: .5; cursor: not-allowed; }
+.cancel-banner { display: grid; gap: 2px; margin: 14px 0; padding: 14px 18px; border-radius: 16px; background: #fdecea; border: 1px solid #e3b2ac; color: #6b1710; }
+.pub { display: grid; gap: 22px; }
+.pub-head { display: flex; gap: 18px; align-items: center; padding: 22px; flex-wrap: wrap; }
+.edit-form { max-width: 720px; }
+.edit-rows { display: grid; gap: 12px; border: 0; padding: 0; }
+.edit-row { display: grid; gap: 10px; padding: 14px; }
+@media (prefers-reduced-motion: reduce) { .pf-role, .lp2-nav-me, .lp2-nav-connect { transition: none; } }

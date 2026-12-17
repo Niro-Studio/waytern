@@ -1,5 +1,6 @@
 "use client";
 
+import { useSponsorPrefill } from "@/components/Session";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SpotIcon } from "@/components/icons";
@@ -52,6 +53,7 @@ export function SpotDesk({
   const [sponsorUrl, setSponsorUrl] = useState("");
   const [sponsorLogoUrl, setSponsorLogoUrl] = useState("");
   const [recognitionNote, setRecognitionNote] = useState("");
+  const prefilled = useSponsorPrefill(address, { name: sponsorName, url: sponsorUrl, logo: sponsorLogoUrl }, { name: setSponsorName, url: setSponsorUrl, logo: setSponsorLogoUrl });
   const [evidenceNote, setEvidenceNote] = useState("");
   const [disputeOpen, setDisputeOpen] = useState(false);
   const [hashes, setHashes] = useState<{ action: string; hash: string; explorerUrl: string }[]>([]);
@@ -236,6 +238,7 @@ export function SpotDesk({
         <div className="form-grid">
           <label>
             {d.nameOn}
+            {prefilled ? <span className="small muted">{t.profile.usePrefill}</span> : null}
             <input value={sponsorName} maxLength={80} placeholder={d.namePlaceholder} onChange={(event) => setSponsorName(event.target.value)} />
           </label>
           <label>

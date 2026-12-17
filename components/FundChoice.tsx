@@ -1,5 +1,6 @@
 "use client";
 
+import { useSponsorPrefill } from "@/components/Session";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -112,6 +113,7 @@ function FundAllDesk({
   const [sponsorUrl, setSponsorUrl] = useState("");
   const [sponsorLogoUrl, setSponsorLogoUrl] = useState("");
   const [recognitionNote, setRecognitionNote] = useState("");
+  const prefilled = useSponsorPrefill(address, { name: sponsorName, url: sponsorUrl, logo: sponsorLogoUrl }, { name: setSponsorName, url: setSponsorUrl, logo: setSponsorLogoUrl });
 
   const pending = full?.status === "pending";
   const mine = Boolean(address && pending && full?.sponsorAddress === address);
@@ -240,6 +242,7 @@ function FundAllDesk({
         <div className="form-grid">
           <label>
             {d.nameOn}
+            {prefilled ? <span className="small muted">{t.profile.usePrefill}</span> : null}
             <input value={sponsorName} maxLength={80} placeholder={d.namePlaceholder} onChange={(event) => setSponsorName(event.target.value)} />
           </label>
           <label>

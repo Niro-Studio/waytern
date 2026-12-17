@@ -45,9 +45,11 @@ export const campaigns = pgTable(
   isExample: boolean("is_example").notNull().default(false),
   escrowMode: text("escrow_mode"),
   escrowContractId: text("escrow_contract_id"),
+  status: text("status").notNull().default("active"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    check("campaigns_status_check", sql`${table.status} in ('active', 'cancelled')`),
     check("campaigns_escrow_mode_check", sql`${table.escrowMode} is null or ${table.escrowMode} in ('single', 'multi')`),
     check("campaigns_type_check", sql`${table.campaignType} in ('individual', 'community')`),
     check(
@@ -163,6 +165,22 @@ export const chainTransactions = pgTable(
   ],
 );
 
+export const profiles = pgTable(
+  "profiles",
+  {
+    address: text("address").primaryKey(),
+    role: text("role").notNull(),
+    displayName: text("display_name").notNull(),
+    bio: text("bio"),
+    avatarUrl: text("avatar_url"),
+    websiteUrl: text("website_url"),
+    xHandle: text("x_handle"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [check("profiles_role_check", sql`${table.role} in ('individual', 'community', 'sponsor')`)],
+);
+
 export const campaignsRelations = relations(campaigns, ({ many }) => ({
   spots: many(spots),
 }));
@@ -187,4 +205,5 @@ export const chainTransactionsRelations = relations(chainTransactions, ({ one })
 export type Campaign = typeof campaigns.$inferSelect;
 export type Spot = typeof spots.$inferSelect;
 export type Sponsorship = typeof sponsorships.$inferSelect;
+export type Profile = typeof profiles.$inferSelect;
 export type ChainTransaction = typeof chainTransactions.$inferSelect;

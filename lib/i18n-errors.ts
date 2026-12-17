@@ -2,6 +2,22 @@ import type { Lang } from "@/lib/i18n";
 
 /** Spanish text for the validation and API messages the forms can show. Unknown messages stay as they are. */
 const ES: Record<string, string> = {
+  "Sign in with your wallet to do this.": "Inicia sesión con tu wallet para hacer esto.",
+  "Only the builder who created this campaign can change it.": "Solo quien creó esta campaña puede cambiarla.",
+  "This campaign was cancelled, so it cannot be sponsored.": "Esta campaña fue cancelada, así que no se puede patrocinar.",
+  "This campaign was cancelled and can no longer be changed.": "Esta campaña fue cancelada y ya no se puede cambiar.",
+  "This campaign already has funded or reserved milestones, so only the description, cover image, event link and evidence link can change. Amounts, milestones and release conditions stay fixed to protect sponsors.":
+    "Esta campaña ya tiene hitos financiados o reservados, así que solo se pueden cambiar la descripción, la portada, el enlace del evento y el enlace de evidencia. Los montos, los hitos y las condiciones de liberación quedan fijos para proteger a quienes patrocinan.",
+  "This campaign has funded or reserved milestones, so it cannot be cancelled. The USDC stays in escrow until each milestone is released.":
+    "Esta campaña tiene hitos financiados o reservados, así que no se puede cancelar. El USDC queda en escrow hasta que se libere cada hito.",
+  "This address has no profile.": "Esta dirección no tiene perfil.",
+  "Choose a role.": "Elige un rol.",
+  "Enter a name of at least 2 characters.": "Escribe un nombre de al menos 2 caracteres.",
+  "The name must be 60 characters or fewer.": "El nombre debe tener 60 caracteres o menos.",
+  "The bio must be 280 characters or fewer.": "La bio debe tener 280 caracteres o menos.",
+  "The avatar must be an https URL.": "El avatar debe ser una URL https.",
+  "The website must be an https URL.": "El sitio web debe ser una URL https.",
+  "Enter the X handle without @, up to 15 letters, numbers or underscores.": "Escribe el usuario de X sin @, hasta 15 letras, números o guiones bajos.",
   "Enter your name.": "Escribe tu nombre.",
   "Name must be 80 characters or fewer.": "El nombre debe tener 80 caracteres o menos.",
   "Enter the event name.": "Escribe el nombre del evento.",

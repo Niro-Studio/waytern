@@ -100,12 +100,8 @@ export function parseCreateCampaign(body: unknown): { input: CreateCampaignInput
   return { input, ownership };
 }
 
-export async function createCampaign(
-  db: Database,
-  input: CreateCampaignInput,
-  options: { network: NetworkName; isExample?: boolean; now?: Date; slug?: string },
-): Promise<{ campaign: Campaign; spots: Spot[] }> {
-  const now = options.now ?? new Date();
+/** Validates a campaign form and turns it into the rows to store. Shared by create and edit. */
+export function buildCampaignValues(input: CreateCampaignInput, now: Date) {
   const category: Category = input.category ?? TRAVEL;
   const campaignType = input.campaignType ?? typeOfCategory(category);
   const travel = isTravel(category);
@@ -155,6 +151,30 @@ export async function createCampaign(
     }
   }
   const title = (travel ? input.eventName : input.title)?.trim() ?? "";
+  return {
+    category,
+    campaignType,
+    travel,
+    builderAddress,
+    title,
+    coverUrl,
+    eventUrl,
+    evidenceUrl,
+    deadline,
+    priced,
+    budget,
+    missing,
+  };
+}
+
+export async function createCampaign(
+  db: Database,
+  input: CreateCampaignInput,
+  options: { network: NetworkName; isExample?: boolean; now?: Date; slug?: string },
+): Promise<{ campaign: Campaign; spots: Spot[] }> {
+  const now = options.now ?? new Date();
+  const { category, campaignType, travel, builderAddress, title, coverUrl, eventUrl, evidenceUrl, deadline, priced, budget, missing } =
+    buildCampaignValues(input, now);
 
   return db.transaction(async (tx) => {
     const [campaign] = await tx

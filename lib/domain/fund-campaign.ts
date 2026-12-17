@@ -57,6 +57,9 @@ export async function reserveCampaign(
       .orderBy(asc(spots.sortOrder), asc(spots.id))
       .for("update");
 
+    if (campaign.status === "cancelled") {
+      throw new AppError("CAMPAIGN_CANCELLED", "This campaign was cancelled, so it cannot be sponsored.", 409);
+    }
     if (!canFundWholeCampaign(rows.map((spot) => spot.status))) {
       throw new AppError(
         "CAMPAIGN_NOT_OPEN",

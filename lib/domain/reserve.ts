@@ -45,6 +45,9 @@ export async function reserveSpot(
 
     const [campaign] = await executor.select().from(campaigns).where(eq(campaigns.id, spot.campaignId)).limit(1);
     if (!campaign) throw new AppError("NOT_FOUND", "That campaign does not exist.", 404);
+    if (campaign.status === "cancelled") {
+      throw new AppError("CAMPAIGN_CANCELLED", "This campaign was cancelled, so it cannot be sponsored.", 409);
+    }
     if (campaign.network !== getNetworkName()) {
       throw new AppError(
         "WRONG_NETWORK",

@@ -33,6 +33,15 @@ export default async function SpotPage({ params }: { params: Promise<{ slug: str
   const loaded = await loadSpot(getDb(), slug, spotId, liveProbe());
   if (!loaded) notFound();
   const network = getNetwork();
+  if (loaded.campaign.status === "cancelled") {
+    const m = APP[await getLang()].manage;
+    return (
+      <main className="ap spot-page">
+        <p><a className="back" href={`/c/${loaded.campaign.slug}`}>{t.backToCampaign}</a></p>
+        <div className="cancel-banner" role="status"><b>{m.cancelledBanner}</b><span>{m.cancelledBody}</span></div>
+      </main>
+    );
+  }
   return (
     <main className="ap spot-page">
       <p><a className="back" href={`/c/${loaded.campaign.slug}`}>{t.backToCampaign}</a></p>
