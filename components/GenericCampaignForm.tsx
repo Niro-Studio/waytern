@@ -1,5 +1,7 @@
 "use client";
 
+import { SurfacePicker } from "@/components/SurfacePicker";
+import type { SponsorSurface } from "@/lib/sponsor-surface";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { fill, useI18n } from "@/components/I18n";
@@ -43,6 +45,7 @@ export function GenericCampaignForm({
   const [location, setLocation] = useState("");
   const [deadline, setDeadline] = useState("");
   const [coverUrl, setCoverUrl] = useState("");
+  const [surface, setSurface] = useState<SponsorSurface | null>(null);
   const [milestones, setMilestones] = useState<MilestoneDraft[]>(() =>
     app.presets[category].map((preset) => ({ name: preset.name, priceUsdc: preset.amount, releaseCondition: preset.condition, proofType: preset.proof })),
   );
@@ -131,6 +134,7 @@ export function GenericCampaignForm({
         location: location.trim() || undefined,
         deadline: deadline ? new Date(deadline).toISOString() : undefined,
         coverUrl: coverUrl.trim() || undefined,
+        sponsorSurface: surface ?? undefined,
         spots: milestones.map((item) => ({
           name: item.name,
           priceUsdc: item.priceUsdc,
@@ -245,6 +249,7 @@ export function GenericCampaignForm({
           <input data-field="coverUrl" name="coverUrl" type="url" placeholder="https://" value={coverUrl} aria-invalid={invalid("coverUrl")} onChange={(event) => setCoverUrl(event.target.value)} />
           {fieldError("coverUrl")}
         </label>
+        <SurfacePicker type={typeOfCategory(category)} value={surface} onChange={setSurface} />
         <button type="button" className="btn primary" onClick={() => go(2)}>{t.continue}</button>
       </div>
       ) : null}

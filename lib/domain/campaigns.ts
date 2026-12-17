@@ -1,3 +1,4 @@
+import { SURFACES, surfacesFor } from "@/lib/sponsor-surface";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { campaigns, spots, type Campaign, type Spot } from "@/lib/db/schema";
@@ -39,6 +40,7 @@ export const createCampaignSchema = z
     budgetUsdc: optionalText(24, "Enter a budget in USDC."),
     deadline: optionalText(80, "The deadline is not a valid date."),
     coverUrl: optionalText(500, "The cover image URL must be 500 characters or fewer."),
+    sponsorSurface: z.enum(SURFACES, { message: "Choose a valid item to carry your sponsors on." }).nullish(),
     evidenceUrl: optionalText(500, "The eligibility link must be 500 characters or fewer."),
     releaseCondition: optionalText(1000, "The release condition must be 1000 characters or fewer."),
     spots: z.array(spotInput).min(1, "Add at least one spot."),
@@ -48,6 +50,9 @@ export const createCampaignSchema = z
     const type = value.campaignType ?? typeOfCategory(category);
     const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
     if (typeOfCategory(category) !== type) issue(["category"], "Choose a category that belongs to the campaign type.");
+    if (value.sponsorSurface && !surfacesFor(type).includes(value.sponsorSurface)) {
+      issue(["sponsorSurface"], "That item is not available for this campaign type.");
+    }
     if (isTravel(category)) {
       const name = value.eventName?.trim() ?? "";
       if (name.length < 2) issue(["eventName"], "Enter the event name.");
@@ -154,6 +159,7 @@ export function buildCampaignValues(input: CreateCampaignInput, now: Date) {
   return {
     category,
     campaignType,
+    sponsorSurface: input.sponsorSurface ?? null,
     travel,
     builderAddress,
     title,
@@ -173,7 +179,7 @@ export async function createCampaign(
   options: { network: NetworkName; isExample?: boolean; now?: Date; slug?: string },
 ): Promise<{ campaign: Campaign; spots: Spot[] }> {
   const now = options.now ?? new Date();
-  const { category, campaignType, travel, builderAddress, title, coverUrl, eventUrl, evidenceUrl, deadline, priced, budget, missing } =
+  const { category, campaignType, sponsorSurface, travel, builderAddress, title, coverUrl, eventUrl, evidenceUrl, deadline, priced, budget, missing } =
     buildCampaignValues(input, now);
 
   return db.transaction(async (tx) => {
@@ -187,6 +193,7 @@ export async function createCampaign(
         category,
         title,
         coverUrl,
+        sponsorSurface,
         eventName: travel ? title : null,
         eventUrl,
         location: input.location?.trim() || null,

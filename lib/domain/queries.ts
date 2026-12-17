@@ -1,3 +1,4 @@
+import { isSurface, type SponsorSurface } from "@/lib/sponsor-surface";
 import { campaignLock } from "@/lib/domain/campaign-edit";
 import { getProfiles } from "@/lib/domain/profiles";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
@@ -84,6 +85,7 @@ export type CampaignView = {
   category: Category;
   title: string;
   coverUrl: string | null;
+  sponsorSurface: SponsorSurface | null;
   eventName: string;
   eventUrl: string | null;
   location: string | null;
@@ -342,6 +344,7 @@ async function buildCampaignView(db: Database, campaign: Campaign, warning: stri
     category: normalizeKind(campaign.campaignType, campaign.category).category,
     title: campaign.title,
     coverUrl: campaign.coverUrl,
+    sponsorSurface: isSurface(campaign.sponsorSurface) ? campaign.sponsorSurface : null,
     eventName: campaign.eventName ?? campaign.title,
     eventUrl: campaign.eventUrl,
     location: campaign.location,

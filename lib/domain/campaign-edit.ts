@@ -1,3 +1,5 @@
+import type { CampaignType } from "@/lib/categories";
+import { isSurface, surfacesFor } from "@/lib/sponsor-surface";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { campaigns, spots, sponsorships, type Campaign } from "@/lib/db/schema";
@@ -129,7 +131,18 @@ export async function updateCampaign(
       }
       return { campaign: await updateLimited(executor, campaign, body), locked: true };
     }
-    if (!fullEdit) return { campaign: await updateLimited(executor, campaign, body), locked: false };
+    if (!fullEdit) {
+      if ("sponsorSurface" in body) {
+        const surface = body.sponsorSurface;
+        if (surface !== null && !(isSurface(surface) && surfacesFor(campaign.campaignType as CampaignType).includes(surface))) {
+          throw new AppError("INVALID_CAMPAIGN", "That item is not available for this campaign type.", 400);
+        }
+        await executor.update(campaigns).set({ sponsorSurface: surface }).where(eq(campaigns.id, campaign.id));
+      }
+      const { sponsorSurface: _ignored, ...rest } = body;
+      void _ignored;
+      return { campaign: await updateLimited(executor, campaign, rest), locked: false };
+    }
 
     const parsed = createCampaignSchema.safeParse({
       ...body,
@@ -151,6 +164,7 @@ export async function updateCampaign(
         builderName: parsed.data.builderName.trim(),
         title: values.title,
         coverUrl: values.coverUrl,
+        sponsorSurface: values.sponsorSurface,
         eventName: values.travel ? values.title : null,
         eventUrl: values.eventUrl,
         location: parsed.data.location?.trim() || null,

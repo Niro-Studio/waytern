@@ -32,6 +32,7 @@ export const campaigns = pgTable(
   category: text("category").notNull().default("travel_to_event"),
   title: text("title").notNull(),
   coverUrl: text("cover_url"),
+  sponsorSurface: text("sponsor_surface"),
   eventName: text("event_name"),
   eventUrl: text("event_url"),
   location: text("location"),
@@ -49,6 +50,10 @@ export const campaigns = pgTable(
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    check(
+      "campaigns_sponsor_surface_check",
+      sql`${table.sponsorSurface} is null or ${table.sponsorSurface} in ('laptop', 'suitcase', 'tshirt', 'jacket', 'banner', 'lanyard')`,
+    ),
     check("campaigns_status_check", sql`${table.status} in ('active', 'cancelled')`),
     check("campaigns_escrow_mode_check", sql`${table.escrowMode} is null or ${table.escrowMode} in ('single', 'multi')`),
     check("campaigns_type_check", sql`${table.campaignType} in ('individual', 'community')`),

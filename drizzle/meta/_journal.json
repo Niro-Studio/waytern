@@ -43,6 +43,13 @@
       "when": 1797827200000,
       "tag": "0005_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797913600000,
+      "tag": "0006_sponsor_surface",
+      "breakpoints": true
     }
   ]
 }

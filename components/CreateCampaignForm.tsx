@@ -1,5 +1,7 @@
 "use client";
 
+import { SurfacePicker } from "@/components/SurfacePicker";
+import type { SponsorSurface } from "@/lib/sponsor-surface";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { fill, useI18n } from "@/components/I18n";
@@ -55,6 +57,7 @@ export function CreateCampaignForm({
   const [budgetUsdc, setBudgetUsdc] = useState("800");
   const [deadline, setDeadline] = useState("");
   const [evidenceUrl, setEvidenceUrl] = useState("");
+  const [surface, setSurface] = useState<SponsorSurface | null>(null);
   const [releaseCondition, setReleaseCondition] = useState(t.releaseDefault);
   const [address, setAddress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -157,6 +160,7 @@ export function CreateCampaignForm({
         evidenceUrl,
         releaseCondition,
         spots,
+        sponsorSurface: surface ?? undefined,
         ownership: { message: challenge.message, signature, token: challenge.token },
       };
       const response = await fetch("/api/campaigns", {
@@ -265,6 +269,7 @@ export function CreateCampaignForm({
           <span className="count">{purpose.length}/600</span>
           {fieldError("purpose")}
         </label>
+        <SurfacePicker type="individual" value={surface} onChange={setSurface} />
         <button type="button" className="btn primary" onClick={() => go(2)}>{t.continue}</button>
       </div>
       ) : null}

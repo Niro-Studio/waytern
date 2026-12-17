@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { ShareLinks } from "@/components/ShareLinks";
 import { ShareButton } from "@/components/ShareButton";
 import { FundChoice } from "@/components/FundChoice";
+import { SponsorSurface, SurfacePreviewProvider } from "@/components/SponsorSurface";
 import { SponsorsWall } from "@/components/SponsorsWall";
 import { SpotDesk } from "@/components/SpotDesk";
 import { CategoryIcon, DocI, LinkI, LockI, PinI, ProofIcon, ShieldI, CalendarI } from "@/components/Icons2";
@@ -74,6 +75,7 @@ export default async function CampaignPage({
   const cancelled = campaign.status === "cancelled";
 
   return (
+    <SurfacePreviewProvider>
     <main className="ap cp">
       <div className="crumb"><a href="/campaigns">{t.crumb}</a> / {campaign.title}</div>
 
@@ -159,6 +161,21 @@ export default async function CampaignPage({
           </p>
         ) : null}
       </div>
+
+      {campaign.sponsorSurface && !cancelled ? (
+        <SponsorSurface
+          slug={campaign.slug}
+          surface={campaign.sponsorSurface}
+          selectedId={selected?.id ?? null}
+          spots={campaign.spots.map((spot) => ({
+            id: spot.id,
+            name: spot.name,
+            priceUsdc: spot.priceUsdc,
+            status: spot.status,
+            sponsor: spot.sponsorship ? { name: spot.sponsorship.sponsorName, logoUrl: spot.sponsorship.sponsorLogoUrl, address: spot.sponsorship.sponsorAddress } : null,
+          }))}
+        />
+      ) : null}
 
       <div className="slots cp-slots">
         {campaign.spots.map((spot, index) => {
@@ -293,5 +310,6 @@ export default async function CampaignPage({
         </aside>
       </div>
     </main>
+    </SurfacePreviewProvider>
   );
 }

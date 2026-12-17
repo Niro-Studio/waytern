@@ -1,5 +1,6 @@
 "use client";
 
+import { useSurfacePreviewSetter } from "@/components/SponsorSurface";
 import { useSponsorPrefill } from "@/components/Session";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -53,6 +54,7 @@ export function SpotDesk({
   const [sponsorUrl, setSponsorUrl] = useState("");
   const [sponsorLogoUrl, setSponsorLogoUrl] = useState("");
   const [recognitionNote, setRecognitionNote] = useState("");
+  useSurfacePreviewSetter(spot.id, spot.status === "available" && Boolean(address), sponsorName, sponsorLogoUrl);
   const prefilled = useSponsorPrefill(address, { name: sponsorName, url: sponsorUrl, logo: sponsorLogoUrl }, { name: setSponsorName, url: setSponsorUrl, logo: setSponsorLogoUrl });
   const [evidenceNote, setEvidenceNote] = useState("");
   const [disputeOpen, setDisputeOpen] = useState(false);

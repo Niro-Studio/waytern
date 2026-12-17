@@ -1,5 +1,7 @@
 "use client";
 
+import { SurfacePicker } from "@/components/SurfacePicker";
+import type { SponsorSurface } from "@/lib/sponsor-surface";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/components/I18n";
@@ -38,6 +40,7 @@ export function EditCampaignForm({ campaign }: { campaign: CampaignView }) {
   const [eventUrl, setEventUrl] = useState(campaign.eventUrl ?? "");
   const [evidenceUrl, setEvidenceUrl] = useState(campaign.evidenceUrl ?? "");
   const [releaseCondition, setReleaseCondition] = useState(campaign.releaseCondition ?? "");
+  const [surface, setSurface] = useState<SponsorSurface | null>(campaign.sponsorSurface);
   const [budgetUsdc, setBudgetUsdc] = useState(campaign.budgetUsdc);
   const [rows, setRows] = useState<Row[]>(
     campaign.spots.map((spot) => ({
@@ -66,6 +69,7 @@ export function EditCampaignForm({ campaign }: { campaign: CampaignView }) {
     const full = travel
       ? {
           builderName,
+          sponsorSurface: surface,
           eventName: title,
           eventUrl,
           location,
@@ -79,6 +83,7 @@ export function EditCampaignForm({ campaign }: { campaign: CampaignView }) {
       : {
           campaignType: campaign.campaignType,
           category: campaign.category,
+          sponsorSurface: surface,
           builderName,
           title,
           purpose,
@@ -158,6 +163,7 @@ export function EditCampaignForm({ campaign }: { campaign: CampaignView }) {
           <input value={coverUrl} inputMode="url" onChange={(event) => setCoverUrl(event.target.value)} />
         </label>
       )}
+      {locked ? null : <SurfacePicker type={campaign.campaignType} value={surface} onChange={setSurface} />}
       {locked ? null : (
         <>
           {travel ? (
