@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist_Mono, Inter, Instrument_Serif } from "next/font/google";
+import { Geist, Geist_Mono, Inter } from "next/font/google";
 import { getNetwork, isEscrowConfigured } from "@/lib/config";
 import { SPONSORING_PREVIEW_NOTE } from "@/lib/present";
 import { siteUrl } from "@/lib/site";
@@ -7,7 +7,8 @@ import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
-const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: "italic", variable: "--font-serif" });
+const geist = Geist({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-geist" });
+const geistMono = Geist_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-geist-mono" });
 
 const title = "Waytern · Back the people and projects moving forward.";
 const description =
@@ -36,7 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const escrowReady = isEscrowConfigured();
   return (
     <html lang="en">
-      <body className={`${inter.variable} ${mono.variable} ${serif.variable}`}>
+      <body className={`${inter.variable} ${mono.variable} ${geist.variable} ${geistMono.variable}`}>
         <div className="site-head">
           <div className="strip">
             {network.name === "testnet" ? (
