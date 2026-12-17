@@ -4,6 +4,7 @@ import { getNetwork, isEscrowConfigured } from "@/lib/config";
 import { SPONSORING_PREVIEW_NOTE } from "@/lib/present";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
+import "./footer.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
@@ -39,21 +40,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body className={`${inter.variable} ${mono.variable} ${geist.variable} ${geistMono.variable}`}>
         <div className="site-head">
-          <div className="strip">
-            {network.name === "testnet" ? (
-              <>
-                <strong>Stellar testnet</strong>
-                {" · test USDC only, no real money moves yet · "}
-                <a href="/#faq">what this means</a>
-              </>
-            ) : (
-              <>
-                <strong>Stellar mainnet</strong>
-                {" · real USDC · this software is not audited"}
-              </>
-            )}
-            {escrowReady ? null : <span className="strip-note">{SPONSORING_PREVIEW_NOTE}</span>}
-          </div>
           <nav className="top">
             <div className="wrap bar">
               <a href="/">
@@ -82,19 +68,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </nav>
         </div>
         <div className="wrap">{children}</div>
-        <footer className="site">
-          <div className="wrap">
-            <div className="cols">
-              <div>
-                <img src="/logo-v3.svg" alt="" height={24} style={{ height: 24, width: "auto" }} />
-                <p style={{ marginTop: 14, maxWidth: 300 }}>
-                  Campaigns with milestones funded in escrow. USDC waits on Stellar and is released when a milestone is met.
-                </p>
-              </div>
+        <footer className="site-foot">
+          <div className="foot-bar" aria-hidden="true" />
+          <div className="foot-in">
+            <div className="foot-mark">
+              <img src="/brand/isotipo-gradient.png" alt="Waytern" width={337} height={277} />
+            </div>
+            <div className="foot-cols">
               <div>
                 <h4>Product</h4>
                 <ul>
-                  <li><a href="/#campaigns">Browse campaigns</a></li>
+                  <li><a href="/#campaigns">Campaigns</a></li>
                   <li><a href="/campaigns/new">Start a campaign</a></li>
                   <li><a href="/#how">How it works</a></li>
                 </ul>
@@ -102,26 +86,28 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <div>
                 <h4>Trust</h4>
                 <ul>
-                  <li><a href="/#faq">Escrow and testnet</a></li>
-                  <li><a href="/#how">Proof of attendance</a></li>
-                  <li><a href={network.name === "testnet" ? "https://stellar.expert/explorer/testnet" : "https://stellar.expert/explorer/public"}>Stellar Expert</a></li>
+                  <li><a href="/#faq">FAQ</a></li>
+                  <li><a href="/#escrow">Why escrow</a></li>
+                  <li><a href={network.explorerUrl}>Stellar Expert</a></li>
                 </ul>
               </div>
               <div>
                 <h4>Project</h4>
                 <ul>
                   <li><a href="https://github.com/WayTern-Labs/waytern">GitHub</a></li>
-                  <li><a href="https://github.com/WayTern-Labs/waytern">Contact</a></li>
-                  <li><a href="#legal">Terms</a></li>
+                  <li><a href="/account">Account</a></li>
                 </ul>
               </div>
             </div>
-            <div className="legal" id="legal">
-              <span>© 2026 Waytern · Built on Stellar {network.name}</span>
-              <span className="mono">
-                {network.name === "testnet" ? "Not financial advice · test USDC has no value" : "Not financial advice · this software is not audited"}
-              </span>
-            </div>
+          </div>
+          <div className="foot-legal">
+            <p className="foot-net">
+              {network.name === "testnet"
+                ? "Stellar testnet · test USDC only, no real money moves yet"
+                : "Stellar mainnet · real USDC · this software is not audited"}
+              {escrowReady ? null : ` · ${SPONSORING_PREVIEW_NOTE}`}
+            </p>
+            <p>© 2026 Waytern · Not financial advice</p>
           </div>
         </footer>
       </body>

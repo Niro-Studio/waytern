@@ -1,8 +1,8 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { useMemo, useState } from "react";
-import { CountUp, itemVariants, StaggerList } from "@/components/landing/motion";
+import { HoverCard } from "@/components/landing/HoverCard";
+import { CountUp, StaggerList } from "@/components/landing/motion";
 import { filterLanding, type CampaignKind, type LandingCampaign } from "@/lib/landing-examples";
 
 type Filter = "all" | CampaignKind;
@@ -14,7 +14,6 @@ const FILTERS: { id: Filter; label: string }[] = [
 
 export function Featured({ cards }: { cards: LandingCampaign[] }) {
   const [filter, setFilter] = useState<Filter>("all");
-  const [active, setActive] = useState(0);
   const visible = useMemo(() => filterLanding(cards, filter), [cards, filter]);
 
   return (
@@ -27,7 +26,6 @@ export function Featured({ cards }: { cards: LandingCampaign[] }) {
             aria-pressed={filter === item.id}
             onClick={() => {
               setFilter(item.id);
-              setActive(0);
             }}
           >
             {item.label}
@@ -35,11 +33,10 @@ export function Featured({ cards }: { cards: LandingCampaign[] }) {
         ))}
       </div>
       <StaggerList key={filter} className="lp2-grid lp2-camps">
-        {visible.map((card, index) => {
+        {visible.map((card) => {
           const percent = card.total > 0 ? Math.min(100, Math.round((card.raised / card.total) * 100)) : 0;
           const body = (
             <>
-              <div className="lp2-blob" aria-hidden="true" />
               <div className="lp2-tags">
                 <span className="lp2-tag">{card.kind === "individual" ? "Individual" : "Community"}</span>
                 {card.isExample ? <span className="lp2-tag solid">Example</span> : null}
@@ -61,15 +58,9 @@ export function Featured({ cards }: { cards: LandingCampaign[] }) {
             </>
           );
           return (
-            <motion.li
-              key={card.id}
-              variants={itemVariants}
-              className={`lp2-card${index === active ? " on" : ""}`}
-              onPointerEnter={() => setActive(index)}
-              onFocus={() => setActive(index)}
-            >
-              {card.href ? <a href={card.href}>{body}</a> : <div tabIndex={0}>{body}</div>}
-            </motion.li>
+            <HoverCard key={card.id} tilt>
+              {card.href ? <a href={card.href}>{body}</a> : <div>{body}</div>}
+            </HoverCard>
           );
         })}
       </StaggerList>
