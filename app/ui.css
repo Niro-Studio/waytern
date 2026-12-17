@@ -141,3 +141,8 @@ body:not(:has(.lp2)) > .wrap { padding-top: 112px; }
 .cf-types > *, .cf-cats > *, .ms-draft, .form-grid > * { min-width: 0; }
 .ap .lp2-dia { max-width: 100%; overflow: hidden; }
 .stepper { flex-wrap: wrap; } .stepper span, .stepper button { white-space: nowrap; }
+
+/* Create-flow cards are <button>s: undo the global pill button rules (nowrap, centered, fixed height). */
+.ap button.cf-type, .ap button.cf-cat { display: grid; justify-content: stretch; justify-items: start; align-items: start; align-content: start; white-space: normal; width: 100%; height: auto; min-height: 0; padding: 20px; border-radius: 22px; text-align: left; line-height: 1.4; font-weight: 400; background-color: #fff; }
+.ap button.cf-type > *, .ap button.cf-cat > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.ap button.cf-type > strong, .ap button.cf-cat > strong { font-size: 19px; font-weight: 600; line-height: 1.2; }
