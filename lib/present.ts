@@ -22,8 +22,8 @@ export function deadlineMonth(iso: string): string {
     .toUpperCase();
 }
 
-export function closesOn(iso: string): string {
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(iso));
+export function closesOn(iso: string, locale = "en-US"): string {
+  return new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(iso));
 }
 
 export function spotTone(status: string): "available" | "reserved" | "funded" | "released" | "muted" {

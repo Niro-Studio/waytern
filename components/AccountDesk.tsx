@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { InstallFreighter } from "@/components/InstallFreighter";
 import { connectFreighter } from "@/components/wallet";
-import { spotLabel, spotTone } from "@/lib/present";
+import { useI18n } from "@/components/I18n";
+import { spotTone } from "@/lib/present";
 import { shortAddress } from "@/lib/stellar/addresses";
 
 type AccountPayload = {
@@ -20,6 +21,8 @@ type AccountPayload = {
 };
 
 export function AccountDesk({ networkName }: { networkName: "testnet" | "mainnet" }) {
+  const { t, err } = useI18n();
+  const a = t.account;
   const [address, setAddress] = useState("");
   const [data, setData] = useState<AccountPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -31,7 +34,7 @@ export function AccountDesk({ networkName }: { networkName: "testnet" | "mainnet
     const payload = (await response.json()) as AccountPayload & { error?: { message: string } };
     if (!response.ok) {
       setData(null);
-      setError(payload.error?.message ?? "That address could not be loaded.");
+      setError(err(payload.error?.message ?? a.loadError));
       return;
     }
     setData(payload);
@@ -42,8 +45,8 @@ export function AccountDesk({ networkName }: { networkName: "testnet" | "mainnet
       {address ? (
         <div className="row">
           <span className="mono">{shortAddress(address)}</span>
-          {networkName === "testnet" ? <span className="chip testnet"><span className="dot" />Testnet</span> : <span className="chip funded">Mainnet</span>}
-          <button type="button" className="btn secondary sm" onClick={() => { setAddress(""); setData(null); }}>Disconnect</button>
+          {networkName === "testnet" ? <span className="chip testnet"><span className="dot" />{a.testnet}</span> : <span className="chip funded">{a.mainnet}</span>}
+          <button type="button" className="btn secondary sm" onClick={() => { setAddress(""); setData(null); }}>{a.disconnect}</button>
         </div>
       ) : null}
       <div className="row">
@@ -56,11 +59,11 @@ export function AccountDesk({ networkName }: { networkName: "testnet" | "mainnet
               setAddress(connected);
               await load(connected);
             } catch (caught) {
-              setError(caught instanceof Error ? caught.message : "The wallet did not connect.");
+              setError(caught instanceof Error ? err(caught.message) : a.walletNoConnect);
             }
           }}
         >
-          Connect Freighter
+          {a.connect}
         </button>
         <InstallFreighter />
       </div>
@@ -72,40 +75,40 @@ export function AccountDesk({ networkName }: { networkName: "testnet" | "mainnet
         }}
       >
         <label>
-          Or paste a public key
+          {a.paste}
           <input className="mono" value={address} onChange={(event) => setAddress(event.target.value)} placeholder="G..." />
         </label>
-        <button type="submit" className="btn secondary">Look up</button>
+        <button type="submit" className="btn secondary">{a.lookup}</button>
       </form>
       {error ? <p className="form-error">{error}</p> : null}
       {data ? (
         <>
           <div className="tabs" role="tablist">
-            <button type="button" className="btn sm" aria-selected={tab === "campaigns"} onClick={() => setTab("campaigns")}>My campaigns</button>
-            <button type="button" className="btn sm" aria-selected={tab === "sponsored"} onClick={() => setTab("sponsored")}>Spots I sponsored</button>
+            <button type="button" className="btn sm" aria-selected={tab === "campaigns"} onClick={() => setTab("campaigns")}>{a.myCampaigns}</button>
+            <button type="button" className="btn sm" aria-selected={tab === "sponsored"} onClick={() => setTab("sponsored")}>{a.mySpots}</button>
           </div>
           {tab === "campaigns" ? (
             data.campaigns.length === 0 ? (
               <div className="empty">
-                <img src="/isotipo-v3.svg" alt="" width={64} height={53} />
-                <h3 className="block-title">No campaigns yet</h3>
-                <a className="btn primary" href="/campaigns/new">Start a campaign</a>
+                <img src="/brand/isotipo-gradient.png" alt="" width={64} height={53} />
+                <h3 className="block-title">{a.noCampaigns}</h3>
+                <a className="btn primary" href="/campaigns/new">{a.start}</a>
               </div>
             ) : (
               <div className="stack">
                 {data.campaigns.map((campaign) => (
                   <a className="card" key={campaign.slug} href={`/c/${campaign.slug}`} style={{ padding: 16 }}>
                     <b>{campaign.eventName}</b>
-                    <div className="small muted">{campaign.isExample ? "example data · " : ""}{campaign.network}</div>
+                    <div className="small muted">{campaign.isExample ? `${a.exampleData} · ` : ""}{campaign.network}</div>
                   </a>
                 ))}
               </div>
             )
           ) : data.sponsorships.length === 0 ? (
             <div className="empty">
-              <img src="/isotipo-v3.svg" alt="" width={64} height={53} />
-              <h3 className="block-title">No spots yet</h3>
-              <a className="btn primary" href="/#campaigns">Browse campaigns</a>
+              <img src="/brand/isotipo-gradient.png" alt="" width={64} height={53} />
+              <h3 className="block-title">{a.noSpots}</h3>
+              <a className="btn primary" href="/campaigns">{a.browse}</a>
             </div>
           ) : (
             <div className="stack">
@@ -113,7 +116,7 @@ export function AccountDesk({ networkName }: { networkName: "testnet" | "mainnet
                 <a className="card" key={item.id} href={`/c/${item.campaignSlug}/spots/${item.spotId}`} style={{ padding: 16 }}>
                   <b>{item.eventName}</b>
                   <div className="small">{item.spotName} · <span className="mono">${item.priceUsdc} USDC</span></div>
-                  <span className={`chip ${spotTone(item.status)}`}>{spotLabel(item.status)}</span>
+                  <span className={`chip ${spotTone(item.status)}`}>{t.campaign.status[item.status] ?? item.status}</span>
                 </a>
               ))}
             </div>

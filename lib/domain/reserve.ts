@@ -48,7 +48,7 @@ export async function reserveSpot(
         409,
       );
     }
-    if (campaign.deadline.getTime() <= now.getTime()) {
+    if (campaign.deadline && campaign.deadline.getTime() <= now.getTime()) {
       throw new AppError("DEADLINE_PASSED", "The campaign deadline has passed, so this spot cannot be reserved.", 409);
     }
     if (sponsor === campaign.builderAddress) {

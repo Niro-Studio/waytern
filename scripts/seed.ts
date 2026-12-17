@@ -31,9 +31,9 @@ async function main() {
     {
       builderName: "Example builder",
       builderAddress: EXAMPLE_BUILDER,
-      eventName: "Example hackathon in Cartago",
+      eventName: "Example hackathon",
       eventUrl: "https://example.com/waytern-demo-event",
-      location: "Cartago, Costa Rica",
+      location: "Example City, Costa Rica",
       purpose:
         "Example campaign for the Waytern demo. A fictional builder was accepted to a hackathon and is missing 300 USDC. This is not a real traveler and not a measured fundraising total.",
       budgetUsdc: "800",

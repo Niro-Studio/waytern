@@ -4,6 +4,7 @@ import type { Database } from "@/lib/db/client";
 import { campaignProgress, type Progress } from "@/lib/domain/progress";
 import { reconcileSpot, type ChainProbe } from "@/lib/domain/reserve";
 import { formatCampaignUsdc, formatUsdc } from "@/lib/money";
+import { normalizeKind, type CampaignType, type Category } from "@/lib/categories";
 
 export type TxView = {
   operation: string;
@@ -36,6 +37,8 @@ export type SpotView = {
   name: string;
   covers: string;
   sponsorGets: string;
+  releaseCondition: string | null;
+  proofType: string | null;
   priceUsdc: string;
   status: string;
   sortOrder: number;
@@ -59,15 +62,19 @@ export type CampaignView = {
   slug: string;
   builderName: string;
   builderAddress: string;
+  campaignType: CampaignType;
+  category: Category;
+  title: string;
+  coverUrl: string | null;
   eventName: string;
-  eventUrl: string;
-  location: string;
+  eventUrl: string | null;
+  location: string | null;
   purpose: string;
   budgetUsdc: string;
   missingAmountUsdc: string;
-  deadline: string;
-  evidenceUrl: string;
-  releaseCondition: string;
+  deadline: string | null;
+  evidenceUrl: string | null;
+  releaseCondition: string | null;
   network: string;
   isExample: boolean;
   spots: SpotView[];
@@ -143,7 +150,7 @@ export async function loadAccount(db: Database, address: string) {
   return {
     campaigns: built.map((campaign) => ({
       slug: campaign.slug,
-      eventName: campaign.eventName,
+      eventName: campaign.title,
       isExample: campaign.isExample,
       network: campaign.network,
     })),
@@ -154,7 +161,7 @@ export async function loadAccount(db: Database, address: string) {
       priceUsdc: formatCampaignUsdc(row.spot.priceUsdc),
       campaignSlug: row.campaign.slug,
       spotId: row.spot.id,
-      eventName: row.campaign.eventName,
+      eventName: row.campaign.title,
       escrowContractId: row.sponsorship.escrowContractId,
     })),
   };
@@ -183,6 +190,8 @@ async function buildCampaignView(db: Database, campaign: Campaign, warning: stri
       name: spot.name,
       covers: spot.covers,
       sponsorGets: spot.sponsorGets,
+      releaseCondition: spot.releaseCondition,
+      proofType: spot.proofType,
       priceUsdc: formatCampaignUsdc(spot.priceUsdc),
       status: spot.status,
       sortOrder: spot.sortOrder,
@@ -231,13 +240,17 @@ async function buildCampaignView(db: Database, campaign: Campaign, warning: stri
     slug: campaign.slug,
     builderName: campaign.builderName,
     builderAddress: campaign.builderAddress,
-    eventName: campaign.eventName,
+    campaignType: normalizeKind(campaign.campaignType, campaign.category).type,
+    category: normalizeKind(campaign.campaignType, campaign.category).category,
+    title: campaign.title,
+    coverUrl: campaign.coverUrl,
+    eventName: campaign.eventName ?? campaign.title,
     eventUrl: campaign.eventUrl,
     location: campaign.location,
     purpose: campaign.purpose,
     budgetUsdc: formatCampaignUsdc(campaign.budgetUsdc),
     missingAmountUsdc: formatCampaignUsdc(campaign.missingAmountUsdc),
-    deadline: campaign.deadline.toISOString(),
+    deadline: campaign.deadline ? campaign.deadline.toISOString() : null,
     evidenceUrl: campaign.evidenceUrl,
     releaseCondition: campaign.releaseCondition,
     network: campaign.network,
@@ -261,7 +274,7 @@ export type HomeActivity = {
   amountUsdc: string | null;
   createdAt: string;
   spotName: string;
-  eventName: string;
+  eventName: string | null;
   campaignSlug: string;
   isExample: boolean;
 };

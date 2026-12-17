@@ -1,21 +1,24 @@
 "use client";
 
 import { useMotionValueEvent, useScroll } from "framer-motion";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { LangSwitch } from "@/components/landing/LangSwitch";
 import type { Dict, Lang } from "@/lib/i18n";
 
 /**
- * Floating pill header, always visible. White inside the hero; once the hero is
- * out of view it turns transparent with blur and a subtle border.
+ * Floating pill header on every page, always visible. White at the top; once the
+ * page is scrolled it turns transparent with blur and a subtle border.
  * Logo left, links centered, language selector and CTA right.
  */
-export function LandingNav({ t, lang }: { t: Dict["nav"]; lang: Lang }) {
+export function SiteNav({ t, lang }: { t: Dict["nav"]; lang: Lang }) {
   const { scrollY } = useScroll();
+  const pathname = usePathname();
   const [compact, setCompact] = useState(false);
+  const landing = pathname === "/";
 
   useMotionValueEvent(scrollY, "change", (y) => {
-    setCompact(y > window.innerHeight * 0.6);
+    setCompact(y > (landing ? window.innerHeight * 0.6 : 24));
   });
 
   return (
@@ -25,8 +28,9 @@ export function LandingNav({ t, lang }: { t: Dict["nav"]; lang: Lang }) {
           <img src="/brand/logo-nav.png" alt="Waytern" width={95} height={30} />
         </a>
         <div className="lp2-nav-links">
-          <a href="#how">{t.how}</a>
-          <a href="#campaigns">{t.campaigns}</a>
+          <a href="/#how">{t.how}</a>
+          <a href="/campaigns" aria-current={pathname === "/campaigns" ? "page" : undefined}>{t.campaigns}</a>
+          <a href="/#faq">{t.faq}</a>
         </div>
         <div className="lp2-nav-end">
           <LangSwitch lang={lang} label={t.lang} />
@@ -34,8 +38,9 @@ export function LandingNav({ t, lang }: { t: Dict["nav"]; lang: Lang }) {
           <details className="lp2-menu">
             <summary aria-label={t.menu}>{t.menu}</summary>
             <div className="lp2-menu-panel">
-              <a href="#how">{t.how}</a>
-              <a href="#campaigns">{t.campaigns}</a>
+              <a href="/#how">{t.how}</a>
+              <a href="/campaigns">{t.campaigns}</a>
+              <a href="/#faq">{t.faq}</a>
               <a href="/account">{t.wallet}</a>
               <LangSwitch lang={lang} label={t.lang} />
             </div>

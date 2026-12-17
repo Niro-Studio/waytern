@@ -21,24 +21,38 @@ export const ownershipNonces = pgTable("ownership_nonces", {
   usedAt: timestamp("used_at", { withTimezone: true }),
 });
 
-export const campaigns = pgTable("campaigns", {
+export const campaigns = pgTable(
+  "campaigns",
+  {
   id: uuid("id").primaryKey().defaultRandom(),
   slug: text("slug").notNull().unique(),
   builderName: text("builder_name").notNull(),
   builderAddress: text("builder_address").notNull(),
-  eventName: text("event_name").notNull(),
-  eventUrl: text("event_url").notNull(),
-  location: text("location").notNull(),
+  campaignType: text("campaign_type").notNull().default("individual"),
+  category: text("category").notNull().default("travel_to_event"),
+  title: text("title").notNull(),
+  coverUrl: text("cover_url"),
+  eventName: text("event_name"),
+  eventUrl: text("event_url"),
+  location: text("location"),
   purpose: text("purpose").notNull(),
   budgetUsdc: money("budget_usdc").notNull(),
   missingAmountUsdc: money("missing_amount_usdc").notNull(),
-  deadline: timestamp("deadline", { withTimezone: true }).notNull(),
-  evidenceUrl: text("evidence_url").notNull(),
-  releaseCondition: text("release_condition").notNull(),
+  deadline: timestamp("deadline", { withTimezone: true }),
+  evidenceUrl: text("evidence_url"),
+  releaseCondition: text("release_condition"),
   network: text("network").notNull(),
   isExample: boolean("is_example").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+  },
+  (table) => [
+    check("campaigns_type_check", sql`${table.campaignType} in ('individual', 'community')`),
+    check(
+      "campaigns_category_check",
+      sql`${table.category} in ('travel_to_event', 'education', 'equipment', 'founder_project', 'impact_project', 'community_organization', 'education_program', 'environment')`,
+    ),
+  ],
+);
 
 export const spots = pgTable(
   "spots",
@@ -52,6 +66,8 @@ export const spots = pgTable(
     covers: text("covers").notNull(),
     sponsorGets: text("sponsor_gets").notNull(),
     priceUsdc: money("price_usdc").notNull(),
+    releaseCondition: text("release_condition"),
+    proofType: text("proof_type"),
     status: text("status").notNull().default("available"),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -59,6 +75,7 @@ export const spots = pgTable(
   },
   (table) => [
     index("spots_campaign_idx").on(table.campaignId),
+    check("spots_proof_type_check", sql`${table.proofType} is null or ${table.proofType} in ('link', 'photo', 'document')`),
     check(
       "spots_status_check",
       sql`${table.status} in ('available', 'pending', 'funded', 'approved', 'disbursed', 'failed', 'expired')`,

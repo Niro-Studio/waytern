@@ -1,6 +1,9 @@
 "use client";
 
+import { useI18n } from "@/components/I18n";
+
 export function ShareLinks({ url, text }: { url: string; text: string }) {
+  const { t } = useI18n();
   return (
     <div className="share">
       <button
@@ -10,13 +13,13 @@ export function ShareLinks({ url, text }: { url: string; text: string }) {
           void navigator.clipboard.writeText(url);
         }}
       >
-        Copy link
+        {t.campaign.copyLink}
       </button>
       <a
         className="btn secondary sm"
         href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`}
       >
-        Share on X
+        {t.campaign.shareX}
       </a>
     </div>
   );

@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Inter } from "next/font/google";
 import { getNetwork, isEscrowConfigured } from "@/lib/config";
+import { I18nProvider } from "@/components/I18n";
+import { SiteNav } from "@/components/SiteNav";
 import { DICT } from "@/lib/i18n";
+import { APP } from "@/lib/i18n-app";
 import { getLang } from "@/lib/i18n-server";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
 import "./footer.css";
+import "./landing.css";
+import "./ui.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
@@ -33,33 +38,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={lang}>
       <body className={`${inter.variable} ${mono.variable} ${geist.variable} ${geistMono.variable}`}>
-        <div className="site-head">
-          <nav className="top">
-            <div className="wrap bar">
-              <a href="/">
-                <img className="wordmark" src="/logo-v3.svg" alt="Waytern" height={26} />
-              </a>
-              <div className="nav-links">
-                <a href="/#how">{t.nav.how}</a>
-                <a href="/#campaigns">{t.nav.campaigns}</a>
-              </div>
-              <div className="sp" />
-              <div className="nav-actions">
-                <a className="btn ghost sm hide-m" href="/account">{t.nav.wallet}</a>
-                <a className="btn primary sm" href="/campaigns/new">{t.nav.cta}</a>
-                <details className="menu">
-                  <summary className="btn ghost sm">{t.nav.menu}</summary>
-                  <div className="menu-panel">
-                    <a href="/#how">{t.nav.how}</a>
-                    <a href="/#campaigns">{t.nav.campaigns}</a>
-                    <a href="/account">{t.nav.wallet}</a>
-                  </div>
-                </details>
-              </div>
-            </div>
-          </nav>
-        </div>
-        <div className="wrap">{children}</div>
+        <I18nProvider lang={lang} app={APP[lang]} common={t.common}>
+          <SiteNav t={t.nav} lang={lang} />
+          <div className="wrap">{children}</div>
+        </I18nProvider>
         <footer className="site-foot">
           <div className="foot-bar" aria-hidden="true" />
           <div className="foot-wrap">
@@ -71,7 +53,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <div>
                 <h4>{t.footer.product}</h4>
                 <ul>
-                  <li><a href="/#campaigns">{t.footer.browse}</a></li>
+                  <li><a href="/campaigns">{t.footer.browse}</a></li>
                   <li><a href="/campaigns/new">{t.footer.start}</a></li>
                   <li><a href="/#how">{t.footer.how}</a></li>
                 </ul>
@@ -79,7 +61,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <div>
                 <h4>{t.footer.trust}</h4>
                 <ul>
-                  <li><a href="/#escrow">{t.footer.escrowTestnet}</a></li>
+                  <li><a href="/#faq">{t.footer.escrowTestnet}</a></li>
                   <li><a href="/#how">{t.footer.proof}</a></li>
                   <li><a href={network.explorerUrl}>{t.footer.explorer}</a></li>
                 </ul>

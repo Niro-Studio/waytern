@@ -129,3 +129,69 @@ export function locatePublishError(message: string, field?: string): { step: 1 |
   if (text.includes("spot name")) return { step: 2, field: "spot-0-name" };
   return { step: 1, field: "eventUrl" };
 }
+
+/* Other categories: same flow, adapted fields. The travel rules above stay as they are. */
+export type MilestoneDraft = {
+  name: string;
+  priceUsdc: string;
+  releaseCondition: string;
+  proofType: "" | "link" | "photo" | "document";
+};
+
+export type GenericDraft = {
+  builderName: string;
+  title: string;
+  purpose: string;
+  location: string;
+  deadline: string;
+  coverUrl: string;
+  milestones: MilestoneDraft[];
+};
+
+export type GenericIssue = { step: 1 | 2; field: string; message: string };
+
+export function firstGenericIssue(draft: GenericDraft, through: 1 | 2 = 2, now = Date.now()): GenericIssue | null {
+  if (through >= 1) {
+    if (draft.title.trim().length < 2) return { step: 1, field: "title", message: "Enter a title." };
+    if (draft.title.trim().length > 80) return { step: 1, field: "title", message: "The title must be 80 characters or fewer." };
+    if (draft.purpose.trim().length < 10) return { step: 1, field: "purpose", message: "Describe the campaign in a sentence or two." };
+    if (draft.builderName.trim().length < 2) return { step: 1, field: "builderName", message: "Enter your name." };
+    if (draft.builderName.trim().length > 80) return { step: 1, field: "builderName", message: "Name must be 80 characters or fewer." };
+    if (draft.location.trim().length > 80) return { step: 1, field: "location", message: "Location must be 80 characters or fewer." };
+    if (draft.deadline.trim()) {
+      const deadline = deadlineIssue(draft.deadline, now);
+      if (deadline) return { step: 1, field: "deadline", message: deadline };
+    }
+    if (draft.coverUrl.trim()) {
+      const cover = httpUrlMessage(draft.coverUrl, "Cover image URL must be an http(s) URL.", "Cover image URL");
+      if (cover) return { step: 1, field: "coverUrl", message: cover };
+    }
+  }
+  if (through >= 2) {
+    if (draft.milestones.length < 1) return { step: 2, field: "milestones", message: "Add at least one spot." };
+    if (draft.milestones.length > 10) return { step: 2, field: "milestones", message: "A campaign can have at most 10 milestones." };
+    for (const [index, item] of draft.milestones.entries()) {
+      if (item.name.trim().length < 2) return { step: 2, field: `ms-${index}-name`, message: "Enter a spot name." };
+      if (item.name.trim().length > 80) return { step: 2, field: `ms-${index}-name`, message: "Spot names must be 80 characters or fewer." };
+      const priceIssue = campaignUsdcIssue(item.priceUsdc, "price");
+      if (priceIssue) return { step: 2, field: `ms-${index}-price`, message: priceIssue };
+      if (item.releaseCondition.trim().length < 4) return { step: 2, field: `ms-${index}-condition`, message: "Describe when this milestone is released." };
+      if (!item.proofType) return { step: 2, field: `ms-${index}-proof`, message: "Choose the type of proof." };
+    }
+  }
+  return null;
+}
+
+export function locateGenericError(message: string, field?: string): { step: 1 | 2; field: string } {
+  if (field) {
+    if (field.startsWith("spot-")) return { step: 2, field: field.replace(/^spot-(\d+)-price$/, "ms-$1-price") };
+    if (field === "spots") return { step: 2, field: "milestones" };
+    return { step: 1, field };
+  }
+  const text = message.toLowerCase();
+  if (text.includes("milestone") || text.includes("spot") || text.includes("proof") || text.includes("usdc")) return { step: 2, field: "ms-0-name" };
+  if (text.includes("title")) return { step: 1, field: "title" };
+  if (text.includes("name")) return { step: 1, field: "builderName" };
+  if (text.includes("deadline")) return { step: 1, field: "deadline" };
+  return { step: 1, field: "title" };
+}

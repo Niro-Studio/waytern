@@ -9,9 +9,9 @@ export const STATUS_LABEL: Record<string, string> = {
   cancelled: "Cancelled",
 };
 
-export function formatUtc(value: Date | string): string {
+export function formatUtc(value: Date | string, locale = "en-GB"): string {
   const date = typeof value === "string" ? new Date(value) : value;
-  return `${new Intl.DateTimeFormat("en-GB", {
+  return `${new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: "UTC",

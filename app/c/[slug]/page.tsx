@@ -1,37 +1,39 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { SpotDesk } from "@/components/SpotDesk";
+import { eq } from "drizzle-orm";
 import { ShareLinks } from "@/components/ShareLinks";
-import { PlaneIcon, SpotIcon } from "@/components/icons";
+import { SpotDesk } from "@/components/SpotDesk";
+import { CategoryIcon, DocI, LinkI, LockI, PinI, ProofIcon, ShieldI, CalendarI } from "@/components/Icons2";
+import { SpotIcon } from "@/components/icons";
 import { explorerAccountUrl, getNetwork, isEscrowConfigured } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
 import { campaigns } from "@/lib/db/schema";
 import { liveProbe } from "@/lib/domain/live";
 import { loadCampaign } from "@/lib/domain/queries";
+import { isTravel, type ProofType } from "@/lib/categories";
 import { formatUtc } from "@/lib/format";
-import { closesOn, initials, purposeParagraphs, relativeTime, routeParts, spotLabel, spotTone } from "@/lib/present";
+import { DICT, LOCALE } from "@/lib/i18n";
+import { getLang } from "@/lib/i18n-server";
+import { APP } from "@/lib/i18n-app";
+import { closesOn, initials, purposeParagraphs, relativeTime, routeParts, spotTone } from "@/lib/present";
 import { shortAddress } from "@/lib/stellar/addresses";
 import { siteUrl } from "@/lib/site";
-import { eq } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
+  const t = APP[await getLang()].campaign;
   const [row] = await getDb()
-    .select({ eventName: campaigns.eventName, purpose: campaigns.purpose, isExample: campaigns.isExample })
+    .select({ title: campaigns.title, purpose: campaigns.purpose, isExample: campaigns.isExample })
     .from(campaigns)
     .where(eq(campaigns.slug, slug))
     .limit(1);
-  if (!row) {
-    return { title: "This trip doesn't exist.", description: "The link may be wrong or the campaign was removed." };
-  }
-  const description = row.isExample
-    ? "Example data. This is not a real traveler, not a real registration, and not a measured fundraising total."
-    : row.purpose;
-  const fullTitle = `${row.eventName} · Waytern`;
+  if (!row) return { title: t.notFoundTitle, description: t.notFoundBody };
+  const description = row.isExample ? t.exampleNote : row.purpose;
+  const fullTitle = `${row.title} · Waytern`;
   return {
-    title: row.eventName,
+    title: row.title,
     description,
     openGraph: { title: fullTitle, description },
     twitter: { card: "summary_large_image", title: fullTitle, description },
@@ -47,10 +49,15 @@ export default async function CampaignPage({
 }) {
   const { slug } = await params;
   const { spot: spotQuery } = await searchParams;
+  const lang = await getLang();
+  const t = APP[lang].campaign;
+  const common = DICT[lang].common;
+  const locale = LOCALE[lang];
   const campaign = await loadCampaign(getDb(), slug, liveProbe());
   if (!campaign) notFound();
   const network = getNetwork();
-  const route = routeParts(campaign.location);
+  const travel = isTravel(campaign.category);
+  const route = routeParts(campaign.location ?? "");
   const selected = campaign.spots.find((spot) => spot.id === spotQuery)
     ?? campaign.spots.find((spot) => spot.status === "available")
     ?? campaign.spots[0];
@@ -59,99 +66,112 @@ export default async function CampaignPage({
     (spot): spot is typeof spot & { sponsorship: NonNullable<(typeof spot)["sponsorship"]> } =>
       Boolean(spot.sponsorship) && ["funded", "approved", "disbursed"].includes(spot.status),
   );
+  const word = travel ? t.spot : t.milestone;
+  const proofs = APP[lang].create.proofs;
 
   return (
-    <main>
-      <div className="crumb"><a href="/#campaigns">Campaigns</a> / {campaign.eventName}</div>
-      <header className="camp-head">
-        <div className="who">
-          <span className="avatar">{initials(campaign.builderName)}</span>
-          <div style={{ textAlign: "left" }}>
-            <b>{campaign.builderName}</b>
-            <div className="small muted">{campaign.location} · <a className="hash" href={explorerAccountUrl(campaign.builderAddress)} title={campaign.builderAddress}>{shortAddress(campaign.builderAddress)}</a></div>
-          </div>
-        </div>
-        <h1 className="campaign-title">{campaign.eventName}</h1>
-        <div className="meta">
-          {campaign.isExample ? <span className="chip example">Example data</span> : null}
-          <span className="chip testnet"><span className="dot" />{network.name === "testnet" ? "Testnet USDC" : campaign.network}</span>
-          <span className="chip available">Closes {closesOn(campaign.deadline)}</span>
-        </div>
-        {campaign.isExample ? (
-          <p className="info" style={{ maxWidth: 640, margin: "18px auto 0" }}>
-            Example data. This is not a real traveler, not a real registration, and not a measured fundraising total.
-          </p>
-        ) : null}
-        <div className="prog">
-          <div className="row">
-            <span className="big">${campaign.progress.raised} <span>of ${campaign.progress.total} USDC</span></span>
-            <span className="mono small muted">{campaign.progress.fundedSpots} of {campaign.progress.totalSpots} spots funded</span>
-          </div>
-          <div className="bar lg" role="img" aria-label={`${campaign.progress.raised} of ${campaign.progress.total} USDC`}>
-            <i style={{ width: `${Math.min(campaign.progress.percent, 100)}%` }} />
-          </div>
-          <p className="small muted" style={{ marginTop: 10 }}>
-            Stated budget ${campaign.budgetUsdc} USDC · stated missing ${campaign.missingAmountUsdc} USDC
-          </p>
-        </div>
-      </header>
+    <main className="ap cp">
+      <div className="crumb"><a href="/campaigns">{t.crumb}</a> / {campaign.title}</div>
 
-      <div className="pass">
-        <div className="stub">
-          <div>
-            <div className="k">Route</div>
-            <div className="route">
-              {route.from}
-              {route.to ? <><PlaneIcon />{route.to}</> : null}
+      <section className="cp-panel">
+        <div className="cp-grain" aria-hidden="true" />
+        <div className="cp-panel-in">
+          {travel && route.to ? (
+            <div className="cp-route">
+              <span className="cp-ic"><CategoryIcon category={campaign.category} size={28} /></span>
+              <div className="cp-route-line"><b>{route.from}</b><i /><CategoryIcon category="travel_to_event" size={20} /><i /><b>{route.to}</b></div>
+            </div>
+          ) : (
+            <div className="cp-route">
+              <span className="cp-ic"><CategoryIcon category={campaign.category} size={28} /></span>
+              <div>
+                <div className="cp-cat">{common.categories[campaign.category]}</div>
+                <h1 className="cp-h1">{campaign.title}</h1>
+              </div>
+            </div>
+          )}
+          {travel && route.to ? <h1 className="cp-h1">{campaign.title}</h1> : null}
+          <div className="cp-chips">
+            <span className="cp-chip">{common.types[campaign.campaignType]}</span>
+            {campaign.isExample ? <span className="cp-chip">{t.exampleData}</span> : null}
+            <span className="cp-chip">{network.name === "testnet" ? t.testnetUsdc : campaign.network}</span>
+            <span className="cp-chip">{campaign.deadline ? `${t.closes} ${closesOn(campaign.deadline, locale)}` : t.open}</span>
+          </div>
+          <div className="cp-who">
+            <span className="avatar">{initials(campaign.builderName)}</span>
+            <div>
+              <b>{campaign.builderName}</b>
+              <div>{campaign.location ? `${campaign.location} · ` : ""}<a className="hash" href={explorerAccountUrl(campaign.builderAddress)} title={campaign.builderAddress}>{shortAddress(campaign.builderAddress)}</a></div>
             </div>
           </div>
-          <div>
-            <div className="k">Event</div>
-            <div className="v">{campaign.eventName}</div>
-          </div>
-          <div>
-            <div className="k">Deadline</div>
-            <div className="v">{formatUtc(campaign.deadline)}</div>
-          </div>
-          <div>
-            <div className="k">Escrow</div>
-            <div className="v">Trustless Work · Stellar</div>
-          </div>
+          <dl className="cp-facts">
+            {travel ? <div><dt>{t.event}</dt><dd>{campaign.eventName}</dd></div> : <div><dt>{t.category}</dt><dd>{common.categories[campaign.category]}</dd></div>}
+            {campaign.deadline ? <div><dt>{t.deadline}</dt><dd>{formatUtc(campaign.deadline, locale)}</dd></div> : null}
+            <div><dt>{t.escrow}</dt><dd>{t.escrowValue}</dd></div>
+          </dl>
         </div>
-        <div className="slots">
-          {campaign.spots.map((spot, index) => {
-            const tone = spotTone(spot.status);
-            const tx = spot.transactions.find((item) => item.status === "verified") ?? spot.transactions[0];
-            return (
-              <article className={`slot ${tone}${selected?.id === spot.id ? " sel" : ""}`} key={spot.id}>
-                <div className="top">
-                  <span className="ic"><SpotIcon name={spot.name} /></span>
-                  <span className={`chip ${tone}`}>{spotLabel(spot.status)}</span>
-                </div>
-                <div className="lab">SPOT {String(index + 1).padStart(2, "0")} · {spot.name}</div>
-                <h3>{spot.covers}</h3>
-                <div className="amt">${spot.priceUsdc} USDC</div>
-                <div className="bot">
-                  <p className="gets">Sponsor gets: {spot.sponsorGets}</p>
-                  {tone === "funded" ? <span className="small">Held in escrow until proof of the trip</span> : null}
-                  {tone === "released" ? <span className="small">Released</span> : null}
-                  {tx ? <a className="tx hash" href={tx.explorerUrl}>{tx.hash.slice(0, 4)}…{tx.hash.slice(-4)}</a> : null}
-                  {spot.status === "available" || spot.status === "pending" ? (
-                    <a className="btn primary sm block" href={`/c/${campaign.slug}?spot=${spot.id}#sponsor`}>Sponsor this spot</a>
-                  ) : (
-                    <a className="btn secondary sm block" href={`/c/${campaign.slug}/spots/${spot.id}`}>View spot</a>
-                  )}
-                </div>
-              </article>
-            );
-          })}
+      </section>
+
+      {campaign.isExample ? <p className="info" style={{ marginTop: 18 }}>{t.exampleNote}</p> : null}
+
+      <div className="prog cp-prog">
+        <div className="row">
+          <span className="big">${campaign.progress.raised} <span>{t.of} ${campaign.progress.total} USDC</span></span>
+          <span className="mono small muted">
+            {(travel ? t.spotsFunded : t.milestonesFunded).replace("{a}", String(campaign.progress.fundedSpots)).replace("{b}", String(campaign.progress.totalSpots))}
+          </span>
         </div>
+        <div className="bar lg" role="img" aria-label={`${campaign.progress.raised} ${t.of} ${campaign.progress.total} USDC`}>
+          <i style={{ width: `${Math.min(campaign.progress.percent, 100)}%` }} />
+        </div>
+        {travel ? (
+          <p className="small muted" style={{ marginTop: 10 }}>
+            {t.stated.replace("{budget}", campaign.budgetUsdc).replace("{missing}", campaign.missingAmountUsdc)}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="slots cp-slots">
+        {campaign.spots.map((spot, index) => {
+          const tone = spotTone(spot.status);
+          const tx = spot.transactions.find((item) => item.status === "verified") ?? spot.transactions[0];
+          const proof = (spot.proofType ?? null) as ProofType | null;
+          return (
+            <article className={`slot ${tone}${selected?.id === spot.id ? " sel" : ""}`} key={spot.id}>
+              <div className="top">
+                <span className="ic">{travel ? <SpotIcon name={spot.name} /> : proof ? <ProofIcon proof={proof} size={20} /> : <DocI size={20} />}</span>
+                <span className={`chip ${tone}`}>{t.status[spot.status] ?? spot.status}</span>
+              </div>
+              <div className="lab">{word} {String(index + 1).padStart(2, "0")}{travel ? ` · ${spot.name}` : ""}</div>
+              <h3>{travel ? spot.covers : spot.name}</h3>
+              <div className="amt">${spot.priceUsdc} USDC</div>
+              <div className="bot">
+                {travel ? (
+                  <p className="gets">{t.sponsorGets} {spot.sponsorGets}</p>
+                ) : (
+                  <p className="gets">
+                    {spot.releaseCondition}
+                    {proof ? <span className="proof-tag"> · {proofs[proof]}</span> : null}
+                  </p>
+                )}
+                {tone === "funded" ? <span className="small">{travel ? t.heldUntilProof : t.heldUntilProofOther}</span> : null}
+                {tone === "released" ? <span className="small">{t.released}</span> : null}
+                {tx ? <a className="tx hash" href={tx.explorerUrl}>{tx.hash.slice(0, 4)}…{tx.hash.slice(-4)}</a> : null}
+                {spot.status === "available" || spot.status === "pending" ? (
+                  <a className="btn primary sm block" href={`/c/${campaign.slug}?spot=${spot.id}#sponsor`}>{travel ? t.sponsorSpot : t.sponsorMilestone}</a>
+                ) : (
+                  <a className="btn secondary sm block" href={`/c/${campaign.slug}/spots/${spot.id}`}>{travel ? t.viewSpot : t.viewMilestone}</a>
+                )}
+              </div>
+            </article>
+          );
+        })}
       </div>
 
       <section className="sponsors">
-        <h2>Sponsors {campaign.isExample ? <span className="chip example">Example</span> : null}</h2>
+        <h2>{t.sponsors} {campaign.isExample ? <span className="chip example">{t.example}</span> : null}</h2>
         {listedSponsors.length === 0 ? (
-          <p className="muted">A sponsor&apos;s name and link appear here after a spot is funded.</p>
+          <p className="muted">{t.sponsorsEmpty}</p>
         ) : (
           <div className="sponsor-strip">
             {listedSponsors.map((spot) => {
@@ -159,12 +179,7 @@ export default async function CampaignPage({
               const name = sponsorship.sponsorName?.trim() || shortAddress(sponsorship.sponsorAddress);
               const href = sponsorship.sponsorUrl || explorerAccountUrl(sponsorship.sponsorAddress);
               return (
-                <a
-                  className="sponsor-chip"
-                  href={href}
-                  key={spot.id}
-                  {...(sponsorship.sponsorUrl ? { target: "_blank", rel: "noreferrer" } : {})}
-                >
+                <a className="sponsor-chip" href={href} key={spot.id} {...(sponsorship.sponsorUrl ? { target: "_blank", rel: "noreferrer" } : {})}>
                   {sponsorship.sponsorLogoUrl ? <img src={sponsorship.sponsorLogoUrl} alt="" /> : <span className="avatar">{initials(name)}</span>}
                   <span>
                     <b className={sponsorship.sponsorUrl ? undefined : "hash"}>{name}</b>
@@ -182,34 +197,58 @@ export default async function CampaignPage({
       <div className="layout">
         <div>
           <div className="block">
-            <h2>Why this trip</h2>
+            <h2>{travel ? t.why : t.aboutOther}</h2>
             {purposeParagraphs(campaign.purpose).map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
             <div className="facts">
+              {travel && campaign.eventUrl ? (
+                <div className="fact">
+                  <span className="fact-ic"><LinkI size={20} /></span>
+                  <div className="k">{t.eventSite}</div>
+                  <div className="v"><a href={campaign.eventUrl}>{t.openEventSite}</a></div>
+                </div>
+              ) : null}
+              {travel && campaign.evidenceUrl ? (
+                <div className="fact">
+                  <span className="fact-ic"><ShieldI size={20} /></span>
+                  <div className="k">{t.eligibility}</div>
+                  <div className="v"><a href={campaign.evidenceUrl}>{t.publicEvidence}</a></div>
+                </div>
+              ) : null}
+              {travel && campaign.releaseCondition ? (
+                <div className="fact">
+                  <span className="fact-ic"><DocI size={20} /></span>
+                  <div className="k">{t.proofRequired}</div>
+                  <div className="v">{campaign.releaseCondition}</div>
+                </div>
+              ) : null}
+              {!travel && campaign.location ? (
+                <div className="fact">
+                  <span className="fact-ic"><PinI size={20} /></span>
+                  <div className="k">{APP[lang].create.location.replace(" (optional)", "").replace(" (opcional)", "")}</div>
+                  <div className="v">{campaign.location}</div>
+                </div>
+              ) : null}
+              {!travel && campaign.deadline ? (
+                <div className="fact">
+                  <span className="fact-ic"><CalendarI size={20} /></span>
+                  <div className="k">{t.deadline}</div>
+                  <div className="v">{formatUtc(campaign.deadline, locale)}</div>
+                </div>
+              ) : null}
               <div className="fact">
-                <div className="k">Event site</div>
-                <div className="v"><a href={campaign.eventUrl}>Open event site</a></div>
-              </div>
-              <div className="fact">
-                <div className="k">Eligibility</div>
-                <div className="v"><a href={campaign.evidenceUrl}>Public evidence link</a></div>
-              </div>
-              <div className="fact">
-                <div className="k">Proof required</div>
-                <div className="v">{campaign.releaseCondition}</div>
-              </div>
-              <div className="fact">
-                <div className="k">If the trip is cancelled</div>
-                <div className="v">USDC stays in escrow until the sponsor signs. Waytern cannot refund it.</div>
+                <span className="fact-ic"><LockI size={20} /></span>
+                <div className="k">{travel ? t.ifCancelled : t.ifNotMet}</div>
+                <div className="v">{travel ? t.ifCancelledBody : t.ifNotMetBody}</div>
               </div>
             </div>
           </div>
           <div className="block">
-            <h2>How the money moves</h2>
-            <p>Each spot is its own milestone in an escrow contract on Stellar {network.name}. Waytern never holds the USDC. When the builder shows proof of the trip (a booking, ticket or event acceptance) and the sponsor approves it, only that spot is released.</p>
+            <h2>{t.moneyTitle}</h2>
+            <p>{(travel ? t.moneyBody : t.moneyBodyOther).replace("{network}", network.name)}</p>
           </div>
           <div className="block">
-            <h2>Activity {campaign.isExample ? <span className="chip example">Example</span> : null}</h2>
-            {campaign.activity.length === 0 ? <p className="muted">No on-chain events yet.</p> : (
+            <h2>{t.activity} {campaign.isExample ? <span className="chip example">{t.example}</span> : null}</h2>
+            {campaign.activity.length === 0 ? <p className="muted">{t.noActivity}</p> : (
               <div className="feed">
                 {campaign.activity.map((item) => (
                   <div className="r" key={item.hash}>
@@ -225,7 +264,7 @@ export default async function CampaignPage({
                 ))}
               </div>
             )}
-            <p className="fine">Only on-chain events appear here. Each row links to Stellar Expert.</p>
+            <p className="fine">{t.activityNote}</p>
           </div>
         </div>
         <aside className="side" id="sponsor">
@@ -234,15 +273,10 @@ export default async function CampaignPage({
               campaign={campaign}
               spot={selected}
               escrowConfigured={isEscrowConfigured()}
-              network={{
-                name: network.name,
-                passphrase: network.passphrase,
-                usdcCode: network.usdcCode,
-                usdcIssuer: network.usdcIssuer,
-              }}
+              network={{ name: network.name, passphrase: network.passphrase, usdcCode: network.usdcCode, usdcIssuer: network.usdcIssuer }}
             />
           ) : null}
-          <ShareLinks url={shareUrl} text={campaign.eventName} />
+          <ShareLinks url={shareUrl} text={campaign.title} />
         </aside>
       </div>
     </main>

@@ -1,26 +1,25 @@
 import type { Metadata } from "next";
-import { CreateCampaignForm } from "@/components/CreateCampaignForm";
+import { CreateFlow } from "@/components/CreateFlow";
 import { getNetwork } from "@/lib/config";
+import { getLang } from "@/lib/i18n-server";
+import { APP } from "@/lib/i18n-app";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Start a campaign",
-  description: "Name the trip, the spots, and publish with a wallet signature. Waytern never holds the USDC.",
-  openGraph: {
-    title: "Start a campaign · Waytern",
-    description: "Name the trip, the spots, and publish with a wallet signature. Waytern never holds the USDC.",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = APP[await getLang()].create;
+  return { title: t.title, description: t.metaDescription, openGraph: { title: `${t.title} · Waytern`, description: t.metaDescription } };
+}
 
-export default function NewCampaignPage() {
+export default async function NewCampaignPage() {
   const network = getNetwork();
+  const t = APP[await getLang()].create;
   return (
-    <main className="form-shell">
-      <p className="eyebrow">Create</p>
-      <h1 className="campaign-title" style={{ fontSize: 40, marginTop: 12 }}>Start a campaign</h1>
-      <p className="lead">The missing amount is the sum of the spots. Nothing on this page is a result until a sponsor pays.</p>
-      <CreateCampaignForm networkName={network.name} networkPassphrase={network.passphrase} />
+    <main className="ap form-shell">
+      <p className="lp2-mono">[ {t.eyebrow} ]</p>
+      <h1 className="ap-title">{t.title}</h1>
+      <p className="ap-lead">{t.leadTravel}</p>
+      <CreateFlow networkName={network.name} networkPassphrase={network.passphrase} />
     </main>
   );
 }

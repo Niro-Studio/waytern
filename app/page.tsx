@@ -1,23 +1,20 @@
-import "./landing.css";
-import { CardGroup, type CardItem } from "@/components/landing/CardGroup";
+import { CaseCards, StepCards } from "@/components/landing/CaseCards";
 import { Featured } from "@/components/landing/Featured";
 import { Hero } from "@/components/landing/Hero";
-import { LandingNav } from "@/components/landing/LandingNav";
 import { Reveal } from "@/components/landing/motion";
 import { WhyEscrow } from "@/components/landing/WhyEscrow";
 import { getNetwork } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
 import { listCampaignCards } from "@/lib/domain/queries";
-import { buildLandingCampaigns } from "@/lib/landing-examples";
 import { DICT } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n-server";
+import { buildLandingCampaigns } from "@/lib/landing-examples";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const lang = await getLang();
   const t = DICT[lang];
-  const toItems = (cards: (typeof t.how.steps)): CardItem[] => cards.map((card, index) => ({ id: `c${index}`, ...card }));
   const network = getNetwork();
   let cards: Awaited<ReturnType<typeof listCampaignCards>> = [];
   let databaseError: string | null = null;
@@ -32,10 +29,15 @@ export default async function HomePage() {
       id: card.id,
       slug: card.slug,
       eventName: card.eventName,
+      title: card.title,
+      campaignType: card.campaignType,
+      category: card.category,
+      coverUrl: card.coverUrl,
+      createdAt: card.createdAt,
       builderName: card.builderName,
       location: card.location,
       isExample: card.isExample,
-      deadline: card.deadline.toISOString(),
+      deadline: card.deadline ? card.deadline.toISOString() : null,
       progress: card.progress,
       spots: card.spots,
     })),
@@ -44,7 +46,6 @@ export default async function HomePage() {
 
   return (
     <main className="lp2">
-      <LandingNav t={t.nav} lang={lang} />
       <Hero t={t.hero} />
 
       <section className="lp2-section" id="cases">
@@ -53,7 +54,7 @@ export default async function HomePage() {
           <h2 className="lp2-h2">{t.cases.titleA}<span className="lp2-grad">{t.cases.titleB}</span>{t.cases.titleC}</h2>
           <p className="lp2-sub">{t.cases.sub}</p>
         </Reveal>
-        <CardGroup items={toItems(t.cases.items)} className="lp2-grid lp2-two" />
+        <CaseCards t={t.cases} />
         <Reveal className="lp2-sponsor">
           <p><b>{t.cases.sponsorsLead}</b>{t.cases.sponsorsRest}</p>
           <button type="button" className="lp2-btn ghost" disabled aria-disabled="true">
@@ -68,20 +69,27 @@ export default async function HomePage() {
           <h2 className="lp2-h2">{t.how.titleA}<span className="lp2-grad">{t.how.titleB}</span></h2>
           <p className="lp2-sub">{t.how.sub}</p>
         </Reveal>
-        <CardGroup items={toItems(t.how.steps)} className="lp2-grid lp2-four" />
+        <StepCards steps={t.how.steps} />
       </section>
 
-      <section className="lp2-section" id="campaigns">
-        <Reveal className="lp2-head">
-          <p className="lp2-mono">{t.featured.eyebrow}</p>
-          <h2 className="lp2-h2">{t.featured.titleA}<span className="lp2-grad">{t.featured.titleB}</span></h2>
-          <p className="lp2-sub">{t.featured.sub}</p>
-        </Reveal>
-        {databaseError ? <p className="lp2-fine" role="status">{databaseError}</p> : null}
-        <Featured cards={featured} t={t.featured} lang={lang} />
-      </section>
+      <Featured cards={featured} t={t.featured} common={t.common} lang={lang} error={databaseError} />
 
       <WhyEscrow explorerUrl={network.explorerUrl} t={t.escrow} />
+
+      <section className="lp2-section" id="faq">
+        <Reveal className="lp2-head center">
+          <p className="lp2-mono">{t.faq.eyebrow}</p>
+          <h2 className="lp2-h2">{t.faq.titleA}<span className="lp2-grad">{t.faq.titleB}</span></h2>
+        </Reveal>
+        <Reveal className="lp2-faq">
+          {t.faq.items.map((item, index) => (
+            <details key={item.q} open={index === 0}>
+              <summary>{item.q}</summary>
+              <p>{item.a}</p>
+            </details>
+          ))}
+        </Reveal>
+      </section>
     </main>
   );
 }
