@@ -70,15 +70,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <div className="wrap">{children}</div>
         <footer className="site-foot">
           <div className="foot-bar" aria-hidden="true" />
-          <div className="foot-in">
-            <div className="foot-mark">
-              <img src="/brand/isotipo-gradient.png" alt="Waytern" width={337} height={277} />
-            </div>
+          <div className="foot-wrap">
             <div className="foot-cols">
+              <div>
+                <img className="foot-mark" src="/brand/isotipo-gradient.png" alt="Waytern" height={24} />
+                <p className="foot-about">
+                  Campaigns with milestones funded in escrow. USDC waits on Stellar and is released when a milestone is met.
+                </p>
+              </div>
               <div>
                 <h4>Product</h4>
                 <ul>
-                  <li><a href="/#campaigns">Campaigns</a></li>
+                  <li><a href="/#campaigns">Browse campaigns</a></li>
                   <li><a href="/campaigns/new">Start a campaign</a></li>
                   <li><a href="/#how">How it works</a></li>
                 </ul>
@@ -86,8 +89,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <div>
                 <h4>Trust</h4>
                 <ul>
-                  <li><a href="/#faq">FAQ</a></li>
-                  <li><a href="/#escrow">Why escrow</a></li>
+                  <li><a href="/#faq">Escrow and testnet</a></li>
+                  <li><a href="/#how">Proof of attendance</a></li>
                   <li><a href={network.explorerUrl}>Stellar Expert</a></li>
                 </ul>
               </div>
@@ -95,19 +98,20 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <h4>Project</h4>
                 <ul>
                   <li><a href="https://github.com/WayTern-Labs/waytern">GitHub</a></li>
-                  <li><a href="/account">Account</a></li>
+                  <li><a href="https://github.com/WayTern-Labs/waytern">Contact</a></li>
+                  <li><a href="#legal">Terms</a></li>
                 </ul>
               </div>
             </div>
-          </div>
-          <div className="foot-legal">
-            <p className="foot-net">
-              {network.name === "testnet"
-                ? "Stellar testnet · test USDC only, no real money moves yet"
-                : "Stellar mainnet · real USDC · this software is not audited"}
-              {escrowReady ? null : ` · ${SPONSORING_PREVIEW_NOTE}`}
-            </p>
-            <p>© 2026 Waytern · Not financial advice</p>
+            <div className="foot-legal" id="legal">
+              <span>© 2026 Waytern · Built on Stellar {network.name}</span>
+              <span className="foot-net">
+                {network.name === "testnet"
+                  ? "Stellar testnet · test USDC only, no real money moves yet"
+                  : "Stellar mainnet · real USDC · this software is not audited"}
+                {escrowReady ? null : ` · ${SPONSORING_PREVIEW_NOTE}`}
+              </span>
+            </div>
           </div>
         </footer>
       </body>

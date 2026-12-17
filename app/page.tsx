@@ -2,7 +2,6 @@ import "./landing.css";
 import { CardGroup, type CardItem } from "@/components/landing/CardGroup";
 import { Featured } from "@/components/landing/Featured";
 import { Hero } from "@/components/landing/Hero";
-import { HowItWorks, type Step } from "@/components/landing/HowItWorks";
 import { LandingNav } from "@/components/landing/LandingNav";
 import { Marquee } from "@/components/landing/Marquee";
 import { Reveal } from "@/components/landing/motion";
@@ -39,7 +38,7 @@ const CASES: CardItem[] = [
   },
 ];
 
-const STEPS: Step[] = [
+const STEPS: CardItem[] = [
   { id: "s1", label: "01", title: "Create campaign", body: "Name the goal and split it into milestones, each with a fixed USDC amount and a condition to meet." },
   { id: "s2", label: "02", title: "Sponsor a milestone", body: "A sponsor picks the milestone they want to cover and signs the funding in their own Stellar wallet." },
   { id: "s3", label: "03", title: "Funds held in escrow", body: "The USDC sits in a Trustless Work escrow contract on Stellar. Waytern never holds it." },
@@ -106,7 +105,7 @@ export default async function HomePage() {
           <h2 className="lp2-h2">Four steps from goal to <span className="lp2-grad">proof.</span></h2>
           <p className="lp2-sub">No middleman holds the money. The contract does, and it follows the rules set up front.</p>
         </Reveal>
-        <HowItWorks steps={STEPS} />
+        <CardGroup items={STEPS} className="lp2-grid lp2-four" />
       </section>
 
       <section className="lp2-section" id="campaigns">
