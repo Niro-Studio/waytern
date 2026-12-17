@@ -148,7 +148,7 @@ export const DICT: Record<Lang, Dict> = {
       title: "Waytern · Apoya a las personas y proyectos que siguen avanzando.",
       description: "Un marketplace de campañas con hitos financiados en escrow sobre Stellar. Tu USDC queda en escrow y se libera cuando se cumple un hito.",
     },
-    nav: { how: "Cómo funciona", campaigns: "Campañas", faq: "Preguntas", cta: "Crear una campaña", menu: "Menú", wallet: "Conectar wallet", account: "Cuenta", main: "Principal", lang: "Idioma" },
+    nav: { how: "Cómo funciona", campaigns: "Campañas", faq: "Preguntas", cta: "Crear campaña", menu: "Menú", wallet: "Conectar wallet", account: "Cuenta", main: "Principal", lang: "Idioma" },
     hero: {
       words: ["Apoya", "a", "las", "personas", "y", "proyectos", "que", "siguen", "avanzando."],
       sub: "Waytern es un marketplace de campañas con hitos financiados en escrow. Tu USDC queda en Stellar y se libera cuando se cumple un hito.",

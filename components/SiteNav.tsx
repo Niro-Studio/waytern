@@ -33,11 +33,10 @@ export function SiteNav({ t, lang }: { t: Dict["nav"]; lang: Lang }) {
           <a href="/#faq">{t.faq}</a>
         </div>
         <div className="lp2-nav-end">
-          <a className="lp2-nav-account" href="/account" aria-label={t.account} aria-current={pathname === "/account" ? "page" : undefined}>
+          <a className="lp2-nav-account" href="/account" aria-label={t.account} title={t.account} aria-current={pathname === "/account" ? "page" : undefined}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 20c1.5-3.6 4.4-5.4 8-5.4s6.5 1.8 8 5.4" /></svg>
-            <span>{t.account}</span>
           </a>
-          <LangSwitch lang={lang} label={t.lang} />
+          <span className="lp2-lang-desktop"><LangSwitch lang={lang} label={t.lang} compact /></span>
           <a className="lp2-btn grad sm" href="/campaigns/new">{t.cta}</a>
           <details className="lp2-menu">
             <summary aria-label={t.menu}>{t.menu}</summary>
