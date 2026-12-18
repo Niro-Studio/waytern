@@ -1,7 +1,7 @@
 import { desc, eq, inArray, isNotNull, and } from "drizzle-orm";
 import type { Database } from "@/lib/db/client";
 import { campaigns, chainTransactions, profiles, sponsorships, spots } from "@/lib/db/schema";
-import { formatCents, sumCents } from "@/lib/money";
+import { formatCents, formatOnchainAmount, sumCents } from "@/lib/money";
 
 export const SPOT_STATES = ["available", "pending", "funded", "approved", "disbursed"] as const;
 const RAISED = new Set(["funded", "approved", "disbursed"]);
@@ -138,7 +138,7 @@ export async function loadAnalytics(db: Database, network: string): Promise<Anal
     activity: txRows.map((row) => ({
       hash: row.hash,
       operation: row.operation,
-      amountUsdc: row.amountUsdc ? formatCents(sumCents([row.amountUsdc])) : null,
+      amountUsdc: row.amountUsdc ? formatOnchainAmount(row.amountUsdc) : null,
       campaignSlug: row.slug,
       campaignTitle: row.title,
       createdAt: row.createdAt.toISOString(),

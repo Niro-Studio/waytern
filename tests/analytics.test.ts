@@ -1,8 +1,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { spots } from "@/lib/db/schema";
+import { chainTransactions, spots, sponsorships } from "@/lib/db/schema";
 import { aggregateAnalytics, loadAnalytics, SPOT_STATES } from "@/lib/domain/analytics";
-import { account, db, makeCampaign } from "./helpers";
+import { formatOnchainAmount } from "@/lib/money";
+import { account, db, makeCampaign, txHash } from "./helpers";
 
 const empty = { network: "testnet", campaigns: [], spots: [], sponsorAddresses: [], profileCount: 0, activity: [], escrowContracts: [] };
 
@@ -61,5 +62,45 @@ describe("analytics aggregation", () => {
     expect(after.kpis.fundedSpots).toBe(before.kpis.fundedSpots + 1);
     expect(Number(after.kpis.raisedUsdc)).toBeCloseTo(Number(before.kpis.raisedUsdc) + 100, 2);
     expect(after.network).toBe("testnet");
+  });
+
+  it("formats on-chain amounts with up to 7 decimals for display", () => {
+    expect(formatOnchainAmount("0.997")).toBe("1.00");
+    expect(formatOnchainAmount("99.7")).toBe("99.70");
+    expect(formatOnchainAmount("0.0049999")).toBe("0.00");
+    expect(formatOnchainAmount("12.3450000")).toBe("12.35");
+  });
+
+  it("does not fail on a release stored with a fee-adjusted amount of 0.997", async () => {
+    const builder = account();
+    const { spots: rows } = await makeCampaign(builder, "100");
+    const [sponsorship] = await db
+      .insert(sponsorships)
+      .values({
+        spotId: rows[0]!.id,
+        sponsorAddress: account(),
+        serviceProviderAddress: builder,
+        receiverAddress: builder,
+        approverAddress: account(),
+        releaseSignerAddress: account(),
+        disputeResolverAddress: account(),
+        platformAddress: account(),
+        engagementId: `eng-${txHash().slice(0, 12)}`,
+        reservedUntil: new Date(Date.now() + 900_000),
+        network: "testnet",
+        status: "disbursed",
+      } as typeof sponsorships.$inferInsert)
+      .returning();
+    const hash = txHash();
+    await db.insert(chainTransactions).values({
+      sponsorshipId: sponsorship!.id,
+      operation: "release",
+      hash,
+      status: "verified",
+      amountUsdc: "0.997",
+      explorerUrl: `https://stellar.expert/explorer/testnet/tx/${hash}`,
+    });
+    const result = await loadAnalytics(db, "testnet");
+    expect(result.activity.find((item) => item.hash === hash)?.amountUsdc).toBe("1.00");
   });
 });

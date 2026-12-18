@@ -105,3 +105,12 @@ export function assertPositiveUsdc(amount: string): string {
   }
   return formatUsdc(stroops);
 }
+
+/**
+ * Display-only: an on-chain amount (up to 7 decimals, e.g. "0.997" after a fee) rounded half up to 2 decimals.
+ * Unlike toCents it never rejects extra decimals, so it is safe for amounts read back from the database.
+ */
+export function formatOnchainAmount(amount: string): string {
+  const stroops = toStroops(amount);
+  return formatCents((stroops + STROOPS_PER_CENT / 2n) / STROOPS_PER_CENT);
+}
