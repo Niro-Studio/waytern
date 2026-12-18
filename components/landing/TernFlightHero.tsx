@@ -152,6 +152,19 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
   const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
   const hintOpacity = useTransform(scrollYProgress, [0, 0.08], [1, 0]);
   const story = t.story;
+  // Hold the copy back until the 3D scene has drawn a few frames (and a short minimum), so the headline
+  // never shows up over a bare gradient. A hard cap keeps the page usable if WebGL is slow.
+  const [ready, setReady] = useState(false);
+  const mountedAt = useRef(0);
+  useEffect(() => {
+    mountedAt.current = performance.now();
+    const cap = window.setTimeout(() => setReady(true), 4000);
+    return () => window.clearTimeout(cap);
+  }, []);
+  const markReady = () => {
+    const wait = Math.max(0, 1300 - (performance.now() - mountedAt.current));
+    window.setTimeout(() => setReady(true), wait);
+  };
 
   const pitch = (
     <div className="tf-copy tf-center">
@@ -227,12 +240,12 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
   return (
     <>
     <section className="tf tf-3d" data-mode="3d" ref={track}>
-      <div className="tf-stage">
+      <div className="tf-stage" data-ready={ready ? "true" : "false"}>
         <div className="tf-sky" aria-hidden="true" />
-        <TernScene3D progress={scrollYProgress} onFail={fallback} ariaLabel={story.sceneLabel} />
+        <TernScene3D progress={scrollYProgress} onFail={fallback} onReady={markReady} ariaLabel={story.sceneLabel} />
         <div className="tf-grain" aria-hidden="true" />
 
-        <Beat progress={scrollYProgress} range={[0, 0, 0.12, 0.24]} startVisible className="tf-stop tf-stop-pitch" label={t.words.join(" ")}>
+        <Beat key={ready ? "in" : "wait"} progress={scrollYProgress} range={[0, 0, 0.12, 0.24]} startVisible className="tf-stop tf-stop-pitch" label={t.words.join(" ")}>
           {pitch}
         </Beat>
         <Beat progress={scrollYProgress} range={[0.26, 0.36, 0.55, 0.65]} className="tf-stop tf-stop-problem" label={story.problem.title}>

@@ -390,10 +390,12 @@ function buildSky() {
  * between and past volumetric style clouds. Scroll progress (0..1) moves the tern along the spline.
  * The renderer pauses when the scene is off screen or the tab is hidden, and pixel ratio is capped at 2.
  */
-export default function TernScene3D({ progress, onFail, ariaLabel }: { progress: MotionValue<number>; onFail: () => void; ariaLabel: string }) {
+export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { progress: MotionValue<number>; onFail: () => void; onReady?: () => void; ariaLabel: string }) {
   const host = useRef<HTMLDivElement>(null);
   const failRef = useRef(onFail);
   failRef.current = onFail;
+  const readyRef = useRef(onReady);
+  readyRef.current = onReady;
 
   useEffect(() => {
     const el = host.current;
@@ -503,6 +505,7 @@ export default function TernScene3D({ progress, onFail, ariaLabel }: { progress:
     let smooth = progress.get();
     let bankAngle = 0;
     let initialised = false;
+    let framesDrawn = 0;
     let last = performance.now();
     let raf = 0;
 
@@ -608,6 +611,8 @@ export default function TernScene3D({ progress, onFail, ariaLabel }: { progress:
       ribbon.geometry.attributes.position!.needsUpdate = true;
 
       renderer.render(scene, camera);
+      framesDrawn += 1;
+      if (framesDrawn === 4) readyRef.current?.();
     };
     raf = requestAnimationFrame(frame);
 
