@@ -124,7 +124,7 @@ describe("account inspection", () => {
 });
 
 describe("escrow payload and verification", () => {
-  it("sends the configured USDC issuer and the same sponsor as approver and release signer", () => {
+  it("sends the configured USDC contract and the same sponsor as approver and release signer", () => {
     const network = networkPreset("testnet");
     const sponsor = Keypair.random().publicKey();
     const builder = Keypair.random().publicKey();
@@ -148,12 +148,12 @@ describe("escrow payload and verification", () => {
       network,
     });
     expect(request.path).toBe("/deployer/single-release");
-    expect(request.body.trustline).toEqual({ symbol: "USDC", address: network.usdcIssuer });
+    expect(request.body.trustline).toEqual({ address: network.usdcContractId, symbol: "USDC" });
     const bodyRoles = request.body.roles as { approver: string; releaseSigner: string; receiver: string };
     expect(bodyRoles.approver).toBe(sponsor);
     expect(bodyRoles.releaseSigner).toBe(sponsor);
     expect(bodyRoles.receiver).toBe(builder);
-    expect(request.body.amount).toBe("100.00");
+    expect(request.body.amount).toBe(100);
   });
 
   it("puts exactly 0.30 in the escrow payload for 0.10 + 0.20", () => {
@@ -180,8 +180,8 @@ describe("escrow payload and verification", () => {
       contractId: "escrow",
       network,
     });
-    expect(request.body.amount).toBe("0.30");
-    expect(JSON.stringify(request.body)).toContain('"amount":"0.30"');
+    expect(request.body.amount).toBe(0.3);
+    expect(JSON.stringify(request.body)).toContain('"amount":0.3');
   });
 
   it("requires the exact fund transfer and a release payout no larger than the spot", () => {
@@ -240,6 +240,25 @@ describe("trustless client boundary", () => {
     try {
       await expect(trustlessRequest("POST", "/deployer/single-release", {})).rejects.toThrow(/\[redacted\]/);
       await expect(trustlessRequest("POST", "/deployer/single-release", {})).rejects.not.toThrow(/local-test-key/);
+    } finally {
+      globalThis.fetch = original;
+      delete process.env.TRUSTLESS_WORK_API_KEY;
+    }
+  });
+
+  it("includes validation details in the error, still without the API key", async () => {
+    process.env.TRUSTLESS_WORK_API_KEY = "local-test-key";
+    const original = globalThis.fetch;
+    const reply = (body: unknown) => async () => new Response(JSON.stringify(body), { status: 400 });
+    try {
+      globalThis.fetch = reply({ message: "Validation failed", errors: [{ field: "amount", message: "must be a number" }, "trustline.address is invalid"] });
+      await expect(trustlessRequest("POST", "/deployer/single-release", {})).rejects.toThrow("Validation failed (amount: must be a number; trustline.address is invalid)");
+      globalThis.fetch = reply({ message: ["amount must be a number", "roles should not be empty"], error: "Bad Request" });
+      await expect(trustlessRequest("POST", "/deployer/single-release", {})).rejects.toThrow(/Bad Request \(amount must be a number; roles should not be empty\)/);
+      globalThis.fetch = reply({ message: "Validation failed", issues: { milestones: ["required"] }, details: "key local-test-key leaked" });
+      const error = await trustlessRequest("POST", "/deployer/single-release", {}).catch((caught: Error) => caught);
+      expect((error as Error).message).toContain("milestones: required");
+      expect((error as Error).message).not.toContain("local-test-key");
     } finally {
       globalThis.fetch = original;
       delete process.env.TRUSTLESS_WORK_API_KEY;

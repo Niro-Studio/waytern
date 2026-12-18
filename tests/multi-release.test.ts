@@ -58,17 +58,17 @@ describe("multi-release payloads", () => {
     const { path, body } = trustlessRequestFor(requestInput("deploy", "multi"));
     expect(path).toBe("/deployer/multi-release");
     expect(body.milestones).toEqual([
-      { description: "Flight: proof", amount: "100.00", receiver: roles.receiver },
-      { description: "Lodging: proof", amount: "150.50", receiver: roles.receiver },
+      { description: "Flight: proof", amount: 100, receiver: roles.receiver },
+      { description: "Lodging: proof", amount: 150.5, receiver: roles.receiver },
     ]);
     expect(body).not.toHaveProperty("amount");
-    expect(body.trustline).toEqual({ symbol: network.usdcCode, address: network.usdcIssuer });
+    expect(body.trustline).toEqual({ address: network.usdcContractId, symbol: network.usdcCode });
   });
 
   it("funds the total and addresses each milestone by index", () => {
     expect(trustlessRequestFor(requestInput("fund", "multi"))).toEqual({
       path: "/escrow/multi-release/fund-escrow",
-      body: { contractId: "CTEST", signer: roles.approver, amount: "250.50" },
+      body: { contractId: "CTEST", signer: roles.approver, amount: 250.5 },
     });
     expect(trustlessRequestFor(requestInput("evidence", "multi")).body).toMatchObject({
       milestoneIndex: "1",
@@ -267,7 +267,7 @@ describe("whole-campaign escrow", () => {
     expect(campaignRow).toMatchObject({ escrowMode: "multi", escrowContractId: escrow });
 
     const review = await prepareEscrowAction(db, { sponsorshipId: anchor.id, action: "fund", signer: sponsor.publicKey() }, deps);
-    expect(requests[1]).toMatchObject({ path: "/escrow/multi-release/fund-escrow", body: { amount: "200.00", contractId: escrow } });
+    expect(requests[1]).toMatchObject({ path: "/escrow/multi-release/fund-escrow", body: { amount: 200, contractId: escrow } });
     expect(review.review.amount).toBe("200.00");
   });
 

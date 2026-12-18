@@ -24,17 +24,57 @@ function apiKey(): string {
   return key;
 }
 
+function redact(text: string): string {
+  const key = process.env.TRUSTLESS_WORK_API_KEY?.trim();
+  const withoutKey = key ? text.split(key).join("[redacted]") : text;
+  return withoutKey.replace(/x-api-key[\s:=]*\S*/gi, "[redacted]");
+}
+
+/** One short line for a validation detail: a string, or an object such as { field, message } / { path, msg }. */
+function detailText(item: unknown): string {
+  if (typeof item === "string") return item;
+  if (item && typeof item === "object") {
+    const record = item as Record<string, unknown>;
+    const where = [record.field, record.property, record.path, record.instancePath].find((value) => typeof value === "string" || Array.isArray(value));
+    const what = [record.message, record.msg, record.error, record.reason].find((value) => typeof value === "string");
+    const constraints = record.constraints && typeof record.constraints === "object" ? Object.values(record.constraints as Record<string, unknown>).filter((value) => typeof value === "string").join(", ") : "";
+    const place = Array.isArray(where) ? where.join(".") : (where as string | undefined);
+    const text = [place, what ?? (constraints || undefined)].filter(Boolean).join(": ");
+    if (text) return text;
+    try {
+      return JSON.stringify(item);
+    } catch {
+      return "";
+    }
+  }
+  return "";
+}
+
+function detailLines(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map(detailText).filter(Boolean);
+  if (value && typeof value === "object") {
+    return Object.entries(value as Record<string, unknown>).map(([field, detail]) => {
+      const text = Array.isArray(detail) ? detail.map(detailText).filter(Boolean).join(", ") : detailText(detail);
+      return text ? `${field}: ${text}` : field;
+    });
+  }
+  const text = detailText(value);
+  return text ? [text] : [];
+}
+
+/** The Trustless Work error as one safe line: the headline plus any validation details, with the API key removed. */
 function publicMessage(payload: unknown, status: number): string {
   if (!payload || typeof payload !== "object") {
     return `Trustless Work returned HTTP ${status}.`;
   }
   const record = payload as Record<string, unknown>;
-  const candidate = record.message ?? record.detail ?? record.error ?? record.title;
-  const text = typeof candidate === "string" ? candidate : "";
-  const key = process.env.TRUSTLESS_WORK_API_KEY?.trim();
-  const withoutKey = key ? text.split(key).join("[redacted]") : text;
-  const cleaned = withoutKey.replace(/x-api-key[\s:=]*\S*/gi, "[redacted]").slice(0, 500);
-  return cleaned || `Trustless Work returned HTTP ${status}.`;
+  const headline = [record.message, record.detail, record.error, record.title].find((value): value is string => typeof value === "string" && value.length > 0) ?? "";
+  const details = [record.errors, record.issues, record.details, Array.isArray(record.message) ? record.message : undefined]
+    .flatMap(detailLines)
+    .filter((line) => line !== headline);
+  const unique = [...new Set(details)].slice(0, 8);
+  const text = unique.length > 0 ? `${headline || `HTTP ${status}`} (${unique.join("; ")})` : headline;
+  return redact(text).slice(0, 500) || `Trustless Work returned HTTP ${status}.`;
 }
 
 export function unsignedXdrFrom(payload: Record<string, unknown>): string {

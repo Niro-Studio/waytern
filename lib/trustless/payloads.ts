@@ -32,11 +32,12 @@ export function trustlessRequestFor(input: TrustlessRequestInput): { path: strin
 }
 
 function trustline(network: NetworkConfig) {
-  return { symbol: network.usdcCode, address: network.usdcIssuer };
+  // Soroban escrows move the asset through its Stellar Asset Contract, so the trustline points at the SAC (C...).
+  return { address: network.usdcContractId, symbol: network.usdcCode };
 }
 
 function singleRelease(input: TrustlessRequestInput): { path: string; body: Record<string, unknown> } {
-  const amount = escrowAmount([input.amount]);
+  const amount = Number(escrowAmount([input.amount]));
   switch (input.action) {
     case "deploy":
       return {
@@ -133,7 +134,7 @@ function multiRelease(input: TrustlessRequestInput): { path: string; body: Recor
           platformFee: input.platformFeePercent,
           milestones: milestones.map((milestone) => ({
             description: milestone.description,
-            amount: escrowAmount([milestone.amount]),
+            amount: Number(escrowAmount([milestone.amount])),
             receiver: input.roles.receiver,
           })),
           trustline: trustline(input.network),
@@ -146,7 +147,7 @@ function multiRelease(input: TrustlessRequestInput): { path: string; body: Recor
         body: {
           contractId: input.contractId,
           signer: input.signer,
-          amount: escrowAmount([input.amount]),
+          amount: Number(escrowAmount([input.amount])),
         },
       };
     case "evidence":
