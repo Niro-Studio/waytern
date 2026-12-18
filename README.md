@@ -2,7 +2,7 @@
 
 **Help builders get there.** A builder publishes one campaign. A sponsor pays for one spot — a flight, a room, or a ticket — in USDC. The money sits in a Trustless Work single-release escrow on Stellar until the sponsor approves the acceptance evidence and releases it.
 
-- App: [waytern-preview.vercel.app](https://waytern-preview.vercel.app) (Stellar testnet). The Trustless Work key is not set, so funding stops at “Sponsoring isn't open on this preview yet — the testnet escrow isn't connected.”
+- App: [waytern-preview.vercel.app](https://waytern-preview.vercel.app) (Stellar testnet, Trustless Work testnet escrow connected).
 - Example campaign: [example-cartago-hackathon](https://waytern-preview.vercel.app/c/example-cartago-hackathon) (test USDC, labeled example data)
 
 ## Problem
@@ -51,7 +51,7 @@ flowchart LR
 | Wallets | Freighter via Stellar Wallets Kit 2.x. The button says Connect Freighter |
 | Escrow | Trustless Work v1 single-release API. No custom contract |
 | Asset | Circle USDC. Testnet issuer `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5` |
-| Hosting | Intended as a Vercel preview. Not online yet; see the note at the top |
+| Hosting | Vercel preview at [waytern-preview.vercel.app](https://waytern-preview.vercel.app) |
 | Tests | Vitest against Postgres |
 
 Network-specific values live in `lib/config.ts` and follow `STELLAR_NETWORK=testnet|mainnet`. The default is testnet.
@@ -172,7 +172,7 @@ pnpm e2e:testnet
 4. Runs deploy, fund, evidence, approve, and release on a labeled example campaign, plus a cancelled signature and a rejected second release.
 5. Prints hashes, stellar.expert links, and the USDC balances.
 
-A separate Neon project, `waytern-testnet-preview` (`lucky-resonance-28128406`), holds only that labeled seed. It is not the local development database. Its password is not in git. `PLATFORM_ADDRESS` for that database is the testnet public key `GD4AL2247IX2C7U7SSRPIBVC6FKNV5NSNMHR3LQ5ZZYULGRGBKSF4GOJ`. The matching secret was discarded and is not stored in the app.
+A separate Neon project, `waytern-testnet-preview` (`lucky-resonance-28128406`), holds only that labeled seed. It is not the local development database. Its password is not in git. `PLATFORM_ADDRESS` for that preview is the funded Stellar testnet public key `GA3WBGCBBLCNBCHMGTKRZ7VLKG32FOKLSEC3YVT2JLGDZ6OP72STK2CD` (with the Circle testnet USDC trustline open; its secret is kept offline and is not stored in the app).
 
 ## Mainnet checklist
 
