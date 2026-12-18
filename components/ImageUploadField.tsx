@@ -12,15 +12,6 @@ const TARGET_BYTES = 250 * 1024;
 
 const bytesOf = (dataUrl: string) => Math.round(((dataUrl.length - dataUrl.indexOf(",") - 1) * 3) / 4);
 
-function readAsDataUrl(file: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error("read"));
-    reader.readAsDataURL(file);
-  });
-}
-
 function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
@@ -63,18 +54,10 @@ async function compress(source: CanvasImageSource, width: number, height: number
   throw new Error("size");
 }
 
-/** Turns a chosen file into a resized data URL. SVG stays as is when it is small, otherwise it is rasterized. */
+/** Turns a chosen file into a resized data URL. Only raster formats are accepted; SVG is refused. */
 export async function fileToDataUrl(file: File, kind: ImageKind): Promise<string> {
   const type = file.type || "";
-  if (!(IMAGE_MIME_TYPES as readonly string[]).includes(type)) throw new Error("type");
-  if (type === "image/svg+xml") {
-    const raw = await readAsDataUrl(file);
-    if (bytesOf(raw) <= TARGET_BYTES) return raw;
-    const image = await loadImage(raw);
-    const width = image.naturalWidth || 512;
-    const height = image.naturalHeight || 512;
-    return compress(image, width, height, kind);
-  }
+  if (!(IMAGE_MIME_TYPES as readonly string[]).includes(type) || /\.svg$/i.test(file.name)) throw new Error("type");
   if (typeof createImageBitmap === "function") {
     try {
       const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });

@@ -39,7 +39,7 @@ export function deadlineIssue(value: string, now = Date.now()): string | null {
   return null;
 }
 
-const COVER_IMAGE_MESSAGE = "The cover image must be an https link or a PNG, JPEG, WebP or SVG image under 500 KB.";
+const COVER_IMAGE_MESSAGE = "The cover image must be an https link or a PNG, JPEG, WebP or GIF image under 500 KB.";
 
 function httpUrlMessage(value: string, emptyMessage: string, label: string): string | null {
   const trimmed = value.trim();

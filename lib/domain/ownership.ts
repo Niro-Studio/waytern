@@ -1,6 +1,6 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { getNetwork } from "@/lib/config";
+import { getNetwork, getNetworkName } from "@/lib/config";
 import type { Database } from "@/lib/db/client";
 import { ownershipNonces } from "@/lib/db/schema";
 import type { OwnershipProof } from "@/lib/domain/campaigns";
@@ -9,8 +9,24 @@ import { verifySep53Message } from "@/lib/stellar/message";
 
 const TTL_MS = 10 * 60 * 1000;
 
+export const MIN_MAINNET_SECRET_LENGTH = 32;
+
+/**
+ * Signs ownership challenges and wallet sessions. On Mainnet a strong dedicated secret is mandatory:
+ * there is no fallback to the database URL or a fixed local value, which anyone could guess or read.
+ */
 export function secret(): string {
   const configured = process.env.OWNERSHIP_CHALLENGE_SECRET?.trim();
+  if (getNetworkName() === "mainnet") {
+    if (!configured || configured.length < MIN_MAINNET_SECRET_LENGTH) {
+      throw new AppError(
+        "OWNERSHIP_SECRET_WEAK",
+        `OWNERSHIP_CHALLENGE_SECRET must be set to at least ${MIN_MAINNET_SECRET_LENGTH} characters when STELLAR_NETWORK is mainnet.`,
+        500,
+      );
+    }
+    return configured;
+  }
   if (configured) return configured;
   const databaseUrl = process.env.DATABASE_URL?.trim();
   if (databaseUrl) return `waytern-ownership:${databaseUrl}`;
