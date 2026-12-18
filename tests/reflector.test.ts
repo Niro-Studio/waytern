@@ -9,9 +9,15 @@ import {
   resetOracleCache,
   usdToXlm,
   fiatToUsdc,
+  computeTwapStats,
+  isStale,
+  reflectorContracts,
+  REFLECTOR_CONTRACTS,
+  STALE_AFTER_SECONDS,
   unavailablePrices,
   type OraclePrices,
 } from "@/lib/stellar/reflector";
+import { networkPreset } from "@/lib/config";
 
 const ONE = 10n ** 14n;
 
@@ -150,5 +156,121 @@ describe("reflector fiat FX rates", () => {
       expect(fiatToUsdc(100, "EUR", unavailablePrices())).toBeNull();
       expect(fiatToUsdc(100, "CAD", { ...prices, fxRates: { EUR: 1.07 } })).toBeNull();
     });
+  });
+});
+
+describe("reflector mainnet contracts", () => {
+  it("selects the Testnet and Mainnet CEX and FX contracts", () => {
+    expect(reflectorContracts("testnet")).toEqual({
+      cex: "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
+      fx: "CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W",
+    });
+    expect(reflectorContracts("mainnet")).toEqual({
+      cex: "CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN",
+      fx: "CBKGPWGKSKZF52CFHMTRR23TBWTPMRDIYZ4O2P5VS65BMHYH4DXMCJZC",
+    });
+    expect(REFLECTOR_CONTRACTS.mainnet.cex).not.toBe(REFLECTOR_CONTRACTS.testnet.cex);
+  });
+
+  it("reads the Mainnet contracts and reports the network and explorer links", async () => {
+    const seen: string[] = [];
+    const network = { ...networkPreset("mainnet") };
+    const prices = await fetchOraclePrices(
+      async (contract) => {
+        seen.push(contract);
+        return { price: ONE / 4n, timestamp: 1_700_000_000n };
+      },
+      1_700_000_100,
+      network,
+    );
+    expect(new Set(seen)).toEqual(new Set([REFLECTOR_CONTRACTS.mainnet.cex, REFLECTOR_CONTRACTS.mainnet.fx]));
+    expect(prices.network).toBe("mainnet");
+    expect(prices.cexContractId).toBe(REFLECTOR_CONTRACTS.mainnet.cex);
+    expect(prices.fxContractId).toBe(REFLECTOR_CONTRACTS.mainnet.fx);
+    expect(prices.cexExplorerUrl).toBe(`https://stellar.expert/explorer/public/contract/${REFLECTOR_CONTRACTS.mainnet.cex}`);
+    expect(prices.fxExplorerUrl).toBe(`https://stellar.expert/explorer/public/contract/${REFLECTOR_CONTRACTS.mainnet.fx}`);
+  });
+});
+
+describe("computeTwapStats", () => {
+  const sample = (price: bigint, timestamp: number) => ({ price, timestamp: BigInt(timestamp) });
+
+  it("averages samples and reports a calm feed", () => {
+    const stats = computeTwapStats([sample(ONE, 300), sample(ONE + ONE / 100n, 600), sample(ONE - ONE / 100n, 900), sample(ONE, 1200)]);
+    expect(stats.sampleCount).toBe(4);
+    expect(stats.lastPrice).toBe(1);
+    expect(stats.twap).toBe(1);
+    expect(stats.deviationBps).toBe(0);
+    expect(stats.volatile).toBe(false);
+    expect(stats.latestTimestamp).toBe(1200);
+  });
+
+  it("takes the latest sample by timestamp whatever the order", () => {
+    const stats = computeTwapStats([sample(ONE * 2n, 900), sample(ONE, 300), sample(ONE, 600)]);
+    expect(stats.lastPrice).toBe(2);
+    expect(stats.latestTimestamp).toBe(900);
+  });
+
+  it("flags more than 2% deviation as volatile", () => {
+    const stats = computeTwapStats([sample(ONE, 300), sample(ONE, 600), sample(ONE, 900), sample((ONE * 110n) / 100n, 1200)]);
+    expect(stats.deviationBps).toBeGreaterThan(200);
+    expect(stats.volatile).toBe(true);
+  });
+
+  it("does not flag exactly 2%", () => {
+    const stats = computeTwapStats([sample(ONE * 98n / 100n, 300), sample(ONE * 102n / 100n, 600), sample(ONE, 900)]);
+    expect(stats.volatile).toBe(false);
+    const edge = computeTwapStats([sample(ONE, 300), sample(ONE * 102n / 100n, 600)]);
+    expect(edge.volatile).toBe(false);
+  });
+
+  it("handles fewer than 2 samples safely", () => {
+    expect(computeTwapStats([sample(ONE * 3n, 300)])).toEqual({
+      lastPrice: 3,
+      twap: 3,
+      deviationBps: 0,
+      volatile: false,
+      latestTimestamp: 300,
+      sampleCount: 1,
+    });
+    expect(computeTwapStats([])).toEqual({ lastPrice: null, twap: null, deviationBps: 0, volatile: false, latestTimestamp: null, sampleCount: 0 });
+    expect(computeTwapStats([sample(0n, 1), sample(-3n, 2)]).sampleCount).toBe(0);
+  });
+});
+
+describe("reflector freshness and per-feed metadata", () => {
+  beforeEach(() => resetOracleCache());
+
+  it("marks a feed stale only after 15 minutes", () => {
+    expect(STALE_AFTER_SECONDS).toBe(900);
+    expect(isStale(1_000, 1_900)).toBe(false);
+    expect(isStale(1_000, 1_901)).toBe(true);
+  });
+
+  it("returns price, twap, deviation, volatility, timestamp and stale per feed", async () => {
+    const now = 1_700_000_000;
+    const prices = await fetchOraclePrices(
+      async (contract, symbol) => {
+        if (contract === REFLECTOR_CEX_CONTRACT) {
+          return [
+            { price: ONE / 4n, timestamp: BigInt(now - 600) },
+            { price: ONE / 4n, timestamp: BigInt(now - 300) },
+            { price: (ONE * 30n) / 100n, timestamp: BigInt(now) },
+          ];
+        }
+        return { price: symbol === "EUR" ? ONE : ONE / 2n, timestamp: BigInt(now - 1000) };
+      },
+      now,
+    );
+    expect(prices.feeds.XLM).toMatchObject({ price: 0.3, volatile: true, stale: false, timestamp: now });
+    expect(prices.feeds.XLM!.twap).toBeCloseTo(0.2667, 3);
+    expect(prices.feeds.XLM!.deviationBps).toBeGreaterThan(200);
+    expect(prices.feeds.EUR).toMatchObject({ price: 1, twap: 1, deviationBps: 0, volatile: false, stale: true });
+    expect(prices.xlmUsd).toBe(0.3);
+  });
+
+  it("falls back to a single lastprice sample", async () => {
+    const prices = await fetchOraclePrices(async () => ({ price: ONE, timestamp: 1_700_000_000n }), 1_700_000_000);
+    expect(prices.feeds.XLM).toMatchObject({ price: 1, twap: 1, volatile: false, stale: false });
   });
 });

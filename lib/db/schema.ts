@@ -1,5 +1,6 @@
 import { relations, sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   check,
   index,
@@ -63,6 +64,22 @@ export const campaigns = pgTable(
     ),
   ],
 );
+
+/** Auditable record of the oracle rate used when a campaign budget was entered in local currency. One row per campaign. */
+export const campaignFxSnapshots = pgTable("campaign_fx_snapshots", {
+  campaignId: uuid("campaign_id")
+    .primaryKey()
+    .references(() => campaigns.id, { onDelete: "cascade" }),
+  currency: text("currency").notNull(),
+  rate: numeric("rate", { precision: 30, scale: 14 }).notNull(),
+  twap: numeric("twap", { precision: 30, scale: 14 }),
+  oracleTimestamp: bigint("oracle_timestamp", { mode: "number" }).notNull(),
+  contractId: text("contract_id").notNull(),
+  network: text("network").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type CampaignFxSnapshot = typeof campaignFxSnapshots.$inferSelect;
 
 export const spots = pgTable(
   "spots",

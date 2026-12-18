@@ -1,4 +1,5 @@
 import { isSurface, type SponsorSurface } from "@/lib/sponsor-surface";
+import { getNetwork } from "@/lib/config";
 import { campaignLock } from "@/lib/domain/campaign-edit";
 import { getProfiles } from "@/lib/domain/profiles";
 import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
@@ -147,7 +148,8 @@ export async function loadSpot(
 export type CardSpot = { name: string; status: string };
 
 export async function listCampaignCards(db: Database): Promise<Array<Campaign & { progress: Progress; spots: CardSpot[] }>> {
-  const rows = await db.select().from(campaigns).where(eq(campaigns.status, "active")).orderBy(desc(campaigns.createdAt));
+  const rows = await db.select().from(campaigns).where(and(eq(campaigns.status, "active"), eq(campaigns.network, getNetwork().name)))
+    .orderBy(desc(campaigns.createdAt));
   const cards = [];
   for (const campaign of rows) {
     const spotRows = await db
@@ -428,7 +430,7 @@ export async function listHomeActivity(db: Database, limit = 8): Promise<HomeAct
     .innerJoin(sponsorships, eq(sponsorships.id, chainTransactions.sponsorshipId))
     .innerJoin(spots, eq(spots.id, sponsorships.spotId))
     .innerJoin(campaigns, eq(campaigns.id, spots.campaignId))
-    .where(eq(chainTransactions.status, "verified"))
+    .where(and(eq(chainTransactions.status, "verified"), eq(campaigns.network, getNetwork().name)))
     .orderBy(desc(chainTransactions.createdAt))
     .limit(limit);
   return rows.map((row) => ({

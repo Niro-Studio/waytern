@@ -91,7 +91,8 @@ export function aggregateAnalytics(input: {
 export async function loadAnalytics(db: Database, network: string): Promise<Analytics> {
   const campaignRows = await db
     .select({ id: campaigns.id, campaignType: campaigns.campaignType, category: campaigns.category, status: campaigns.status })
-    .from(campaigns);
+    .from(campaigns)
+    .where(eq(campaigns.network, network));
   const spotRows = await db
     .select({
       campaignId: spots.campaignId,
@@ -101,15 +102,20 @@ export async function loadAnalytics(db: Database, network: string): Promise<Anal
       priceUsdc: spots.priceUsdc,
     })
     .from(spots)
-    .innerJoin(campaigns, eq(campaigns.id, spots.campaignId));
+    .innerJoin(campaigns, eq(campaigns.id, spots.campaignId))
+    .where(eq(campaigns.network, network));
   const backing = await db
     .select({ sponsorAddress: sponsorships.sponsorAddress, escrowContractId: sponsorships.escrowContractId })
     .from(sponsorships)
-    .where(inArray(sponsorships.status, ["funded", "approved", "disbursed"]));
+    .innerJoin(spots, eq(spots.id, sponsorships.spotId))
+    .innerJoin(campaigns, eq(campaigns.id, spots.campaignId))
+    .where(and(inArray(sponsorships.status, ["funded", "approved", "disbursed"]), eq(campaigns.network, network)));
   const live = await db
     .select({ escrowContractId: sponsorships.escrowContractId })
     .from(sponsorships)
-    .where(and(inArray(sponsorships.status, ["funded", "approved"]), isNotNull(sponsorships.escrowContractId)));
+    .innerJoin(spots, eq(spots.id, sponsorships.spotId))
+    .innerJoin(campaigns, eq(campaigns.id, spots.campaignId))
+    .where(and(inArray(sponsorships.status, ["funded", "approved"]), isNotNull(sponsorships.escrowContractId), eq(campaigns.network, network)));
   const profileRows = await db.select({ address: profiles.address }).from(profiles);
   const txRows = await db
     .select({
@@ -125,7 +131,7 @@ export async function loadAnalytics(db: Database, network: string): Promise<Anal
     .innerJoin(sponsorships, eq(sponsorships.id, chainTransactions.sponsorshipId))
     .innerJoin(spots, eq(spots.id, sponsorships.spotId))
     .innerJoin(campaigns, eq(campaigns.id, spots.campaignId))
-    .where(eq(chainTransactions.status, "verified"))
+    .where(and(eq(chainTransactions.status, "verified"), eq(campaigns.network, network)))
     .orderBy(desc(chainTransactions.createdAt))
     .limit(10);
 
