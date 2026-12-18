@@ -140,9 +140,9 @@ export const DICT: Record<Lang, Dict> = {
       items: [
         { q: "Who holds the funds?", a: "A contract on Stellar holds the USDC for each milestone. Waytern cannot move it." },
         { q: "What counts as proof?", a: "Each milestone states its own condition, for example a booking, a ticket, an event acceptance or a public report. Share a public link and never a private document." },
-        { q: "What if a milestone is never met?", a: "This MVP does not refund automatically. The USDC stays in escrow until the sponsor signs a release." },
-        { q: "Can I fund a whole campaign at once?", a: "Yes. A sponsor can fund one milestone, or choose Full campaign while no milestone has a sponsor. One escrow holds every milestone and each one is released separately, only when you approve its proof." },
-        { q: "Why can't I sponsor on this preview?", a: "Sponsoring isn't open on this preview yet. The testnet escrow isn't connected." },
+        { q: "What happens if a milestone is never met?", a: "Funds stay locked in the Stellar escrow and never release without sponsor approval. If a milestone is not delivered or there is a disagreement, either side can open an on-chain dispute so the dispute resolver can return the USDC to the sponsor." },
+        { q: "Can I fund a full campaign at once?", a: "Yes. A sponsor can fund one milestone, or choose Full campaign while no milestone has a sponsor. One escrow holds every milestone and each one is released separately, only when you approve its proof." },
+        { q: "What do I need to sponsor a campaign?", a: "Connect a Stellar wallet such as Freighter with USDC, pick a spot or fund the full campaign, and sign the deposit directly into the Trustless Work escrow contract. You can also budget in EUR, BRL, MXN, GBP, or CAD with live Reflector FX rates." },
       ],
     },
     common: {
@@ -268,9 +268,9 @@ export const DICT: Record<Lang, Dict> = {
       items: [
         { q: "¿Quién guarda los fondos?", a: "Un contrato en Stellar guarda el USDC de cada hito. Waytern no puede moverlo." },
         { q: "¿Qué cuenta como prueba?", a: "Cada hito define su propia condición, por ejemplo una reserva, una entrada, la aceptación a un evento o un informe público. Comparte un enlace público y nunca un documento privado." },
-        { q: "¿Qué pasa si un hito nunca se cumple?", a: "Este MVP no reembolsa automáticamente. El USDC se queda en escrow hasta que quien patrocina firme una liberación." },
+        { q: "¿Qué pasa si un hito nunca se cumple?", a: "Los fondos quedan bloqueados en el escrow de Stellar y nunca se liberan sin aprobación del patrocinador. Si un hito no se cumple o hay un desacuerdo, cualquiera de las partes puede abrir una disputa on-chain para que el resolutor devuelva el USDC al patrocinador." },
         { q: "¿Puedo financiar una campaña completa de una vez?", a: "Sí. Quien patrocina puede financiar un hito, o elegir Toda la campaña mientras ningún hito tenga patrocinador. Un solo escrow guarda todos los hitos y cada uno se libera por separado, solo cuando apruebas su prueba." },
-        { q: "¿Por qué no puedo patrocinar en esta vista previa?", a: "El patrocinio todavía no está abierto en esta vista previa. El escrow de testnet no está conectado." },
+        { q: "¿Qué necesito para patrocinar una campaña?", a: "Conecta una wallet de Stellar como Freighter con USDC, elige un espacio o financia toda la campaña y firma el depósito directo en el contrato de escrow de Trustless Work. También puedes presupuestar en EUR, BRL, MXN, GBP o CAD con tasas en vivo de Reflector." },
       ],
     },
     common: {
