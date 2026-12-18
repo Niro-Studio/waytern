@@ -152,18 +152,23 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
   const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
   const hintOpacity = useTransform(scrollYProgress, [0, 0.08], [1, 0]);
   const story = t.story;
-  // Hold the copy back until the 3D scene has drawn a few frames (and a short minimum), so the headline
-  // never shows up over a bare gradient. A hard cap keeps the page usable if WebGL is slow.
+  // The intro cover (IntroCover) hides the page while the scene loads. The copy waits for its "reveal"
+  // so the headline animation plays when the cover lifts. A cap keeps the page usable without the cover.
   const [ready, setReady] = useState(false);
-  const mountedAt = useRef(0);
   useEffect(() => {
-    mountedAt.current = performance.now();
-    const cap = window.setTimeout(() => setReady(true), 4000);
-    return () => window.clearTimeout(cap);
+    const w = window as unknown as { __tfReveal?: boolean };
+    if (w.__tfReveal) setReady(true);
+    const on = () => setReady(true);
+    window.addEventListener("tf:reveal", on);
+    const cap = window.setTimeout(on, 6000);
+    return () => {
+      window.removeEventListener("tf:reveal", on);
+      window.clearTimeout(cap);
+    };
   }, []);
   const markReady = () => {
-    const wait = Math.max(0, 1300 - (performance.now() - mountedAt.current));
-    window.setTimeout(() => setReady(true), wait);
+    (window as unknown as { __tfSceneReady?: boolean }).__tfSceneReady = true;
+    window.dispatchEvent(new Event("tf:scene"));
   };
 
   const pitch = (
@@ -242,7 +247,7 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
     <section className="tf tf-3d" data-mode="3d" ref={track}>
       <div className="tf-stage" data-ready={ready ? "true" : "false"}>
         <div className="tf-sky" aria-hidden="true" />
-        <TernScene3D progress={scrollYProgress} onFail={fallback} onReady={markReady} ariaLabel={story.sceneLabel} />
+        <TernScene3D progress={scrollYProgress} onFail={() => { markReady(); fallback(); }} onReady={markReady} ariaLabel={story.sceneLabel} />
         <div className="tf-grain" aria-hidden="true" />
 
         <Beat key={ready ? "in" : "wait"} progress={scrollYProgress} range={[0, 0, 0.12, 0.24]} startVisible className="tf-stop tf-stop-pitch" label={t.words.join(" ")}>
