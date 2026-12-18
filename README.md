@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <img alt="Network: Stellar Testnet (USDC)" src="https://img.shields.io/badge/Stellar%20Testnet-USDC-303880?style=for-the-badge&logo=stellar&logoColor=white" />
+  <img alt="Networks: Stellar Mainnet and Testnet (USDC)" src="https://img.shields.io/badge/Stellar%20Mainnet%20%C2%B7%20Testnet-USDC-303880?style=for-the-badge&logo=stellar&logoColor=white" />
   <img alt="Tests: 144 passing" src="https://img.shields.io/badge/tests-144%20passing-FD7118?style=for-the-badge" />
   <img alt="Languages: EN and ES" src="https://img.shields.io/badge/i18n-EN%20%7C%20ES-0A1047?style=for-the-badge" />
 </p>
@@ -21,7 +21,7 @@ Built for **Build Your Bridge** and **Stellar Hacks: Full Orbit**.
 | Preview (active branch) | https://waytern-preview-git-claude-serene-sagan-6rtg0d-cbiuxs-projects.vercel.app/ |
 | Production | https://waytern-preview.vercel.app/ |
 
-Both run on **Stellar Testnet** with test USDC. Nothing on them moves real money.
+Production runs on **Stellar Mainnet** with Circle USDC (unaudited software; use small amounts). Preview branches run on **Stellar Testnet** with test USDC.
 
 ## What Waytern is
 
