@@ -304,7 +304,7 @@ export function CreateCampaignForm({
             ) : null}
           </div>
         ))}
-        {spots.length < 3 ? (
+        {spots.length < 12 ? (
           <button type="button" className="btn secondary" onClick={() => setSpots((current) => [...current, emptySpot()])}>{t.addSpot}</button>
         ) : null}
         <label>
