@@ -124,7 +124,7 @@ describe("account inspection", () => {
 });
 
 describe("escrow payload and verification", () => {
-  it("sends the configured USDC contract and the same sponsor as approver and release signer", () => {
+  it("sends the configured USDC issuer and the same sponsor as approver and release signer", () => {
     const network = networkPreset("testnet");
     const sponsor = Keypair.random().publicKey();
     const builder = Keypair.random().publicKey();
@@ -148,7 +148,7 @@ describe("escrow payload and verification", () => {
       network,
     });
     expect(request.path).toBe("/deployer/single-release");
-    expect(request.body.trustline).toEqual({ address: network.usdcContractId, symbol: "USDC" });
+    expect(request.body.trustline).toEqual({ symbol: "USDC", address: network.usdcIssuer });
     const bodyRoles = request.body.roles as { approver: string; releaseSigner: string; receiver: string };
     expect(bodyRoles.approver).toBe(sponsor);
     expect(bodyRoles.releaseSigner).toBe(sponsor);

@@ -32,8 +32,7 @@ export function trustlessRequestFor(input: TrustlessRequestInput): { path: strin
 }
 
 function trustline(network: NetworkConfig) {
-  // Soroban escrows move the asset through its Stellar Asset Contract, so the trustline points at the SAC (C...).
-  return { address: network.usdcContractId, symbol: network.usdcCode };
+  return { symbol: network.usdcCode, address: network.usdcIssuer };
 }
 
 function singleRelease(input: TrustlessRequestInput): { path: string; body: Record<string, unknown> } {

@@ -62,7 +62,7 @@ describe("multi-release payloads", () => {
       { description: "Lodging: proof", amount: 150.5, receiver: roles.receiver },
     ]);
     expect(body).not.toHaveProperty("amount");
-    expect(body.trustline).toEqual({ address: network.usdcContractId, symbol: network.usdcCode });
+    expect(body.trustline).toEqual({ symbol: network.usdcCode, address: network.usdcIssuer });
   });
 
   it("funds the total and addresses each milestone by index", () => {
