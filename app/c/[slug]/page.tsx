@@ -3,14 +3,16 @@ import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { ShareButton } from "@/components/ShareButton";
 import { FundChoice } from "@/components/FundChoice";
+import { CurrencyProvider, CurrencySwitcher, Price } from "@/components/CurrencyContext";
 import { SponsorSurface, SurfacePreviewProvider } from "@/components/SponsorSurface";
 import { SponsorsWall } from "@/components/SponsorsWall";
 import { SpotDesk } from "@/components/SpotDesk";
 import { CategoryIcon, DocI, LinkI, LockI, PinI, ProofIcon, ShieldI, CalendarI } from "@/components/Icons2";
 import { SpotIcon } from "@/components/icons";
-import { explorerAccountUrl, getNetwork, isEscrowConfigured } from "@/lib/config";
+import { explorerAccountUrl, explorerContractUrl, getNetwork, isEscrowConfigured } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
 import { campaigns } from "@/lib/db/schema";
+import { getCampaignFxSnapshot } from "@/lib/domain/fx-snapshots";
 import { liveProbe } from "@/lib/domain/live";
 import { loadCampaign } from "@/lib/domain/queries";
 import { isTravel, type ProofType } from "@/lib/categories";
@@ -63,6 +65,8 @@ export default async function CampaignPage({
   const campaign = await loadCampaign(getDb(), slug, liveProbe());
   if (!campaign) notFound();
   const network = getNetwork();
+  const fxSnapshot = await getCampaignFxSnapshot(getDb(), campaign.id).catch(() => null);
+  const o = APP[lang].oracle;
   const travel = isTravel(campaign.category);
   const route = routeParts(campaign.location ?? "");
   const selected = campaign.spots.find((spot) => spot.id === spotQuery)
@@ -89,7 +93,7 @@ export default async function CampaignPage({
             </div>
             <div className="lab">{word} {String(index + 1).padStart(2, "0")}{travel ? ` · ${spot.name}` : ""}</div>
             <h3>{travel ? spot.covers : spot.name}</h3>
-            <div className="amt">${spot.priceUsdc} USDC</div>
+            <div className="amt"><Price usdc={spot.priceUsdc} /></div>
             <div className="bot">
               {travel ? (
                 <p className="gets">{t.sponsorGets} {spot.sponsorGets}</p>
@@ -224,6 +228,28 @@ export default async function CampaignPage({
             <dt>{d.destination}</dt>
             <dd className="mono">{campaign.builderAddress}</dd>
           </dl>
+          {fxSnapshot ? (
+            <>
+              <h3>{o.snapshotTitle}</h3>
+              <p className="small muted">{o.snapshotLead}</p>
+              <dl>
+                <dt>{o.snapshotCurrency}</dt>
+                <dd>{fxSnapshot.currency}</dd>
+                <dt>{o.snapshotRate}</dt>
+                <dd className="mono">{o.snapshotRateValue.replace("{currency}", fxSnapshot.currency).replace("{rate}", String(Number(fxSnapshot.rate)))}</dd>
+                {fxSnapshot.twap ? (
+                  <>
+                    <dt>{o.snapshotTwap}</dt>
+                    <dd className="mono">{o.snapshotRateValue.replace("{currency}", fxSnapshot.currency).replace("{rate}", String(Number(fxSnapshot.twap)))}</dd>
+                  </>
+                ) : null}
+                <dt>{o.snapshotTime}</dt>
+                <dd><LocalDate iso={new Date(fxSnapshot.oracleTimestamp * 1000).toISOString()} locale={locale} time /></dd>
+                <dt>{o.snapshotContract}</dt>
+                <dd><a className="hash" href={explorerContractUrl(fxSnapshot.contractId)} target="_blank" rel="noreferrer">{shortAddress(fxSnapshot.contractId)}</a></dd>
+              </dl>
+            </>
+          ) : null}
           <h3>{d.transactions}</h3>
           {allTransactions.length === 0 ? (
             <p className="muted">{d.noTransactions}</p>
@@ -243,6 +269,7 @@ export default async function CampaignPage({
   );
 
   return (
+    <CurrencyProvider>
     <SurfacePreviewProvider>
     <main className="ap cp">
       <div className="crumb"><a href="/campaigns">{t.crumb}</a> / {campaign.title}</div>
@@ -301,6 +328,7 @@ export default async function CampaignPage({
 
       <div className="cp-body">
         <div className="cp-main">
+          {cancelled ? null : <CurrencySwitcher />}
           {campaign.sponsorSurface && !cancelled ? (
             <SponsorSurface
               slug={campaign.slug}
@@ -336,5 +364,6 @@ export default async function CampaignPage({
       </div>
     </main>
     </SurfacePreviewProvider>
+    </CurrencyProvider>
   );
 }

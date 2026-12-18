@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { Price } from "@/components/CurrencyContext";
 import { fill, useI18n } from "@/components/I18n";
 import { scrollToSponsor } from "@/components/SpotPickButton";
 import { FlatSurface } from "@/components/SurfaceFlat";
@@ -117,7 +118,7 @@ export function SponsorSurface({ slug, surface, spots, selectedId }: { slug: str
             <li key={spot.id}>
               <button type="button" className={`ss3d-chip${selectedId === spot.id ? " is-selected" : ""}`} onClick={() => choose(spot.id)} aria-pressed={selectedId === spot.id} aria-label={fill(s.pick, { name: spot.name, price: spot.priceUsdc })}>
                 <b>{spot.name}</b>
-                <span>${spot.priceUsdc.replace(/\.00$/, "")}</span>
+                <span><Price usdc={spot.priceUsdc} compact /></span>
               </button>
             </li>
           ))}

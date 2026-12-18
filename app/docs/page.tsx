@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { explorerContractUrl } from "@/lib/config";
+import { explorerContractUrl, getNetwork } from "@/lib/config";
 import { APP } from "@/lib/i18n-app";
 import { getLang } from "@/lib/i18n-server";
-import { REFLECTOR_CEX_CONTRACT } from "@/lib/stellar/reflector-math";
+import { reflectorContracts } from "@/lib/stellar/reflector-math";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +12,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function DocsPage() {
-  const t = APP[await getLang()].docs;
+  const lang = await getLang();
+  const t = APP[lang].docs;
+  const network = getNetwork();
+  const contracts = reflectorContracts(network.name);
   const toc = (
     <ol>
       {t.sections.map((section) => (
@@ -53,7 +56,19 @@ export default async function DocsPage() {
               ) : null}
               {"after" in section && section.after ? section.after.map((paragraph) => <p key={paragraph}>{paragraph}</p>) : null}
               {"link" in section && section.link ? (
-                <p><a href={explorerContractUrl(REFLECTOR_CEX_CONTRACT, "https://stellar.expert/explorer/testnet")} target="_blank" rel="noreferrer">{section.link}</a></p>
+                <>
+                  <dl className="dc-items">
+                    <div>
+                      <dt>{APP[lang].analytics.reflector}</dt>
+                      <dd className="mono dc-contract">{contracts.cex}</dd>
+                    </div>
+                    <div>
+                      <dt>{APP[lang].oracle.contractFx}</dt>
+                      <dd className="mono dc-contract">{contracts.fx}</dd>
+                    </div>
+                  </dl>
+                  <p><a href={explorerContractUrl(contracts.cex, network.explorerUrl)} target="_blank" rel="noreferrer">{section.link}</a></p>
+                </>
               ) : null}
             </section>
           ))}

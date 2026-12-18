@@ -2,7 +2,6 @@ import {
   FX_CURRENCIES,
   computeTwapStats,
   isStale,
-  priceFromI128,
   reflectorContracts,
   type FeedMeta,
   type FxCurrency,
