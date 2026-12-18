@@ -462,16 +462,6 @@ body:not(:has(.lp2)) > .wrap { padding-top: 112px; }
 .sp-pick { display: grid; gap: 12px; }
 .sp-pick-ask { display: flex !important; flex-direction: row !important; align-items: center; gap: 10px; font-weight: 600; cursor: pointer; }
 .sp-pick-ask input { width: 20px; height: 20px; accent-color: var(--marian-blue); flex: none; }
-.sp-pick-grid { display: grid; gap: 10px; grid-template-columns: repeat(2, 1fr); }
-@media (min-width: 640px) { .sp-pick-grid { grid-template-columns: repeat(3, 1fr); } }
-.sp-pick-card { display: grid; gap: 4px; justify-items: start; text-align: left; padding: 10px; border-radius: 16px; border: 1px solid #c9cde6; background: #fff; color: var(--penn-blue); cursor: pointer; font: inherit; transition: border-color .2s ease, box-shadow .2s ease; }
-.sp-pick-card:hover { border-color: var(--marian-blue); }
-.sp-pick-card.on { border-color: var(--marian-blue); box-shadow: 0 0 0 2px var(--marian-blue); background: #f4f6fd; }
-.sp-pick-card:focus-visible { outline: 3px solid var(--marian-blue); outline-offset: 2px; }
-.sp-pick-card small { color: #4b5280; font-size: 12px; line-height: 1.35; }
-.sp-pick-art { display: block; width: 100%; aspect-ratio: 3 / 2; background: #faf6f2; border-radius: 10px; overflow: hidden; }
-.sp-pick-art .ss-art { width: 100%; height: 100%; }
-
 /* Sponsor surface: viewer */
 .ss { margin: 22px 0 8px; display: grid; gap: 14px; }
 .ss-head h2 { margin: 0 0 4px; font-size: 24px; }
@@ -500,8 +490,32 @@ button.ss-slot:focus-visible { outline: 3px solid var(--marian-blue); outline-of
 .ss-tag { position: absolute; top: 3px; right: 3px; font-style: normal; font-size: 9px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; background: #FD7118; color: #0A1047; padding: 1px 6px; border-radius: 999px; }
 @media (prefers-reduced-motion: reduce) { .ss-slot { transition: none; } }
 
-/* Picker cards: a small static 3D pose */
-.sp-pick-art { perspective: 500px; }
-.sp-pick-art .ss-art { transform: rotateX(10deg) rotateY(-16deg); filter: drop-shadow(8px 10px 6px rgba(10, 16, 71, .22)); transition: transform .35s ease; }
-.sp-pick-card:hover .sp-pick-art .ss-art, .sp-pick-card.on .sp-pick-art .ss-art { transform: rotateX(6deg) rotateY(-4deg) scale(1.04); }
-@media (prefers-reduced-motion: reduce) { .sp-pick-art .ss-art { transition: none; } }
+/* Sponsor surface picker: contained cards. Mobile first, two columns, nothing can overflow. */
+.sp-pick { min-width: 0; }
+.sp-pick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 640px) { .sp-pick-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
+.sp-pick-card { height: auto; min-height: 44px; white-space: normal; justify-content: flex-start; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px; min-width: 0; text-align: center; border-radius: 16px; border: 1px solid #c9cde6; background: #fff; color: var(--penn-blue); cursor: pointer; font: inherit; transition: border-color .2s ease, box-shadow .2s ease; }
+.sp-pick-card:hover { border-color: var(--marian-blue); }
+.sp-pick-card.on { border-color: var(--marian-blue); box-shadow: 0 0 0 2px var(--marian-blue); background: #f4f6fd; }
+.sp-pick-card:focus-visible { outline: 3px solid var(--marian-blue); outline-offset: 2px; }
+.sp-pick-card b { font-size: 14px; line-height: 1.2; overflow-wrap: anywhere; }
+.sp-pick-card small { color: #4b5280; font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
+.sp-pick-art { width: 48px; height: 48px; flex-shrink: 0; overflow: hidden; display: grid; place-items: center; border-radius: 12px; background: #faf6f2; }
+.sp-pick-art .ss-art { position: static; width: 40px; height: 40px; }
+
+/* Three.js sponsor viewer */
+.ss3d-stage { position: relative; border-radius: 24px; overflow: hidden; background: #f6e9e0; border: 1px solid #f0e4d8; aspect-ratio: 4 / 3; min-height: 280px; max-height: 560px; width: 100%; }
+@media (min-width: 720px) { .ss3d-stage { aspect-ratio: 16 / 10; } }
+.ss3d-canvas, .ss3d-loading { position: absolute; inset: 0; }
+.ss3d-loading { background: linear-gradient(110deg, #f6e9e0 30%, #faf3ee 50%, #f6e9e0 70%); background-size: 200% 100%; animation: ss3d-shimmer 1.4s linear infinite; }
+@keyframes ss3d-shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .ss3d-loading { animation: none; } }
+.ss3d-hint { position: absolute; left: 14px; bottom: 12px; margin: 0; font-size: 12px; font-weight: 600; color: #0a1047; background: rgba(255, 255, 255, .72); padding: 5px 10px; border-radius: 999px; pointer-events: none; }
+.ss3d-reset { height: auto; position: absolute; right: 12px; bottom: 10px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(10, 16, 71, .2); background: rgba(255, 255, 255, .85); color: #0a1047; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ss3d-reset:hover { background: #fff; }
+.ss3d-reset:focus-visible, .ss3d-chip:focus-visible { outline: 3px solid #303880; outline-offset: 2px; }
+.ss3d-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.ss3d-chip { height: auto; display: inline-flex; align-items: baseline; gap: 6px; min-height: 40px; padding: 8px 14px; border-radius: 999px; border: 2px dashed #303880; background: #fff; color: #0a1047; font: inherit; font-size: 14px; cursor: pointer; }
+.ss3d-chip span { font-weight: 600; color: #303880; }
+.ss3d-chip.is-selected { border-style: solid; border-color: #fd7118; background: #fff3ea; }
+.ss, .ss > *, .ss3d { min-width: 0; }

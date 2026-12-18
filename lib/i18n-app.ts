@@ -625,6 +625,8 @@ const en = {
     reserved: "Reserved",
     preview: "Preview",
     pick: "Back {name} for ${price} USDC",
+    dragHint: "Drag to rotate 360°",
+    resetView: "Reset view",
   },
   oracle: {
     approx: "≈ {amount} XLM",
@@ -1267,6 +1269,8 @@ const es: AppDict = {
     reserved: "Reservado",
     preview: "Vista previa",
     pick: "Apoyar {name} por ${price} USDC",
+    dragHint: "Arrastra para girar 360°",
+    resetView: "Restablecer vista",
   },
   oracle: {
     approx: "≈ {amount} XLM",

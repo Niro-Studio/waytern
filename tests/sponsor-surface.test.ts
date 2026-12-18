@@ -123,3 +123,27 @@ describe("viewer helpers and copy", () => {
     }
   });
 });
+
+import { cellAt, cellRect, gridFor } from "@/lib/sponsor-surface";
+
+describe("sticker grid", () => {
+  it("covers every count with a sane grid", () => {
+    for (let n = 1; n <= 9; n += 1) {
+      const g = gridFor(n);
+      expect(g.cols * g.rows).toBeGreaterThanOrEqual(n);
+    }
+  });
+  it("keeps cells inside the unit square and finds them by point", () => {
+    for (const n of [1, 3, 4, 5, 8]) {
+      for (let i = 0; i < n; i += 1) {
+        const c = cellRect(i, n);
+        expect(c.x).toBeGreaterThanOrEqual(0);
+        expect(c.y).toBeGreaterThanOrEqual(0);
+        expect(c.x + c.w).toBeLessThanOrEqual(1);
+        expect(c.y + c.h).toBeLessThanOrEqual(1);
+        expect(cellAt(c.x + c.w / 2, c.y + c.h / 2, n)).toBe(i);
+      }
+    }
+    expect(cellAt(0.5, 0.5, 0)).toBeNull();
+  });
+});
