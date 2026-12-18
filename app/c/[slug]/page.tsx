@@ -16,7 +16,6 @@ import { loadCampaign } from "@/lib/domain/queries";
 import { isTravel, type ProofType } from "@/lib/categories";
 import { CountUp } from "@/components/landing/motion";
 import { LocalDate } from "@/components/LocalDate";
-import { XlmEquivalent } from "@/components/XlmEquivalent";
 import { CampaignTabs } from "@/components/CampaignTabs";
 import { SpotPickButton } from "@/components/SpotPickButton";
 import { DICT, LOCALE } from "@/lib/i18n";
@@ -163,6 +162,13 @@ export default async function CampaignPage({
               <div className="v"><LocalDate iso={campaign.deadline} locale={locale} /></div>
             </div>
           ) : null}
+          {travel ? (
+            <div className="fact">
+              <span className="fact-ic"><DocI size={20} /></span>
+              <div className="k">{t.budgetLabel}</div>
+              <div className="v">{t.stated.replace("{budget}", campaign.budgetUsdc).replace("{missing}", campaign.missingAmountUsdc)}</div>
+            </div>
+          ) : null}
           <div className="fact">
             <span className="fact-ic"><LockI size={20} /></span>
             <div className="k">{t.escrow}</div>
@@ -177,6 +183,7 @@ export default async function CampaignPage({
           <p>{travel ? t.ifCancelledBody : t.ifNotMetBody}</p>
           <h3>{t.moneyTitle}</h3>
           <p>{(travel ? t.moneyBody : t.moneyBodyOther).replace("{network}", network.name)}</p>
+          {travel ? <p>{t.presenceNote}</p> : null}
         </div>
       </details>
     </div>
@@ -278,18 +285,16 @@ export default async function CampaignPage({
       <div className="cp-prog2">
         <div className="cp-prog2-line">
           <span className="big">
-            <CountUp value={Number(campaign.progress.raised)} prefix="$" decimals={2} locale={locale} />{" "}
-            <span>{t.of} <CountUp value={Number(campaign.progress.total)} prefix="$" decimals={2} locale={locale} /> USDC</span>
+            <CountUp value={Number(campaign.progress.raised)} prefix="$" decimals={Number.isInteger(Number(campaign.progress.raised)) ? 0 : 2} locale={locale} />{" "}
+            <span>{t.of} <CountUp value={Number(campaign.progress.total)} prefix="$" decimals={Number.isInteger(Number(campaign.progress.total)) ? 0 : 2} locale={locale} /></span>
           </span>
           <span className="mono small muted">
-            {(travel ? t.spotsFunded : t.milestonesFunded).replace("{a}", String(campaign.progress.fundedSpots)).replace("{b}", String(campaign.progress.totalSpots))}
+            · {(travel ? t.spotsFunded : t.milestonesFunded).replace("{a}", String(campaign.progress.fundedSpots)).replace("{b}", String(campaign.progress.totalSpots))}
           </span>
-          {network.name === "testnet" ? <XlmEquivalent usdc={campaign.progress.raised} /> : null}
         </div>
         <div className="cp-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)} aria-label={t.ringLabel.replace("{p}", String(Math.round(percent)))}>
           <i style={{ width: `${percent}%` }} />
         </div>
-        {travel ? <p className="small muted cp-stated">{t.stated.replace("{budget}", campaign.budgetUsdc).replace("{missing}", campaign.missingAmountUsdc)}</p> : null}
       </div>
 
       {campaign.warning ? <p className="form-error" style={{ marginTop: 20 }}>{campaign.warning}</p> : null}

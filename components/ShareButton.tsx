@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { fill, useI18n } from "@/components/I18n";
 import { useToast } from "@/components/Toast";
 
@@ -7,18 +8,34 @@ export function xIntentUrl(url: string, text: string): string {
   return `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
 }
 
+/**
+ * The link to share. The page URL comes from the server (APP_URL); in the browser the current origin wins, so a link
+ * shared from a Vercel preview opens that same preview.
+ */
+export function liveUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    const origin = typeof window !== "undefined" && window.location?.origin ? window.location.origin : parsed.origin;
+    return `${origin}${parsed.pathname}${parsed.search}`;
+  } catch {
+    return url;
+  }
+}
+
 /** Header share control: copies the link and shows the toast, with a second link that opens a prefilled X post. */
 export function ShareButton({ url, title }: { url: string; title: string }) {
   const { t } = useI18n();
   const toast = useToast();
   const text = fill(t.campaign.shareText, { title });
+  const [link, setLink] = useState(url);
+  useEffect(() => setLink(liveUrl(url)), [url]);
   return (
     <div className="cp-share" role="group" aria-label={t.campaign.shareAria}>
       <button
         type="button"
         className="cp-share-btn"
         onClick={() => {
-          navigator.clipboard.writeText(url).then(
+          navigator.clipboard.writeText(liveUrl(url)).then(
             () => toast.push("success", t.toast.copied),
             () => toast.push("error", t.toast.copyFailed),
           );
@@ -31,7 +48,7 @@ export function ShareButton({ url, title }: { url: string; title: string }) {
         </svg>
         {t.campaign.share}
       </button>
-      <a className="cp-share-x" href={xIntentUrl(url, text)} target="_blank" rel="noreferrer">
+      <a className="cp-share-x" href={xIntentUrl(link, text)} target="_blank" rel="noreferrer">
         <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
           <path d="M12.2 1.5h2.2L9.6 7l5.6 7.5h-4.4L7.4 10l-4 4.5H1.2l5.1-5.9L.9 1.5h4.5l3.1 4.1 3.7-4.1zm-.8 11.7h1.2L4.7 2.7H3.4l8 10.5z" />
         </svg>
