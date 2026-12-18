@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { fill, useI18n } from "@/components/I18n";
+import { scrollToSponsor } from "@/components/SpotPickButton";
 import { FlatSurface } from "@/components/SurfaceFlat";
 import type { SponsorSurface as Surface } from "@/lib/sponsor-surface";
 
@@ -66,8 +67,7 @@ export function SponsorSurface({ slug, surface, spots, selectedId }: { slug: str
   const choose = useCallback(
     (id: string) => {
       router.push(`/c/${slug}?spot=${id}`, { scroll: false });
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      window.setTimeout(() => document.getElementById("sponsor")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }), 60);
+      scrollToSponsor();
     },
     [router, slug],
   );

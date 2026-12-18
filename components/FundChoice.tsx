@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { fill, useI18n } from "@/components/I18n";
 import { InstallFreighter } from "@/components/InstallFreighter";
+import { StepsCompact } from "@/components/StepsCompact";
 import { XlmEquivalent } from "@/components/XlmEquivalent";
 import { SuccessCheck } from "@/components/SuccessCheck";
 import { useToast } from "@/components/Toast";
@@ -204,25 +205,15 @@ function FundAllDesk({
         <p className="fine">{f.breakdownNote}</p>
       </div>
 
-      <ol className="sp-steps" aria-label={f.stepsAria}>
-        {[
+      <StepsCompact
+        aria={f.stepsAria}
+        now={stepNow}
+        steps={[
           [d.step1, fill(d.step1Sub, { network: network.name })],
           [d.step2, fill(d.step2Sub, { amount: `$${total}`, asset: `${network.name === "testnet" ? d.step2Test : ""}${network.usdcCode}` })],
           [d.step3, d.step3Sub],
-        ].map(([title, sub], index) => {
-          const number = index + 1;
-          const state = stepNow > number ? "done" : stepNow === number ? "on" : "todo";
-          return (
-            <li key={title} className={state} aria-current={state === "on" ? "step" : undefined}>
-              <span className="n">{number}</span>
-              <div>
-                <b>{title}</b>
-                <span>{sub}</span>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
+        ]}
+      />
 
       {!escrowConfigured ? <p className="info">{d.previewClosed}</p> : null}
 

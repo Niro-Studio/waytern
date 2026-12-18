@@ -11,6 +11,7 @@ import { CategoryIcon } from "@/components/Icons2";
 import { isTravel } from "@/lib/categories";
 import { SPONSORING_PREVIEW_NOTE } from "@/lib/present";
 import { shortAddress } from "@/lib/stellar/addresses";
+import { StepsCompact } from "@/components/StepsCompact";
 import { InstallFreighter } from "@/components/InstallFreighter";
 import { LocalDate } from "@/components/LocalDate";
 import { XlmEquivalent } from "@/components/XlmEquivalent";
@@ -202,30 +203,15 @@ export function SpotDesk({
       {network.name === "testnet" ? <XlmEquivalent usdc={spot.priceUsdc} className="xlm-row" /> : null}
       {travel ? <p className="gets">{d.sponsorGets} {spot.sponsorGets}</p> : <p className="gets">{conditionText}</p>}
       <p className="fine" style={{ marginTop: 0 }}>{travel ? d.recognition : d.recognitionOther}</p>
-      <ol className="sp-steps" aria-label={d.stepsAria}>
-        {[
+      <StepsCompact
+        aria={d.stepsAria}
+        now={stepNow}
+        steps={[
           [d.step1, fill(d.step1Sub, { network: network.name })],
           [d.step2, fill(d.step2Sub, { amount: `$${spot.priceUsdc}`, asset: `${network.name === "testnet" ? d.step2Test : ""}${network.usdcCode}` })],
           [d.step3, d.step3Sub],
-        ].map(([title, sub], index) => {
-          const number = index + 1;
-          const state = stepNow > number ? "done" : stepNow === number ? "on" : "todo";
-          return (
-            <li key={title} className={state} aria-current={state === "on" ? "step" : undefined}>
-              <span className="n">
-                {state === "done" ? (
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 7.4l2.6 2.6L11 4.4" /></svg>
-                ) : number}
-              </span>
-              <div>
-                <b>{title}</b>
-                <span>{sub}</span>
-                {state !== "todo" ? <span className="sr-only">{state === "done" ? d.stepDone : d.stepCurrent}</span> : null}
-              </div>
-            </li>
-          );
-        })}
-      </ol>
+        ]}
+      />
 
       {!escrowConfigured ? <p className="info">{d.previewClosed}</p> : null}
 
@@ -380,6 +366,8 @@ export function SpotDesk({
       ) : null}
       {notice ? <p className="ok">{noticeOk ? <SuccessCheck size={22} /> : null}<span>{notice}</span></p> : null}
 
+      <details className="tech sp-more" open={transactionRows.length > 0 ? true : undefined}>
+        <summary>{d.detailsMore}</summary>
       <dl>
         <dt>{d.amount}</dt>
         <dd className="amount">{spot.priceUsdc} {network.usdcCode}</dd>
@@ -397,8 +385,7 @@ export function SpotDesk({
         ) : null}
       </dl>
 
-      <details className="tech">
-        <summary>{d.technical}</summary>
+      <div className="tech-in">
         <dl>
           <dt>{d.passphrase}</dt>
           <dd className="mono">{network.passphrase}</dd>
@@ -415,9 +402,9 @@ export function SpotDesk({
           <dt>{d.escrowLabel}</dt>
           <dd className="mono">{sponsorship?.escrowContractId ?? d.escrowDefault}</dd>
         </dl>
-      </details>
+      </div>
 
-      <h3>{d.transactions}</h3>
+      <h4 className="block-title">{d.transactions}</h4>
       {transactionRows.length === 0 ? (
         <p className="muted">{d.noTransactions}</p>
       ) : (
@@ -430,6 +417,7 @@ export function SpotDesk({
           ))}
         </ul>
       )}
+      </details>
     </section>
   );
 }

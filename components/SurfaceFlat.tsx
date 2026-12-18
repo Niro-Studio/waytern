@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef } from "react";
 import { fill, useI18n } from "@/components/I18n";
 import { DEPTH, PATCH_AREA, SurfaceArt } from "@/components/SurfaceArt";
+import { scrollToSponsor } from "@/components/SpotPickButton";
 import type { Preview, SurfaceSpot } from "@/components/SponsorSurface";
 import { tiltFor, type SponsorSurface as Surface } from "@/lib/sponsor-surface";
 import { initials } from "@/lib/present";
@@ -63,7 +64,7 @@ export function FlatSurface({ slug, surface, spots, selectedId, preview }: { slu
 
   function choose(id: string) {
     router.push(`/c/${slug}?spot=${id}`, { scroll: false });
-    window.setTimeout(() => document.getElementById("sponsor")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }), 60);
+    scrollToSponsor();
   }
 
   return (
