@@ -217,10 +217,10 @@ function buildTern(): TernRig {
 
 /* ------------------------------ clouds ------------------------------ */
 
-/** 40 clusters of overlapping spheres around the flight path: left, right, above, below and ahead. */
-function buildClouds(path: THREE.CatmullRomCurve3): { mesh: THREE.InstancedMesh; dispose: () => void } {
+/** 40 clusters (22 on phones) of overlapping spheres around the flight path: left, right, above, below and ahead. */
+function buildClouds(path: THREE.CatmullRomCurve3, count = 40): { mesh: THREE.InstancedMesh; dispose: () => void } {
   const rand = rng(11);
-  const CLOUDS = 40;
+  const CLOUDS = count;
   const puffs: Array<{ position: THREE.Vector3; radius: number; shade: number }> = [];
   const up = new THREE.Vector3(0, 1, 0);
   for (let i = 0; i < CLOUDS; i += 1) {
@@ -407,7 +407,7 @@ export default function TernScene3D({ progress, onFail, ariaLabel }: { progress:
     }
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NoToneMapping;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.5 : 2));
     renderer.domElement.style.cssText = "display:block;width:100%;height:100%";
     el.appendChild(renderer.domElement);
 
@@ -437,7 +437,8 @@ export default function TernScene3D({ progress, onFail, ariaLabel }: { progress:
     tern.root.add(bank);
     tern.model.rotation.y = Math.PI; // model forward is -z, lookAt aims +z
 
-    const clouds = buildClouds(path);
+    const lite = window.innerWidth < 768;
+    const clouds = buildClouds(path, lite ? 22 : 40);
     scene.add(clouds.mesh);
     const cloudMaterial = clouds.mesh.material as THREE.MeshStandardMaterial;
     const cloudTint = new THREE.Color();
@@ -446,12 +447,18 @@ export default function TernScene3D({ progress, onFail, ariaLabel }: { progress:
 
     let width = 1;
     let height = 1;
+    // Chase camera framing: portrait screens get a wider lens, a longer pull back and a lower tern.
+    const rig = { back: 8.6, up: 2.4, drop: 1.5 };
     const resize = () => {
       width = Math.max(1, el.clientWidth);
       height = Math.max(1, el.clientHeight);
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
-      camera.fov = camera.aspect < 1 ? 66 : 50;
+      const portrait = width < height;
+      camera.fov = portrait ? 62 : 48;
+      rig.back = portrait ? 11.5 : 8.6;
+      rig.up = portrait ? 3.1 : 2.4;
+      rig.drop = portrait ? 2.5 : 1.5;
       camera.updateProjectionMatrix();
     };
     resize();
@@ -544,13 +551,13 @@ export default function TernScene3D({ progress, onFail, ariaLabel }: { progress:
       tern.glow[1]!.rotation.z = -flap;
 
       // Chase camera: behind and above, damped, with a little mouse parallax.
-      arcPoint(u - 8.6 / pathLength, camTarget);
+      arcPoint(u - rig.back / pathLength, camTarget);
       side.crossVectors(tangent, up).normalize();
-      camTarget.y += 2.4;
+      camTarget.y += rig.up;
       camTarget.addScaledVector(side, mouse.x * 0.8);
       camTarget.y -= mouse.y * 0.4;
       lookGoal.copy(tern.root.position).addScaledVector(tangent, 2.2);
-      lookGoal.y += 1.5;
+      lookGoal.y += rig.drop;
       if (!initialised) {
         camera.position.copy(camTarget);
         look.copy(lookGoal);

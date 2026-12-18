@@ -282,10 +282,10 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 }
 
 /* ---------- Tern flight hero (ATMOS style chase flight) ---------- */
-.tf { position: relative; color: #fff; background: var(--penn-blue); }
-.tf-3d { height: 400svh; }
-.tf-stage { position: relative; isolation: isolate; overflow: hidden; }
-.tf-3d .tf-stage { position: sticky; top: 0; height: 100svh; }
+.tf { position: relative; color: #fff; background: var(--penn-blue); overflow-x: clip; }
+.tf-3d { height: 400vh; height: 400svh; }
+.tf-stage { position: relative; isolation: isolate; overflow: clip; }
+.tf-3d .tf-stage { position: sticky; top: 0; height: 100vh; height: 100svh; }
 .tf-sky { position: absolute; inset: 0; z-index: 0; background: linear-gradient(180deg, #0a1047 0%, #303880 55%, #ffa364 100%); }
 .tf-canvas { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .tf-grain { position: absolute; inset: 0; z-index: 2; pointer-events: none; background-image: var(--lp-grain); background-size: 180px 180px; opacity: 0.3; mix-blend-mode: soft-light; }
@@ -355,3 +355,30 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 .tf-band .lp2-btn.white { background: var(--penn-blue); color: #fff; }
 @media (min-width: 960px) { .tf-band-in { padding: 24px 56px; } }
 .tf-3d + .tf-band { margin-top: -24svh; z-index: 7; }
+
+/* Phones: the same 3D flight, with a portrait HUD. Pitch in the upper third, copy on top, cards and the tern in clear lanes. */
+@media (max-width: 767px) {
+  .tf-3d { height: 380vh; height: 380svh; }
+  .tf-3d .tf-stop { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 14px; padding: 100px 20px 24px; }
+  .tf-3d .tf-stop-pitch { align-items: center; padding-top: 108px; }
+  .tf-3d .tf-copy { max-width: none; }
+  .tf-3d .tf-title { font-size: clamp(1.75rem, 8vw, 2.25rem); max-width: 18ch; }
+  .tf-3d .tf-sub { margin-top: 12px; font-size: 14px; }
+  .tf-3d .tf-cta { margin-top: 16px; gap: 8px; }
+  .tf-3d .tf-cta .lp2-btn { min-height: 40px; padding: 0 16px; font-size: 13px; }
+  .tf-3d .tf-stop h2 { font-size: clamp(1.35rem, 6vw, 1.6rem); max-width: none; }
+  .tf-3d .tf-eyebrow { margin-bottom: 8px; }
+  .tf-3d .tf-lead { margin-top: 10px; font-size: 13px; line-height: 1.45; }
+  .tf-3d .tf-missing { display: none; }
+  .tf-3d .tf-posts { width: 100%; height: auto; display: grid; gap: 10px; }
+  .tf-3d .tf-float { position: static; animation: none; }
+  .tf-3d .tf-float-3 { display: none; }
+  .tf-3d .tf-post { padding: 10px 12px; }
+  .tf-3d .tf-post p { font-size: 12px; margin: 6px 0 8px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .tf-3d .tf-post footer { display: none; }
+  .tf-3d .tf-items { margin: 14px 0 16px; gap: 8px; }
+  .tf-3d .tf-items li { grid-template-columns: 26px 1fr; }
+  .tf-3d .tf-items li span span { display: none; }
+  .tf-3d .tf-stop-solution .tf-lead { display: none; }
+  .tf-hint { bottom: 18px; }
+}

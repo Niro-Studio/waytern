@@ -13,13 +13,12 @@ type Mode = "pending" | "3d" | "static";
 type Story = Dict["hero"]["story"];
 type PostData = Story["problem"]["posts"][number];
 
-/** 3D only on screens that can carry it, with motion allowed. Anything else gets the static story. */
+/** 3D on every screen size. The static story is only for reduced motion or a WebGL context that fails to start. */
 function useFlightMode(): [Mode, () => void] {
   const reduce = useReducedMotion();
   const [mode, setMode] = useState<Mode>("pending");
   useEffect(() => {
-    const wide = window.matchMedia("(min-width: 640px)").matches;
-    setMode(!reduce && wide ? "3d" : "static");
+    setMode(reduce ? "static" : "3d");
   }, [reduce]);
   return [mode, () => setMode("static")];
 }
