@@ -1,14 +1,16 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { motion, useMotionValue, useReducedMotion, useScroll, useTransform, type MotionValue } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
-import { CountUp, SplitText, TiltedCard } from "@/components/landing/motion";
+import { SplitText, TiltedCard } from "@/components/landing/motion";
 import type { Dict } from "@/lib/i18n";
 
 const TernScene3D = dynamic(() => import("@/components/landing/TernScene3D"), { ssr: false });
 
 type Mode = "pending" | "3d" | "static";
+type Story = Dict["hero"]["story"];
+type PostData = Story["problem"]["posts"][number];
 
 /** 3D only on screens that can carry it, with motion allowed. Anything else gets the static story. */
 function useFlightMode(): [Mode, () => void] {
@@ -21,140 +23,169 @@ function useFlightMode(): [Mode, () => void] {
   return [mode, () => setMode("static")];
 }
 
-/** Fades and lifts one stop of the story in and out as the scroll progress crosses its range. */
-function Stop({
+/** One beat of the story. It fades and lifts in and out as the scroll progress crosses its range. */
+function Beat({
   progress,
-  fade,
+  range,
   className,
-  label,
   children,
+  label,
+  startVisible = false,
 }: {
-  progress: MotionValue<number> | null;
-  /** [fade in start, fade in end, fade out start, fade out end]. Use 0 / 1 at the edges to stay visible. */
-  fade: [number, number, number, number];
+  progress: MotionValue<number>;
+  startVisible?: boolean;
+  /** [in start, in end, out start, out end] */
+  range: [number, number, number, number];
   className: string;
-  label?: string;
   children: React.ReactNode;
+  label: string;
 }) {
-  const fallback = useMotionValue(0);
-  const source = progress ?? fallback;
-  const [a, b, c, d] = fade;
-  const opacity = useTransform(source, [a, b, c, d], [a <= 0 ? 1 : 0, 1, 1, d >= 1 ? 1 : 0]);
-  const y = useTransform(source, [a, b, c, d], [a <= 0 ? 0 : 56, 0, 0, d >= 1 ? 0 : -56]);
-  const pointerEvents = useTransform(source, (value) => (value >= b - 0.04 && value <= c + 0.04 ? "auto" : "none"));
-  if (!progress) {
-    return (
-      <section className={`${className} tf-static`} aria-label={label}>
-        {children}
-      </section>
-    );
-  }
+  // The first beat is already in view at scroll 0, so it only has an exit.
+  const input = startVisible ? [range[0], range[2], range[3]] : range;
+  const pick = (all: number[]) => (startVisible ? [all[1]!, all[2]!, all[3]!] : all);
+  const opacity = useTransform(progress, input, pick([0, 1, 1, 0]));
+  const y = useTransform(progress, input, pick([38, 0, 0, -38]));
+  const blur = useTransform(progress, input, pick([10, 0, 0, 10]));
+  const filter = useTransform(blur, (value) => `blur(${value}px)`);
+  const pointerEvents = useTransform(opacity, (value) => (value > 0.5 ? "auto" : "none"));
   return (
-    <motion.section className={className} aria-label={label} style={{ opacity, y, pointerEvents }}>
+    <motion.section className={className} aria-label={label} style={{ opacity, y, filter, pointerEvents }}>
       {children}
     </motion.section>
   );
 }
 
-function Post({ post }: { post: Dict["story"]["problem"]["posts"][number] }) {
+function Icon({ d }: { d: string }) {
   return (
-    <TiltedCard className="tf-post">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
+
+/** A crisp X-style post card. */
+function PostCard({ post }: { post: PostData }) {
+  return (
+    <article className="tf-post">
       <header>
         <span className="tf-avatar" aria-hidden="true">{post.initials}</span>
         <span className="tf-who">
-          <b>{post.name}</b>
+          <strong>{post.name}</strong>
           <span>{post.handle} · {post.time}</span>
-        </span>
-        <span className="tf-x" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.3L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8L17.8 3Zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5Z" /></svg>
         </span>
       </header>
       <p>{post.body}</p>
       <footer aria-hidden="true">
-        <span><svg viewBox="0 0 24 24" width="14" height="14"><path fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" d="M4 5h16v11H9l-5 4V5Z" /></svg>{post.replies}</span>
-        <span><svg viewBox="0 0 24 24" width="14" height="14"><path fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" d="M17 3l4 4-4 4M21 7H8a4 4 0 0 0-4 4M7 21l-4-4 4-4M3 17h13a4 4 0 0 0 4-4" /></svg>{post.reposts}</span>
-        <span><svg viewBox="0 0 24 24" width="14" height="14"><path fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" /></svg>{post.likes}</span>
+        <span><Icon d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" />{post.replies}</span>
+        <span><Icon d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4m14-1v2a3 3 0 0 1-3 3H3" />{post.reposts}</span>
+        <span><Icon d="M20.8 5.6a5.2 5.2 0 0 0-7.4 0L12 7l-1.4-1.4a5.2 5.2 0 0 0-7.4 7.4L12 21.8l8.8-8.8a5.2 5.2 0 0 0 0-7.4Z" />{post.likes}</span>
       </footer>
-    </TiltedCard>
+    </article>
   );
 }
 
 /**
- * The landing story in three scroll stops: intro, the problem, the solution.
- * With 3D on, a tall track holds a sticky stage where a WebGL tern flies through clouds as you scroll.
- * Without it (reduced motion, small screens, no WebGL) the same three stops stack as plain sections.
+ * The landing hero. In 3D mode a tall track pins a full viewport stage while a tern flies a spline into the clouds.
+ * Scroll drives three beats: the pitch, the problem and the solution. On narrow screens, with reduced motion,
+ * or without WebGL, the same copy is stacked over a plain gradient sky.
  */
-export function TernFlightHero({ t, lang }: { t: Dict; lang: string }) {
+export function TernFlightHero({ t }: { t: Dict["hero"] }) {
   const [mode, fallback] = useFlightMode();
-  const track = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
-  const live = mode === "3d" ? scrollYProgress : null;
-  const { hero, story } = t;
+  const hintOpacity = useTransform(scrollYProgress, [0, 0.08], [1, 0]);
+  const release = useTransform(scrollYProgress, [0.94, 1], [0, 1]);
+  const story = t.story;
 
-  return (
-    <div className={`tf tf-${mode === "3d" ? "3d" : "flat"}`} ref={track} data-lang={lang}>
-      <div className="tf-stage">
-        <div className="tf-sky" aria-hidden="true" />
-        {mode === "3d" ? <TernScene3D progress={scrollYProgress} onFail={fallback} ariaLabel={story.sceneLabel} /> : null}
-
-        <Stop progress={live} fade={[0, 0, 0.2, 0.3]} className="tf-stop tf-intro">
-          <div className="tf-copy">
-            <h1 id="hero-title" className="tf-title">
-              <SplitText words={hero.words} />
-            </h1>
-            <p className="tf-sub">{hero.sub}</p>
-            <div className="tf-ctas">
-              <a className="tf-btn primary" href="/campaigns/new">{hero.start}</a>
-              <a className="tf-btn ghost" href="#campaigns">{hero.explore}</a>
-            </div>
-          </div>
-          {mode === "3d" ? <span className="tf-hint" aria-hidden="true">{story.scrollHint}<i /></span> : <img className="tf-flat-tern" src="/brand/isotipo-gradient.png" alt="" width={147} height={121} />}
-        </Stop>
-
-        <Stop progress={live} fade={[0.28, 0.38, 0.6, 0.7]} className="tf-stop tf-problem" label={story.problem.eyebrow}>
-          <div className="tf-head">
-            <p className="tf-eyebrow">{story.problem.eyebrow}</p>
-            <h2>{story.problem.title}</h2>
-            <p className="tf-lead">{story.problem.sub}</p>
-          </div>
-          <div className="tf-posts">
-            {story.problem.posts.map((post, index) => (
-              <div className="tf-float" key={post.handle} style={{ animationDelay: `${index * -1.3}s` }}>
-                <Post post={post} />
-              </div>
-            ))}
-          </div>
-          <p className="tf-missing"><span aria-hidden="true" />{story.problem.missing}</p>
-        </Stop>
-
-        <Stop progress={live} fade={[0.68, 0.8, 1, 1]} className="tf-stop tf-solution" label={story.solution.eyebrow}>
-          <div className="tf-copy">
-            <p className="tf-eyebrow">{story.solution.eyebrow}</p>
-            <h2>{story.solution.title}</h2>
-            <p className="tf-lead">{story.solution.sub}</p>
-            <ul className="tf-points">
-              {story.solution.items.map((item, index) => (
-                <li key={item.title}>
-                  <span className="tf-num" aria-hidden="true">0{index + 1}</span>
-                  <div>
-                    <b>{item.title}</b>
-                    <p>{item.body}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-            <dl className="tf-stats">
-              {story.solution.stats.map((stat) => (
-                <div key={stat.label}>
-                  <dt><CountUp value={stat.value} /></dt>
-                  <dd>{stat.label}</dd>
-                </div>
-              ))}
-            </dl>
-            <a className="tf-btn primary" href="#campaigns">{story.solution.cta}</a>
-          </div>
-        </Stop>
+  const pitch = (
+    <div className="tf-copy tf-center">
+      <SplitText as="h1" className="tf-title" words={t.words} />
+      <p className="tf-sub">{t.sub}</p>
+      <div className="tf-cta">
+        <a className="lp2-btn white" href="/campaigns/new">{t.start}</a>
+        <a className="lp2-btn outline" href="#campaigns">{t.explore}</a>
       </div>
     </div>
+  );
+
+  const problem = (
+    <>
+      <div className="tf-copy">
+        <p className="tf-eyebrow">{story.problem.eyebrow}</p>
+        <h2>{story.problem.title}</h2>
+        <p className="tf-lead">{story.problem.sub}</p>
+        <p className="tf-missing">{story.problem.missing}</p>
+      </div>
+      <div className="tf-posts">
+        {story.problem.posts.map((post, index) => (
+          <div key={post.handle} className={`tf-float tf-float-${index + 1}`}>
+            <TiltedCard className="tf-tilt" max={6}>
+              <PostCard post={post} />
+            </TiltedCard>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+
+  const solution = (
+    <div className="tf-copy">
+      <p className="tf-eyebrow">{story.solution.eyebrow}</p>
+      <h2>{story.solution.title}</h2>
+      <p className="tf-lead">{story.solution.sub}</p>
+      <ul className="tf-items">
+        {story.solution.items.map((item, index) => (
+          <li key={item.title}>
+            <span className="tf-num" aria-hidden="true">0{index + 1}</span>
+            <span>
+              <strong>{item.title}</strong>
+              <span>{item.body}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <a className="lp2-btn white" href="#campaigns">{story.solution.cta}</a>
+    </div>
+  );
+
+  if (mode !== "3d") {
+    return (
+      <section className="tf tf-static" data-mode={mode} ref={track} aria-label={story.sceneLabel}>
+        <div className="tf-sky" aria-hidden="true" />
+        <div className="tf-grain" aria-hidden="true" />
+        <div className="tf-stack">
+          <div className="tf-stop tf-stop-pitch">{pitch}</div>
+          <div className="tf-stop tf-stop-problem">{problem}</div>
+          <div className="tf-stop tf-stop-solution">{solution}</div>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="tf tf-3d" data-mode="3d" ref={track}>
+      <div className="tf-stage">
+        <div className="tf-sky" aria-hidden="true" />
+        <TernScene3D progress={scrollYProgress} onFail={fallback} ariaLabel={story.sceneLabel} />
+        <div className="tf-grain" aria-hidden="true" />
+        <div className="tf-scrim" aria-hidden="true" />
+
+        <Beat progress={scrollYProgress} range={[0, 0, 0.12, 0.24]} startVisible className="tf-stop tf-stop-pitch" label={t.words.join(" ")}>
+          {pitch}
+        </Beat>
+        <Beat progress={scrollYProgress} range={[0.26, 0.36, 0.55, 0.65]} className="tf-stop tf-stop-problem" label={story.problem.title}>
+          {problem}
+        </Beat>
+        <Beat progress={scrollYProgress} range={[0.66, 0.77, 0.89, 0.96]} className="tf-stop tf-stop-solution" label={story.solution.title}>
+          {solution}
+        </Beat>
+
+        <motion.div className="tf-hint" style={{ opacity: hintOpacity }} aria-hidden="true">
+          <span>{story.scrollHint}</span>
+          <i />
+        </motion.div>
+        <motion.div className="tf-release" style={{ opacity: release }} aria-hidden="true" />
+      </div>
+    </section>
   );
 }
