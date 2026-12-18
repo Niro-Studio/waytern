@@ -97,6 +97,7 @@ export function assertExactUsdcTransfer(
 export function assertReleasePayout(
   transfers: TokenTransfer[],
   expected: { tokenContractId: string; to: string; maxAmount: bigint },
+  failureMessage = "The release transaction did not pay USDC to the builder. The spot was not marked disbursed.",
 ): bigint {
   const match = transfers.find(
     (transfer) =>
@@ -106,11 +107,7 @@ export function assertReleasePayout(
       transfer.amount <= expected.maxAmount,
   );
   if (!match) {
-    throw new AppError(
-      "TX_VERIFICATION_FAILED",
-      "The release transaction did not pay USDC to the builder. The spot was not marked disbursed.",
-      400,
-    );
+    throw new AppError("TX_VERIFICATION_FAILED", failureMessage, 400);
   }
   return match.amount;
 }

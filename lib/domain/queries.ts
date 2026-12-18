@@ -1,7 +1,7 @@
 import { isSurface, type SponsorSurface } from "@/lib/sponsor-surface";
 import { campaignLock } from "@/lib/domain/campaign-edit";
 import { getProfiles } from "@/lib/domain/profiles";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { campaigns, chainTransactions, spots, sponsorships, type Campaign } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/client";
 import { campaignProgress, type Progress } from "@/lib/domain/progress";
@@ -177,7 +177,30 @@ export async function loadAccount(db: Database, address: string) {
     .innerJoin(campaigns, eq(campaigns.id, spots.campaignId))
     .where(eq(sponsorships.sponsorAddress, address))
     .orderBy(desc(sponsorships.createdAt));
+  // Disputes this wallet can decide: it is the resolver and the funds are still in escrow.
+  const toResolve = await db
+    .select({ sponsorship: sponsorships, spot: spots, campaign: campaigns })
+    .from(sponsorships)
+    .innerJoin(spots, eq(spots.id, sponsorships.spotId))
+    .innerJoin(campaigns, eq(campaigns.id, spots.campaignId))
+    .where(
+      and(
+        eq(sponsorships.disputeResolverAddress, address),
+        isNotNull(sponsorships.disputedAt),
+        inArray(sponsorships.status, ["funded", "approved"]),
+      ),
+    )
+    .orderBy(desc(sponsorships.disputedAt));
   return {
+    resolving: toResolve.map((row) => ({
+      id: row.sponsorship.id,
+      spotName: row.spot.name,
+      priceUsdc: formatCampaignUsdc(row.spot.priceUsdc),
+      campaignSlug: row.campaign.slug,
+      spotId: row.spot.id,
+      eventName: row.campaign.title,
+      disputeReason: row.sponsorship.disputeReason,
+    })),
     campaigns: await Promise.all(
       built.map(async (campaign) => {
         const rows = await db.select().from(spots).where(eq(spots.campaignId, campaign.id)).orderBy(asc(spots.sortOrder));

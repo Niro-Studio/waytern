@@ -13,6 +13,7 @@ const schema = z.object({
   evidenceUrl: z.string().trim().optional(),
   evidenceNote: z.string().trim().max(280, "The note must be 280 characters or fewer.").optional(),
   disputeReason: z.string().trim().max(500, "The reason must be 500 characters or fewer.").optional(),
+  resolution: z.enum(["refund", "release"]).optional(),
 });
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -21,7 +22,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const body = parseBody(schema, await readJson(request));
     const prepared = await prepareEscrowAction(
       getDb(),
-      { sponsorshipId: id, action: body.action, signer: body.signer, evidenceUrl: body.evidenceUrl, evidenceNote: body.evidenceNote, disputeReason: body.disputeReason },
+      { sponsorshipId: id, action: body.action, signer: body.signer, evidenceUrl: body.evidenceUrl, evidenceNote: body.evidenceNote, disputeReason: body.disputeReason, resolution: body.resolution },
       livePrepareDeps(),
     );
     return Response.json(prepared);

@@ -4,7 +4,7 @@ import type { Database } from "@/lib/db/client";
 import { explorerTxUrl, type NetworkConfig } from "@/lib/config";
 import { AppError } from "@/lib/errors";
 import { assertHttpUrl } from "@/lib/http";
-import { centsToStroops, formatCampaignUsdc, formatUsdc, toCents } from "@/lib/money";
+import { centsToStroops, formatCampaignUsdc, formatCents, formatUsdc, toCents } from "@/lib/money";
 import { assertAccountExists, assertUsdcSpendable, type UsdcInspection } from "@/lib/stellar/accounts";
 import { assertSignedBy, parseTransaction, transactionHashHex, type SorobanGetTransactionResponse, type Transaction } from "@/lib/stellar/xdr";
 import { contractsCalledBy, type ObservedTransaction } from "@/lib/stellar/chain";
@@ -14,11 +14,39 @@ import {
   assertReleasePayout,
 } from "@/lib/stellar/verify";
 import { buildEscrowRoles, type EscrowRoles } from "@/lib/trustless/roles";
-import { trustlessRequestFor, type EscrowAction } from "@/lib/trustless/payloads";
+import { trustlessRequestFor, type Distribution, type EscrowAction } from "@/lib/trustless/payloads";
 import { assertActionAllowed } from "@/lib/domain/guards";
 import { loadGroup, groupTotal } from "@/lib/domain/group";
 import { assertDisputeReason, assertEvidenceNote, buildMultiMilestones } from "@/lib/domain/milestones";
 import { applyFailedTransition, applyVerifiedTransition } from "@/lib/domain/transitions";
+export type DisputeResolution = "refund" | "release";
+
+export function assertResolution(value: unknown): DisputeResolution {
+  if (value === "refund" || value === "release") return value;
+  throw new AppError("INVALID_RESOLUTION", "Choose how to resolve the dispute: refund the sponsor or release to the creator.", 400);
+}
+
+/**
+ * The single distribution a resolution pays: 100% of what is left in the escrow (after the platform fee) to one side.
+ * Refund goes to the sponsor, release goes to the creator.
+ */
+export function resolutionDistributions(
+  resolution: DisputeResolution,
+  sponsorship: Pick<Sponsorship, "sponsorAddress" | "receiverAddress">,
+  amount: string,
+  platformFeePercent: number,
+): Distribution[] {
+  const gross = toCents(amount);
+  const fee = BigInt(Math.round((Number(gross) * platformFeePercent) / 100));
+  const net = gross - fee;
+  return [
+    {
+      address: resolution === "refund" ? sponsorship.sponsorAddress : sponsorship.receiverAddress,
+      amount: formatCents(net),
+    },
+  ];
+}
+
 export type EscrowContext = {
   campaign: Campaign;
   spot: Spot;
@@ -82,6 +110,7 @@ export async function prepareEscrowAction(
     evidenceUrl?: string;
     evidenceNote?: string;
     disputeReason?: string;
+    resolution?: string;
   },
   deps: {
     network: NetworkConfig;
@@ -102,6 +131,10 @@ export async function prepareEscrowAction(
   let evidenceUrl: string | undefined;
   let evidenceNote: string | null = null;
   let disputeReason: string | null = null;
+  let resolution: DisputeResolution | null = null;
+  if (input.action === "resolve") {
+    resolution = assertResolution(input.resolution);
+  }
   if (input.action === "evidence") {
     if (!input.evidenceUrl) throw new AppError("INVALID_URL", "Add the acceptance evidence URL before signing.", 400);
     evidenceUrl = assertHttpUrl(input.evidenceUrl, "Acceptance evidence URL");
@@ -109,6 +142,17 @@ export async function prepareEscrowAction(
   }
   if (input.action === "dispute") {
     disputeReason = assertDisputeReason(input.disputeReason);
+  }
+  if (resolution === "refund") {
+    const sponsor = await deps.inspect(context.sponsorship.sponsorAddress);
+    assertAccountExists(sponsor);
+    if (!sponsor.hasTrustline) {
+      throw new AppError(
+        "MISSING_USDC_TRUSTLINE",
+        `The sponsor account has no trustline for USDC issued by ${deps.network.usdcIssuer}. The refund cannot be paid until that trustline exists.`,
+        400,
+      );
+    }
   }
   if (input.action === "deploy") {
     assertAccountExists(await deps.inspect(input.signer));
@@ -120,7 +164,7 @@ export async function prepareEscrowAction(
       deps.network.usdcIssuer,
     );
   }
-  if (input.action === "release") {
+  if (input.action === "release" || resolution === "release") {
     const receiver = await deps.inspect(context.sponsorship.receiverAddress);
     assertAccountExists(receiver);
     if (!receiver.hasTrustline) {
@@ -153,6 +197,9 @@ export async function prepareEscrowAction(
     milestoneIndex: multi ? String(context.sponsorship.milestoneIndex ?? 0) : deps.milestoneIndex,
     contractId: context.sponsorship.escrowContractId,
     evidenceUrl,
+    distributions: resolution
+      ? resolutionDistributions(resolution, context.sponsorship, context.spot.priceUsdc, deps.platformFeePercent)
+      : undefined,
     network: deps.network,
   });
   const unsignedXdr = await deps.buildUnsigned(request);
@@ -167,6 +214,7 @@ export async function prepareEscrowAction(
       preparedEvidenceUrl: evidenceUrl ?? null,
       preparedEvidenceNote: evidenceNote,
       preparedDisputeReason: disputeReason,
+      preparedResolution: resolution,
       updatedAt: new Date(),
     })
     .where(eq(sponsorships.id, context.sponsorship.id));
@@ -278,6 +326,22 @@ export async function submitSignedAction(
       });
       payout = formatUsdc(paid);
     }
+    if (input.action === "resolve") {
+      const resolution = assertResolution(context.sponsorship.preparedResolution);
+      const recipient = resolution === "refund" ? context.sponsorship.sponsorAddress : context.sponsorship.receiverAddress;
+      const paid = assertReleasePayout(
+        observed.transfers,
+        {
+          tokenContractId: deps.network.usdcContractId,
+          to: recipient,
+          maxAmount: centsToStroops(toCents(context.spot.priceUsdc)),
+        },
+        resolution === "refund"
+          ? "The resolution transaction did not refund USDC to the sponsor. The dispute was not marked resolved."
+          : "The resolution transaction did not pay USDC to the creator. The dispute was not marked resolved.",
+      );
+      payout = formatUsdc(paid);
+    }
     try {
       await deps.indexTransaction(hash);
     } catch {
@@ -287,6 +351,7 @@ export async function submitSignedAction(
 
   const evidenceUrl =
     input.action === "evidence" ? assertHttpUrl(context.sponsorship.preparedEvidenceUrl ?? "", "Acceptance evidence URL") : null;
+  const moved = input.action === "fund" || input.action === "release" || input.action === "resolve";
   const result = await applyVerifiedTransition(db, {
     sponsorshipId: input.sponsorshipId,
     action: input.action,
@@ -295,9 +360,10 @@ export async function submitSignedAction(
     explorerUrl,
     contractId,
     amountUsdc: input.action === "fund" ? fundedAmount : payout,
-    assetCode: input.action === "fund" || input.action === "release" ? deps.network.usdcCode : null,
-    assetIssuer: input.action === "fund" || input.action === "release" ? deps.network.usdcIssuer : null,
+    assetCode: moved ? deps.network.usdcCode : null,
+    assetIssuer: moved ? deps.network.usdcIssuer : null,
     evidenceUrl,
+    resolution: input.action === "resolve" ? assertResolution(context.sponsorship.preparedResolution) : null,
     reservationTtlSeconds: deps.reservationTtlSeconds,
   });
   return { idempotent: result.idempotent, sponsorship: result.sponsorship, spot: result.spot, hash, explorerUrl };

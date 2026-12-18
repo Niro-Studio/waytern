@@ -50,6 +50,13 @@
       "when": 1797913600000,
       "tag": "0006_sponsor_surface",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798000000000,
+      "tag": "0007_resolve_dispute",
+      "breakpoints": true
     }
   ]
 }

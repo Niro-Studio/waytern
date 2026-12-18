@@ -25,7 +25,7 @@ export async function postJson(url: string, body: Record<string, unknown>): Prom
   return payload as Record<string, unknown>;
 }
 
-export type StepExtra = { evidenceUrl?: string; evidenceNote?: string; disputeReason?: string };
+export type StepExtra = { evidenceUrl?: string; evidenceNote?: string; disputeReason?: string; resolution?: "refund" | "release" };
 
 /**
  * One escrow step, the same way for every flow: ask the server for the unsigned transaction, sign it in Freighter,
@@ -47,6 +47,7 @@ export async function signStep(input: {
       evidenceUrl: input.extra?.evidenceUrl,
       evidenceNote: input.extra?.evidenceNote,
       disputeReason: input.extra?.disputeReason,
+      resolution: input.extra?.resolution,
     });
     const signedXdr = await signWithFreighter(String(prepared.unsignedXdr), signer, network.passphrase, network.name);
     const submitted = await postJson(`/api/sponsorships/${sponsorshipId}/submit`, { signer, action, signedXdr });

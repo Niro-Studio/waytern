@@ -25,6 +25,15 @@ type AccountPayload = {
     percent: number;
     spots: { id: string; name: string; status: string; milestone: MilestoneStatus; priceUsdc: string }[];
   }[];
+  resolving: {
+    id: string;
+    spotName: string;
+    priceUsdc: string;
+    campaignSlug: string;
+    spotId: string;
+    eventName: string;
+    disputeReason: string | null;
+  }[];
   sponsorships: {
     id: string;
     status: string;
@@ -241,6 +250,24 @@ export function AccountDesk({ networkName }: { networkName: "testnet" | "mainnet
               </div>
             )}
           </section>
+
+          {data.resolving?.length ? (
+            <section className="acc-section" aria-labelledby="acc-resolve">
+              <h2 id="acc-resolve">{a.resolveTitle}</h2>
+              <div className="acc-list">
+                {data.resolving.map((item) => (
+                  <a className="card acc-card" key={item.id} href={`/c/${item.campaignSlug}/spots/${item.spotId}`}>
+                    <b>{item.eventName}</b>
+                    <div className="small">{item.spotName} · <span className="mono">${item.priceUsdc} USDC</span></div>
+                    {item.disputeReason ? <div className="small muted">{item.disputeReason}</div> : null}
+                    <div className="acc-badges">
+                      <span className="chip funded acc-need-chip">{a.needsAction}: {a.actions.resolve}</span>
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </section>
+          ) : null}
 
           <section className="acc-section" aria-labelledby="acc-spots">
             <h2 id="acc-spots">{a.mySpots}</h2>

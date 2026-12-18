@@ -175,6 +175,17 @@ export function SpotDesk({
     });
   }
 
+  async function resolveDispute(resolution: "refund" | "release") {
+    if (!address || !sponsorship) return;
+    await run(async () => {
+      await signStep(sponsorship.id, "resolve", address, { resolution });
+      notify(resolution === "refund" ? d.resolvedRefund : d.resolvedRelease);
+    });
+  }
+
+  const canResolve = Boolean(
+    address && sponsorship && sponsorship.disputedAt && spot.milestone === "disputed" && address === sponsorship.disputeResolverAddress,
+  );
   const tone = milestoneTone(spot.milestone);
   const proofKind = ((spot.proofType ?? "link") as ProofType);
   const role = isSponsor ? "sponsor" : isBuilder ? "builder" : null;
@@ -349,6 +360,21 @@ export function SpotDesk({
             {busy ? d.waiting : nextAction === "release" ? d.release : d.approveRelease}
           </button>
           {nextAction === "review" ? <p className="fine">{d.approveReleaseHint}</p> : null}
+        </div>
+      ) : null}
+
+      {canResolve ? (
+        <div className="ms-actions ms-resolve" role="group" aria-label={d.resolveTitle}>
+          <h4 className="block-title">{d.resolveTitle}</h4>
+          <p className="fine">{d.resolveHint}</p>
+          <div className="ms-resolve-buttons">
+            <button type="button" className="btn secondary" disabled={busy} onClick={() => void resolveDispute("refund")}>
+              {busy ? d.waiting : d.resolveRefund}
+            </button>
+            <button type="button" className="btn primary" disabled={busy} onClick={() => void resolveDispute("release")}>
+              {busy ? d.waiting : d.resolveRelease}
+            </button>
+          </div>
         </div>
       ) : null}
 

@@ -2,9 +2,12 @@ import type { NetworkConfig } from "@/lib/config";
 import { escrowAmount } from "@/lib/money";
 import type { EscrowRoles } from "@/lib/trustless/roles";
 
-export const ESCROW_ACTIONS = ["deploy", "fund", "evidence", "approve", "release", "dispute"] as const;
+export const ESCROW_ACTIONS = ["deploy", "fund", "evidence", "approve", "release", "dispute", "resolve"] as const;
 export type EscrowAction = (typeof ESCROW_ACTIONS)[number];
 export type EscrowMode = "single" | "multi";
+
+/** Who gets what when a dispute is resolved. Amounts are human USDC strings; the request sends them as numbers. */
+export type Distribution = { address: string; amount: string };
 
 export type MultiMilestone = { description: string; amount: string };
 
@@ -23,12 +26,18 @@ export type TrustlessRequestInput = {
   platformFeePercent: number;
   milestoneIndex: string;
   contractId?: string | null;
+  /** Resolve only: the split of what is left in the escrow. */
+  distributions?: Distribution[];
   evidenceUrl?: string | null;
   network: NetworkConfig;
 };
 
 export function trustlessRequestFor(input: TrustlessRequestInput): { path: string; body: Record<string, unknown> } {
   return input.mode === "multi" ? multiRelease(input) : singleRelease(input);
+}
+
+function distributionsOf(input: TrustlessRequestInput) {
+  return (input.distributions ?? []).map((item) => ({ address: item.address, amount: Number(escrowAmount([item.amount])) }));
 }
 
 function trustline(network: NetworkConfig) {
@@ -103,6 +112,15 @@ function singleRelease(input: TrustlessRequestInput): { path: string; body: Reco
         body: {
           contractId: input.contractId,
           signer: input.signer,
+        },
+      };
+    case "resolve":
+      return {
+        path: "/escrow/single-release/resolve-dispute",
+        body: {
+          contractId: input.contractId,
+          disputeResolver: input.signer,
+          distributions: distributionsOf(input),
         },
       };
   }
@@ -185,6 +203,16 @@ function multiRelease(input: TrustlessRequestInput): { path: string; body: Recor
           contractId: input.contractId,
           milestoneIndex: input.milestoneIndex,
           signer: input.signer,
+        },
+      };
+    case "resolve":
+      return {
+        path: "/escrow/multi-release/resolve-milestone-dispute",
+        body: {
+          contractId: input.contractId,
+          disputeResolver: input.signer,
+          milestoneIndex: input.milestoneIndex,
+          distributions: distributionsOf(input),
         },
       };
   }

@@ -123,6 +123,10 @@ export const sponsorships = pgTable(
     evidenceSubmittedAt: timestamp("evidence_submitted_at", { withTimezone: true }),
     disputedAt: timestamp("disputed_at", { withTimezone: true }),
     disputeReason: text("dispute_reason"),
+    /** How the dispute resolver settled it: "refund" (100% back to the sponsor) or "release" (100% to the builder). */
+    resolution: text("resolution"),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    preparedResolution: text("prepared_resolution"),
     preparedAction: text("prepared_action"),
     preparedHash: text("prepared_hash"),
     preparedEvidenceUrl: text("prepared_evidence_url"),
@@ -140,8 +144,9 @@ export const sponsorships = pgTable(
     check("sponsorships_escrow_mode_check", sql`${table.escrowMode} in ('single', 'multi')`),
     check(
       "sponsorships_status_check",
-      sql`${table.status} in ('pending', 'funded', 'approved', 'disbursed', 'failed', 'expired', 'cancelled')`,
+      sql`${table.status} in ('pending', 'funded', 'approved', 'disbursed', 'failed', 'expired', 'cancelled', 'refunded')`,
     ),
+    check("sponsorships_resolution_check", sql`${table.resolution} is null or ${table.resolution} in ('refund', 'release')`),
   ],
 );
 
@@ -165,7 +170,7 @@ export const chainTransactions = pgTable(
   },
   (table) => [
     index("chain_transactions_sponsorship_idx").on(table.sponsorshipId),
-    check("chain_transactions_operation_check", sql`${table.operation} in ('deploy', 'fund', 'evidence', 'approve', 'release', 'dispute')`),
+    check("chain_transactions_operation_check", sql`${table.operation} in ('deploy', 'fund', 'evidence', 'approve', 'release', 'dispute', 'resolve')`),
     check("chain_transactions_status_check", sql`${table.status} in ('verified', 'failed')`),
   ],
 );

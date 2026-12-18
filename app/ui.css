@@ -591,3 +591,5 @@ button.ss-slot:focus-visible { outline: 3px solid var(--marian-blue); outline-of
 .cp-aside button.fc-opt b { font-size: 14px; }
 .cp-aside button.fc-opt span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .cp-aside button.fc-opt.on { background: #fff; box-shadow: 0 1px 3px rgba(10, 16, 71, .18); }
+.ms-resolve-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.ms-resolve-buttons .btn { flex: 1 1 200px; }

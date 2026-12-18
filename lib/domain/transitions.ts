@@ -55,6 +55,7 @@ export async function applyVerifiedTransition(
     assetCode?: string | null;
     assetIssuer?: string | null;
     evidenceUrl?: string | null;
+    resolution?: "refund" | "release" | null;
     reservationTtlSeconds: number;
     now?: Date;
   },
@@ -102,6 +103,7 @@ export async function applyVerifiedTransition(
       preparedEvidenceUrl: null,
       preparedEvidenceNote: null,
       preparedDisputeReason: null,
+      preparedResolution: null,
       updatedAt: now,
     };
     const spotPatch: Partial<typeof spots.$inferInsert> = { updatedAt: now };
@@ -159,6 +161,19 @@ export async function applyVerifiedTransition(
         sponsorshipPatch.status = "disbursed";
         spotPatch.status = "disbursed";
         break;
+      case "resolve":
+        sponsorshipPatch.resolution = input.resolution ?? null;
+        sponsorshipPatch.resolvedAt = now;
+        if (input.resolution === "refund") {
+          // 100% back to the sponsor. The spot is free to be sponsored again.
+          sponsorshipPatch.status = "refunded";
+          spotPatch.status = "available";
+          spotPatch.milestoneIndex = null;
+        } else {
+          sponsorshipPatch.status = "disbursed";
+          spotPatch.status = "disbursed";
+        }
+        break;
     }
 
     const [sponsorship] = await tx
@@ -207,6 +222,7 @@ export async function applyFailedTransition(
       preparedEvidenceUrl: null,
       preparedEvidenceNote: null,
       preparedDisputeReason: null,
+      preparedResolution: null,
       updatedAt: now,
     };
     const spotPatch: Partial<typeof spots.$inferInsert> = { updatedAt: now };
