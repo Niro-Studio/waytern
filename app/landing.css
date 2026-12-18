@@ -283,13 +283,12 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 
 /* ---------- Tern flight hero (ATMOS style chase flight) ---------- */
 .tf { position: relative; color: #fff; background: var(--penn-blue); overflow-x: clip; }
-.tf-3d { height: 400vh; height: 400svh; }
+.tf-3d { height: 400vh; height: 400lvh; }
 .tf-stage { position: relative; isolation: isolate; overflow: clip; }
-.tf-3d .tf-stage { position: sticky; top: 0; height: 100vh; height: 100svh; }
+.tf-3d .tf-stage { position: sticky; top: 0; height: 100vh; height: 100lvh; }
 .tf-sky { position: absolute; inset: 0; z-index: 0; background: linear-gradient(180deg, #0a1047 0%, #303880 55%, #ffa364 100%); }
 .tf-canvas { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .tf-grain { position: absolute; inset: 0; z-index: 2; pointer-events: none; background-image: var(--lp-grain); background-size: 180px 180px; opacity: 0.3; mix-blend-mode: soft-light; }
-.tf-release { position: absolute; inset: 0; z-index: 6; pointer-events: none; background: #fff; }
 
 .tf-stop { z-index: 3; }
 .tf-3d .tf-stop { position: absolute; inset: 0; padding: 112px clamp(24px, 6vw, 88px) 64px; display: flex; align-items: center; gap: clamp(24px, 5vw, 80px); will-change: transform, opacity, filter; }
@@ -354,11 +353,11 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 .tf-band-in p { margin: 0; font-size: clamp(16px, 2vw, 20px); font-weight: 500; line-height: 1.4; text-shadow: 0 1px 14px rgba(120, 40, 5, 0.4); }
 .tf-band .lp2-btn.white { background: var(--penn-blue); color: #fff; }
 @media (min-width: 960px) { .tf-band-in { padding: 24px 56px; } }
-.tf-3d + .tf-band { margin-top: -24svh; z-index: 7; }
+.tf-3d + .tf-band { margin-top: 12px; }
 
 /* Phones: the same 3D flight, with a portrait HUD. Pitch in the upper third, copy on top, cards and the tern in clear lanes. */
 @media (max-width: 767px) {
-  .tf-3d { height: 380vh; height: 380svh; }
+  .tf-3d { height: 380vh; height: 380lvh; }
   .tf-3d .tf-stop { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 14px; padding: 100px 20px 24px; }
   .tf-3d .tf-stop-pitch { align-items: center; padding-top: 108px; }
   .tf-3d .tf-copy { max-width: none; }
@@ -380,5 +379,17 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
   .tf-3d .tf-items li { grid-template-columns: 26px 1fr; }
   .tf-3d .tf-items li span span { display: none; }
   .tf-3d .tf-stop-solution .tf-lead { display: none; }
-  .tf-hint { bottom: 18px; }
+  .tf-hint { bottom: 84px; }
 }
+
+/* Ambient motion for the closing band: slow waves and wind gusts drifting across the illustration */
+.tf-wind { position: absolute; left: 0; bottom: 0; z-index: 1; width: 200%; height: 100%; pointer-events: none; }
+.tf-wave { stroke: rgba(246, 233, 224, 0.5); stroke-width: 2; animation: tf-drift 16s linear infinite; }
+.tf-wave-2 { stroke: rgba(253, 113, 24, 0.4); stroke-width: 2.5; animation-duration: 24s; animation-direction: reverse; }
+.tf-gust { stroke: rgba(255, 255, 255, 0.32); stroke-width: 2; stroke-dasharray: 90 510; animation: tf-gust 7s linear infinite; }
+.tf-gust-2 { stroke-dasharray: 60 540; animation-duration: 9s; animation-delay: -3s; opacity: 0.8; }
+.tf-gust-3 { stroke-dasharray: 120 480; animation-duration: 11s; animation-delay: -6s; opacity: 0.6; }
+@keyframes tf-drift { to { transform: translateX(-1200px); } }
+@keyframes tf-gust { to { stroke-dashoffset: -1200; } }
+.tf-wave { transform-box: view-box; }
+@media (prefers-reduced-motion: reduce) { .tf-wave, .tf-gust { animation: none; } }

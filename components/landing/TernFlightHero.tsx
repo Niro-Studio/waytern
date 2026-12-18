@@ -120,6 +120,15 @@ function HeroBand({ sub, explore }: { sub: string; explore: string }) {
   return (
     <aside className="tf-band" ref={host} aria-label={sub}>
       <motion.img src="/brand/hero-halftone.jpg" alt="" aria-hidden="true" width={1280} height={720} loading="lazy" draggable={false} style={{ x, y }} />
+      <svg className="tf-wind" viewBox="0 0 2400 200" preserveAspectRatio="none" aria-hidden="true">
+        <g fill="none" strokeLinecap="round">
+          <path className="tf-wave tf-wave-1" d="M0 150 q50 -26 100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0" />
+          <path className="tf-wave tf-wave-2" d="M0 172 q75 -22 150 0 t150 0 t150 0 t150 0 t150 0 t150 0 t150 0 t150 0 t150 0 t150 0 t150 0 t150 0 t150 0 t150 0 t150 0 t150 0" />
+          <path className="tf-gust tf-gust-1" d="M0 46 H2400" />
+          <path className="tf-gust tf-gust-2" d="M0 84 H2400" />
+          <path className="tf-gust tf-gust-3" d="M0 118 H2400" />
+        </g>
+      </svg>
       <HeroCanvas />
       <div className="tf-band-in">
         <p>{sub}</p>
@@ -139,7 +148,6 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
   const track = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
   const hintOpacity = useTransform(scrollYProgress, [0, 0.08], [1, 0]);
-  const release = useTransform(scrollYProgress, [0.94, 1], [0, 1]);
   const story = t.story;
 
   const pitch = (
@@ -235,7 +243,6 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
           <span>{story.scrollHint}</span>
           <i />
         </motion.div>
-        <motion.div className="tf-release" style={{ opacity: release }} aria-hidden="true" />
       </div>
     </section>
     {band}
