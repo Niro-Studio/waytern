@@ -593,3 +593,9 @@ button.ss-slot:focus-visible { outline: 3px solid var(--marian-blue); outline-of
 .cp-aside button.fc-opt.on { background: #fff; box-shadow: 0 1px 3px rgba(10, 16, 71, .18); }
 .ms-resolve-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .ms-resolve-buttons .btn { flex: 1 1 200px; }
+
+/* Local-currency budgeting next to a spot price */
+.fx-field { display: flex; gap: 8px; align-items: stretch; }
+.fx-field .amount { flex: 1 1 auto; min-width: 0; }
+.fx-select { flex: 0 0 auto; width: auto; min-width: 84px; font-family: var(--font-mono), ui-monospace, monospace; }
+.fx-line { display: block; margin-top: 4px; }

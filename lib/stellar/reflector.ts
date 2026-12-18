@@ -1,18 +1,33 @@
-import { REFLECTOR_CEX_CONTRACT, REFLECTOR_NETWORK, priceFromI128, type OraclePrices } from "@/lib/stellar/reflector-math";
+import {
+  FX_CURRENCIES,
+  REFLECTOR_CEX_CONTRACT,
+  REFLECTOR_FX_CONTRACT,
+  REFLECTOR_NETWORK,
+  priceFromI128,
+  type FxCurrency,
+  type OraclePrices,
+} from "@/lib/stellar/reflector-math";
 import { networkPreset } from "@/lib/config";
 import { Account, BASE_FEE, Contract, rpc, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 
 // Reflector's contracts live on Testnet, so the RPC and passphrase always come from the testnet preset.
 const TESTNET = networkPreset("testnet");
-/** Reflector fiat FX oracle on Testnet (SEP-40). Prices are quoted in USD. */
-export const REFLECTOR_FX_CONTRACT = "CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W";
 export const REFLECTOR_TTL_MS = 5 * 60 * 1000;
 const READ_TIMEOUT_MS = 6000;
 const ZERO_ACCOUNT = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
 
 
 export function unavailablePrices(): OraclePrices {
-  return { available: false, xlmUsd: null, eurUsd: null, updatedAt: null, contractId: REFLECTOR_CEX_CONTRACT, network: REFLECTOR_NETWORK };
+  return {
+    available: false,
+    xlmUsd: null,
+    eurUsd: null,
+    updatedAt: null,
+    contractId: REFLECTOR_CEX_CONTRACT,
+    fxContractId: REFLECTOR_FX_CONTRACT,
+    fxRates: {},
+    network: REFLECTOR_NETWORK,
+  };
 }
 
 type PriceData = { price: bigint; timestamp: bigint } | null;
@@ -50,25 +65,33 @@ function withTimeout<T>(work: Promise<T>): Promise<T> {
   ]);
 }
 
-/** XLM/USD is required. EUR/USD is optional and left null if it does not answer. Never throws. */
+/** XLM/USD is required. Each fiat rate (EUR, BRL, MXN, GBP, CAD) is optional and omitted if it does not answer. Never throws. */
 export async function fetchOraclePrices(
   read: (contractId: string, symbol: string) => Promise<PriceData> = readLastPrice,
 ): Promise<OraclePrices> {
   try {
-    const [xlm, eur] = await Promise.allSettled([
+    const [xlm, ...fiat] = await Promise.allSettled([
       withTimeout(read(REFLECTOR_CEX_CONTRACT, "XLM")),
-      withTimeout(read(REFLECTOR_FX_CONTRACT, "EUR")),
+      ...FX_CURRENCIES.map((symbol) => withTimeout(read(REFLECTOR_FX_CONTRACT, symbol))),
     ]);
     const xlmData = xlm.status === "fulfilled" ? xlm.value : null;
     const xlmUsd = xlmData ? priceFromI128(xlmData.price) : null;
     if (!xlmData || xlmUsd === null) return unavailablePrices();
-    const eurData = eur.status === "fulfilled" ? eur.value : null;
+    const fxRates: Partial<Record<FxCurrency, number>> = {};
+    FX_CURRENCIES.forEach((symbol, index) => {
+      const result = fiat[index];
+      const data = result?.status === "fulfilled" ? result.value : null;
+      const rate = data ? priceFromI128(data.price) : null;
+      if (rate !== null) fxRates[symbol] = rate;
+    });
     return {
       available: true,
       xlmUsd,
-      eurUsd: eurData ? priceFromI128(eurData.price) : null,
+      eurUsd: fxRates.EUR ?? null,
       updatedAt: new Date(Number(xlmData.timestamp) * 1000).toISOString(),
       contractId: REFLECTOR_CEX_CONTRACT,
+      fxContractId: REFLECTOR_FX_CONTRACT,
+      fxRates,
       network: REFLECTOR_NETWORK,
     };
   } catch {
