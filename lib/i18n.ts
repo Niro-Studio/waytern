@@ -25,10 +25,29 @@ export const LOCALE: Record<Lang, string> = { en: "en-US", es: "es-ES" };
 type Card = { label: string; title: string; body: string };
 type ExampleText = { title: string; owner: string; place: string; milestones: string[]; closes: string };
 
+type Post = { name: string; handle: string; initials: string; time: string; body: string; replies: string; reposts: string; likes: string };
+export type Story = {
+  scrollHint: string;
+  sceneLabel: string;
+  problem: { eyebrow: string; title: string; sub: string; verified: string; missing: string; posts: Post[] };
+  solution: { eyebrow: string; title: string; sub: string; items: { title: string; body: string }[]; stats: { value: number; label: string }[]; cta: string };
+  roadmap: {
+    eyebrow: string;
+    titleA: string;
+    titleB: string;
+    sub: string;
+    flowTitle: string;
+    flow: Card[];
+    roadTitle: string;
+    road: { label: string; title: string; body: string; status: string; live: boolean }[];
+  };
+};
+
 export type Dict = {
   meta: { title: string; description: string };
   nav: { how: string; campaigns: string; faq: string; cta: string; menu: string; wallet: string; account: string; main: string; lang: string };
   hero: { words: string[]; sub: string; start: string; explore: string };
+  story: Story;
   cases: { eyebrow: string; titleA: string; titleB: string; titleC: string; sub: string; items: Card[]; individual: { who: string; chips: string[]; progress: string }; community: { who: string; stages: string[] }; sponsorsLead: string; sponsorsRest: string; fundAll: string };
   how: { eyebrow: string; titleA: string; titleB: string; sub: string; steps: Card[] };
   featured: { viewAll: string; eyebrow: string; titleA: string; titleB: string; sub: string; all: string; individual: string; community: string; filterLabel: string; example: string; closes: string; of: string; funded: string; milestones: string; fine: string; dbError: string };
@@ -51,6 +70,59 @@ export const DICT: Record<Lang, Dict> = {
       sub: "Pick a spot, get your brand featured, and release funds only when proof is shown.",
       start: "Start a campaign",
       explore: "Explore campaigns",
+    },
+    story: {
+      scrollHint: "Scroll",
+      sceneLabel: "A Waytern tern flying through the clouds",
+      problem: {
+        eyebrow: "[ The problem ]",
+        title: "Asking for support is easy. Trusting it is hard.",
+        sub: "Every week, people post a goal and a payment link. Sponsors have no way to see proof, and creators have no safe way to hold the money.",
+        verified: "Waytern fixes this",
+        missing: "No proof. No safe place for the funds.",
+        posts: [
+          { name: "Luna Ortiz", handle: "@luna.builds", initials: "LO", time: "2h", body: "Got accepted to a hackathon in Berlin! The flight is $640 and I am short. If anyone wants to sponsor it, send me a message. I will post photos after.", replies: "48", reposts: "112", likes: "1.2K" },
+          { name: "Mateo Rivas", handle: "@mateo.makes", initials: "MR", time: "5h", body: "My short film got into a festival. I need a ticket and two nights. Would love a sponsor. Payment link is in my bio.", replies: "23", reposts: "61", likes: "894" },
+          { name: "Nia Brooks", handle: "@nia.runs", initials: "NB", time: "1d", body: "Qualified for the regional trail championship. Entry and travel cost $900. Sponsors get my logo on my jersey. I promise I will share the receipts.", replies: "17", reposts: "34", likes: "570" },
+          { name: "Sofia Duarte", handle: "@dev.sofia", initials: "SD", time: "2d", body: "A few people asked how they can be sure their money goes to the trip. Honestly, I do not have a good answer yet.", replies: "92", reposts: "205", likes: "2.4K" },
+        ],
+      },
+      solution: {
+        eyebrow: "[ The solution ]",
+        title: "One place to sponsor, hold, and verify.",
+        sub: "Waytern turns a hopeful post into a campaign with clear spots, fair prices, and money that moves only when proof is shown.",
+        items: [
+          { title: "3D sponsor spots", body: "Sponsors pick a spot on a laptop, a suitcase, a jacket, or a banner and see their logo there before they pay." },
+          { title: "Local currency budgeting", body: "Plan in EUR, BRL, MXN, GBP, or CAD. Reflector FX converts it live to USDC on Stellar." },
+          { title: "Milestone escrow", body: "Trustless Work holds the USDC in a Stellar escrow and releases it only when the sponsor approves the proof." },
+        ],
+        stats: [
+          { value: 6, label: "3D surfaces" },
+          { value: 5, label: "local currencies" },
+          { value: 4, label: "steps to release" },
+        ],
+        cta: "Explore campaigns",
+      },
+      roadmap: {
+        eyebrow: "[ How it works and what is next ]",
+        titleA: "From first deploy to ",
+        titleB: "multi-asset payouts.",
+        sub: "Follow one sponsorship through the escrow, then see where Waytern is going.",
+        flowTitle: "How a sponsorship works",
+        flow: [
+          { label: "01", title: "Deploy", body: "The campaign gets its own escrow contract on Stellar. Waytern never holds the funds." },
+          { label: "02", title: "Fund USDC", body: "The sponsor signs the funding in their own wallet and the USDC is locked." },
+          { label: "03", title: "Proof", body: "The creator shares proof of the trip, the event, or the milestone." },
+          { label: "04", title: "Release", body: "The sponsor approves and the funds go straight to the creator." },
+        ],
+        roadTitle: "Roadmap",
+        road: [
+          { label: "Now", title: "Testnet live", body: "Real escrows, real proof, and 3D sponsor spots on Stellar Testnet.", status: "Live", live: true },
+          { label: "Next", title: "Mainnet launch", body: "Real USDC on the Stellar public network after the security review.", status: "Planned", live: false },
+          { label: "Soon", title: "Creator and Event tiers", body: "Profiles and plans for creators, event organizers, and teams.", status: "Planned", live: false },
+          { label: "Later", title: "Multi-asset payouts", body: "Fund in one asset and pay out in the asset the creator prefers.", status: "Planned", live: false },
+        ],
+      },
     },
     cases: {
       eyebrow: "[ Two ways to use it ]",
@@ -153,6 +225,59 @@ export const DICT: Record<Lang, Dict> = {
       sub: "Elige un espacio, pon tu marca y libera el apoyo solo cuando se compruebe la meta.",
       start: "Crear una campaña",
       explore: "Explorar campañas",
+    },
+    story: {
+      scrollHint: "Desliza",
+      sceneLabel: "Un charrán de Waytern volando entre las nubes",
+      problem: {
+        eyebrow: "[ El problema ]",
+        title: "Pedir apoyo es fácil. Confiar es difícil.",
+        sub: "Cada semana alguien publica una meta y un enlace de pago. Quien patrocina no puede ver pruebas, y quien crea no tiene un lugar seguro donde guardar el dinero.",
+        verified: "Waytern lo resuelve",
+        missing: "Sin pruebas. Sin un lugar seguro para los fondos.",
+        posts: [
+          { name: "Luna Ortiz", handle: "@luna.builds", initials: "LO", time: "2 h", body: "¡Me aceptaron en un hackathon en Berlín! El vuelo cuesta $640 y me falta. Si alguien quiere patrocinarlo, escríbeme. Subiré fotos después.", replies: "48", reposts: "112", likes: "1,2 K" },
+          { name: "Mateo Rivas", handle: "@mateo.makes", initials: "MR", time: "5 h", body: "Mi cortometraje entró a un festival. Necesito el boleto y dos noches. Me encantaría tener un patrocinador. El enlace de pago está en mi perfil.", replies: "23", reposts: "61", likes: "894" },
+          { name: "Nia Brooks", handle: "@nia.runs", initials: "NB", time: "1 d", body: "Clasifiqué al campeonato regional de trail. La inscripción y el viaje cuestan $900. Quien patrocine tendrá su logo en mi camiseta. Prometo compartir los recibos.", replies: "17", reposts: "34", likes: "570" },
+          { name: "Sofia Duarte", handle: "@dev.sofia", initials: "SD", time: "2 d", body: "Varias personas me preguntaron cómo pueden estar seguras de que su dinero va al viaje. La verdad es que todavía no tengo una buena respuesta.", replies: "92", reposts: "205", likes: "2,4 K" },
+        ],
+      },
+      solution: {
+        eyebrow: "[ La solución ]",
+        title: "Un lugar para patrocinar, guardar y verificar.",
+        sub: "Waytern convierte una publicación con buenas intenciones en una campaña con espacios claros, precios justos y dinero que solo se mueve cuando hay pruebas.",
+        items: [
+          { title: "Espacios 3D para patrocinar", body: "Quien patrocina elige un espacio en una laptop, una maleta, una chaqueta o un banner y ve su logo ahí antes de pagar." },
+          { title: "Presupuesto en moneda local", body: "Planifica en EUR, BRL, MXN, GBP o CAD. Reflector FX lo convierte en vivo a USDC en Stellar." },
+          { title: "Escrow por hitos", body: "Trustless Work guarda el USDC en un escrow de Stellar y lo libera solo cuando quien patrocina aprueba la prueba." },
+        ],
+        stats: [
+          { value: 6, label: "superficies 3D" },
+          { value: 5, label: "monedas locales" },
+          { value: 4, label: "pasos hasta liberar" },
+        ],
+        cta: "Explorar campañas",
+      },
+      roadmap: {
+        eyebrow: "[ Cómo funciona y qué sigue ]",
+        titleA: "Del primer despliegue a los ",
+        titleB: "pagos multiactivo.",
+        sub: "Sigue un patrocinio por el escrow y mira hacia dónde va Waytern.",
+        flowTitle: "Cómo funciona un patrocinio",
+        flow: [
+          { label: "01", title: "Despliegue", body: "La campaña recibe su propio contrato de escrow en Stellar. Waytern nunca guarda los fondos." },
+          { label: "02", title: "Fondear USDC", body: "Quien patrocina firma el aporte en su propia wallet y el USDC queda bloqueado." },
+          { label: "03", title: "Prueba", body: "Quien crea comparte la prueba del viaje, del evento o del hito." },
+          { label: "04", title: "Liberación", body: "Quien patrocina aprueba y los fondos van directo a quien creó la campaña." },
+        ],
+        roadTitle: "Hoja de ruta",
+        road: [
+          { label: "Ahora", title: "Testnet activa", body: "Escrows reales, pruebas reales y espacios 3D en Stellar Testnet.", status: "Activo", live: true },
+          { label: "Sigue", title: "Lanzamiento en Mainnet", body: "USDC real en la red pública de Stellar después de la revisión de seguridad.", status: "Planeado", live: false },
+          { label: "Pronto", title: "Planes para creadores y eventos", body: "Perfiles y planes para creadores, organizadores de eventos y equipos.", status: "Planeado", live: false },
+          { label: "Después", title: "Pagos multiactivo", body: "Financia en un activo y paga en el que prefiera quien crea la campaña.", status: "Planeado", live: false },
+        ],
+      },
     },
     cases: {
       eyebrow: "[ Dos formas de usarlo ]",

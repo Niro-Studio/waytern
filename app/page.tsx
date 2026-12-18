@@ -1,6 +1,7 @@
-import { CaseCards, StepCards } from "@/components/landing/CaseCards";
+import { CaseCards } from "@/components/landing/CaseCards";
 import { Featured } from "@/components/landing/Featured";
-import { Hero } from "@/components/landing/Hero";
+import { RoadmapTimeline } from "@/components/landing/RoadmapTimeline";
+import { TernFlightHero } from "@/components/landing/TernFlightHero";
 import { Reveal } from "@/components/landing/motion";
 import { WhyEscrow } from "@/components/landing/WhyEscrow";
 import { getNetwork } from "@/lib/config";
@@ -46,7 +47,7 @@ export default async function HomePage() {
 
   return (
     <main className="lp2">
-      <Hero t={t.hero} />
+      <TernFlightHero t={t} lang={lang} />
 
       <section className="lp2-section" id="cases">
         <Reveal className="lp2-head">
@@ -61,14 +62,7 @@ export default async function HomePage() {
         </Reveal>
       </section>
 
-      <section className="lp2-section" id="how">
-        <Reveal className="lp2-head">
-          <p className="lp2-mono">{t.how.eyebrow}</p>
-          <h2 className="lp2-h2">{t.how.titleA}<span className="lp2-grad">{t.how.titleB}</span></h2>
-          <p className="lp2-sub">{t.how.sub}</p>
-        </Reveal>
-        <StepCards steps={t.how.steps} />
-      </section>
+      <RoadmapTimeline t={t.story.roadmap} />
 
       <Featured cards={featured} t={t.featured} common={t.common} lang={lang} error={databaseError} />
 
