@@ -25,7 +25,8 @@ export const LOCALE: Record<Lang, string> = { en: "en-US", es: "es-ES" };
 type Card = { label: string; title: string; body: string };
 type ExampleText = { title: string; owner: string; place: string; milestones: string[]; closes: string };
 
-type Post = { name: string; handle: string; initials: string; time: string; body: string; replies: string; reposts: string; likes: string };
+/** A real public X post, quoted verbatim and linked to its source. Metrics are the ones shown on X. */
+type Post = { name: string; handle: string; initials: string; url: string; body: string; replies?: string; reposts?: string; quotes?: string; likes?: string; views?: string };
 /** Copy for the three beats of the pinned tern hero. */
 export type HeroStory = {
   scrollHint: string;
@@ -69,9 +70,10 @@ export const DICT: Record<Lang, Dict> = {
           sub: "Every week, people post a goal and a payment link. Sponsors cannot see proof, and creators have no safe place to hold the money.",
           missing: "No proof. No safe place for the funds.",
           posts: [
-            { name: "Luna Ortiz", handle: "@luna.builds", initials: "LO", time: "2h", body: "Got accepted to a hackathon in Berlin! The flight is $640 and I am short. If anyone wants to sponsor it, send me a message. I will post photos after.", replies: "48", reposts: "112", likes: "1.2K" },
-            { name: "Mateo Rivas", handle: "@mateo.makes", initials: "MR", time: "5h", body: "My short film got into a festival. I need a ticket and two nights. Would love a sponsor. Payment link is in my bio.", replies: "23", reposts: "61", likes: "894" },
-            { name: "Sofia Duarte", handle: "@dev.sofia", initials: "SD", time: "2d", body: "A few people asked how they can be sure their money goes to the trip. Honestly, I do not have a good answer yet.", replies: "92", reposts: "205", likes: "2.4K" },
+            { name: "Vincent", handle: "@VynseDev", initials: "V", url: "https://x.com/VynseDev/status/2092544016315306400", body: "I'm selling ad space on my MacBook. 10 sticker spots on the lid, live auction, 14 days. Except I don't own it yet, the auction buys it. Your logo travels with me and gets seen both online and IRL.", replies: "631", reposts: "211", likes: "8.1K", views: "10.4M" },
+            { name: "Priyansh Jain", handle: "@priyansh0327", initials: "PJ", url: "https://x.com/priyansh0327/status/2099796673522483585", body: "I'm selling my suitcase body. Starts a 10-country tour: Dubai, Singapore, Tokyo, Sydney, Berlin, Lisbon, London, Paris, Zurich. Advertise your startup/brand on 14 spots of my suitcase. Bidding starts at $150.", replies: "3", quotes: "4", likes: "5", views: "6.5K" },
+            { name: "xxByte", handle: "@xxByte", initials: "xB", url: "https://x.com/xxByte/status/2098368974538903867", body: "Started as a joke but sold quickly: Offering 6 places to sponsor your logo on my hacking hoodie. I will be in the biggest cyber security events during the cyber week in #Netherlands including One Conference and Hack The Hague.", quotes: "1", likes: "4", views: "352" },
+            { name: "Zetet", handle: "@Zetetzone", initials: "Z", url: "https://x.com/Zetetzone/status/2116530642477281335", body: "my UK visa officially got rejected. no Breakpoint for me this year. huge thanks to @accretion_xyz for offering to sponsor my trip, @SolanaFndn for the creator pass, @SuperteamDE for the Breakpoint ticket.", replies: "88", reposts: "2", likes: "183", views: "15.9K" },
           ],
         },
         solution: {
@@ -197,9 +199,10 @@ export const DICT: Record<Lang, Dict> = {
           sub: "Cada semana alguien publica una meta y un enlace de pago. Quien patrocina no puede ver pruebas, y quien crea no tiene un lugar seguro donde guardar el dinero.",
           missing: "Sin pruebas. Sin un lugar seguro para los fondos.",
           posts: [
-            { name: "Luna Ortiz", handle: "@luna.builds", initials: "LO", time: "2 h", body: "¡Me aceptaron en un hackathon en Berlín! El vuelo cuesta $640 y me falta. Si alguien quiere patrocinarlo, escríbeme. Subiré fotos después.", replies: "48", reposts: "112", likes: "1,2 K" },
-            { name: "Mateo Rivas", handle: "@mateo.makes", initials: "MR", time: "5 h", body: "Mi cortometraje entró a un festival. Necesito el boleto y dos noches. Me encantaría tener un patrocinador. El enlace de pago está en mi perfil.", replies: "23", reposts: "61", likes: "894" },
-            { name: "Sofia Duarte", handle: "@dev.sofia", initials: "SD", time: "2 d", body: "Varias personas me preguntaron cómo pueden estar seguras de que su dinero va al viaje. La verdad es que todavía no tengo una buena respuesta.", replies: "92", reposts: "205", likes: "2,4 K" },
+            { name: "Vincent", handle: "@VynseDev", initials: "V", url: "https://x.com/VynseDev/status/2092544016315306400", body: "I'm selling ad space on my MacBook. 10 sticker spots on the lid, live auction, 14 days. Except I don't own it yet, the auction buys it. Your logo travels with me and gets seen both online and IRL.", replies: "631", reposts: "211", likes: "8.1K", views: "10.4M" },
+            { name: "Priyansh Jain", handle: "@priyansh0327", initials: "PJ", url: "https://x.com/priyansh0327/status/2099796673522483585", body: "I'm selling my suitcase body. Starts a 10-country tour: Dubai, Singapore, Tokyo, Sydney, Berlin, Lisbon, London, Paris, Zurich. Advertise your startup/brand on 14 spots of my suitcase. Bidding starts at $150.", replies: "3", quotes: "4", likes: "5", views: "6.5K" },
+            { name: "xxByte", handle: "@xxByte", initials: "xB", url: "https://x.com/xxByte/status/2098368974538903867", body: "Started as a joke but sold quickly: Offering 6 places to sponsor your logo on my hacking hoodie. I will be in the biggest cyber security events during the cyber week in #Netherlands including One Conference and Hack The Hague.", quotes: "1", likes: "4", views: "352" },
+            { name: "Zetet", handle: "@Zetetzone", initials: "Z", url: "https://x.com/Zetetzone/status/2116530642477281335", body: "my UK visa officially got rejected. no Breakpoint for me this year. huge thanks to @accretion_xyz for offering to sponsor my trip, @SolanaFndn for the creator pass, @SuperteamDE for the Breakpoint ticket.", replies: "88", reposts: "2", likes: "183", views: "15.9K" },
           ],
         },
         solution: {
