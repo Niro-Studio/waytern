@@ -16,9 +16,12 @@ const mix = (a: THREE.Color, b: THREE.Color, t: number) => a.clone().lerp(b, t);
 
 /** Deep blue morning at the start, golden hour at the end. Palette colors only. */
 const SKY: SkyKey[] = [
-  { p: 0, zenith: mix(PENN, MARIAN, 0.3), mid: MARIAN.clone(), horizon: LINEN.clone(), sun: 0.1 },
-  { p: 0.45, zenith: mix(MARIAN, PENN, 0.3), mid: mix(MARIAN, SANDY, 0.3), horizon: mix(SANDY, LINEN, 0.5), sun: 0.5 },
-  { p: 1, zenith: mix(MARIAN, PENN, 0.1), mid: mix(MARIAN, SANDY, 0.58), horizon: mix(SANDY, PUMPKIN, 0.4), sun: 1 },
+  // Beat 1: deep Penn to Marian Blue, only a faint warm line at the horizon.
+  { p: 0, zenith: PENN.clone(), mid: mix(PENN, MARIAN, 0.5), horizon: mix(MARIAN, LINEN, 0.14), sun: 0.1 },
+  // Beat 2: the sunrise starts to climb.
+  { p: 0.5, zenith: mix(PENN, MARIAN, 0.8), mid: mix(MARIAN, SANDY, 0.2), horizon: mix(SANDY, LINEN, 0.3), sun: 0.6 },
+  // Beat 3: Marian above, Sandy Brown and Pumpkin low, a Linen glow at the horizon.
+  { p: 1, zenith: MARIAN.clone(), mid: mix(MARIAN, SANDY, 0.36), horizon: mix(PUMPKIN, LINEN, 0.3), sun: 1 },
 ];
 
 function skyAt(progress: number, out: { zenith: THREE.Color; mid: THREE.Color; horizon: THREE.Color; sun: number }) {
@@ -208,7 +211,7 @@ function buildTern(): TernRig {
   glowLight.position.set(0, -0.7, 0.2);
   model.add(glowLight);
 
-  model.scale.setScalar(1.45);
+  model.scale.setScalar(1.2);
   return { root, model, wings, glow, dispose: () => disposables.forEach((item) => item.dispose()) };
 }
 
@@ -325,6 +328,7 @@ function buildSky() {
       uHorizon: { value: new THREE.Color() },
       uSunDir: { value: new THREE.Vector3(0.1, 0.16, -1).normalize() },
       uSun: { value: 0 },
+      uTime: { value: 0 },
     },
     vertexShader: `
       varying vec3 vDir;
@@ -339,13 +343,38 @@ function buildSky() {
       uniform vec3 uHorizon;
       uniform vec3 uSunDir;
       uniform float uSun;
+      uniform float uTime;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+      }
+      float fbm(vec2 p) {
+        float v = 0.0;
+        float a = 0.5;
+        for (int i = 0; i < 5; i++) {
+          v += a * noise(p);
+          p = p * 2.03 + vec2(17.1, 9.2);
+          a *= 0.5;
+        }
+        return v;
+      }
       void main() {
         vec3 d = normalize(vDir);
         float up = max(d.y, 0.0);
-        vec3 c = mix(uHorizon, uMid, smoothstep(0.0, 0.4, up));
-        c = mix(c, uZenith, smoothstep(0.28, 0.95, up));
+        vec3 c = mix(uHorizon, uMid, smoothstep(0.0, 0.22, up));
+        c = mix(c, uZenith, smoothstep(0.1, 0.62, up));
         float glow = pow(max(dot(d, normalize(uSunDir)), 0.0), 5.0);
         c = mix(c, vec3(1.0, 0.62, 0.3), glow * uSun * 0.5);
+        // Wispy high altitude haze: stretched fbm streaks, lit by the horizon colour.
+        vec2 q = d.xz / (d.y + 0.42);
+        float wisp = fbm(vec2(q.x * 0.9 + uTime, q.y * 2.6 - uTime * 0.4));
+        float streak = smoothstep(0.46, 0.86, wisp) * smoothstep(0.04, 0.4, d.y) * (1.0 - smoothstep(0.75, 1.0, d.y));
+        c = mix(c, mix(uHorizon, vec3(1.0, 0.93, 0.88), 0.5), streak * 0.3);
+        // Soft tonal mottling so no part of the sky is a flat gradient.
+        c *= 0.94 + 0.12 * fbm(q * 1.4 + 4.0);
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
       }`,
@@ -383,7 +412,7 @@ export default function TernScene3D({ progress, onFail, ariaLabel }: { progress:
     el.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(LINEN.clone(), 0.012);
+    scene.fog = new THREE.FogExp2(MARIAN.clone(), 0.012);
     const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 320);
     const path = buildPath();
     const pathLength = path.getLength();
@@ -410,6 +439,8 @@ export default function TernScene3D({ progress, onFail, ariaLabel }: { progress:
 
     const clouds = buildClouds(path);
     scene.add(clouds.mesh);
+    const cloudMaterial = clouds.mesh.material as THREE.MeshStandardMaterial;
+    const cloudTint = new THREE.Color();
     const ribbon = buildRibbon();
     scene.add(ribbon.mesh);
 
@@ -519,7 +550,7 @@ export default function TernScene3D({ progress, onFail, ariaLabel }: { progress:
       camTarget.addScaledVector(side, mouse.x * 0.8);
       camTarget.y -= mouse.y * 0.4;
       lookGoal.copy(tern.root.position).addScaledVector(tangent, 2.2);
-      lookGoal.y -= 1.2;
+      lookGoal.y += 1.5;
       if (!initialised) {
         camera.position.copy(camTarget);
         look.copy(lookGoal);
@@ -537,12 +568,17 @@ export default function TernScene3D({ progress, onFail, ariaLabel }: { progress:
       (skyUniforms.uMid!.value as THREE.Color).copy(colours.mid);
       (skyUniforms.uHorizon!.value as THREE.Color).copy(colours.horizon);
       skyUniforms.uSun!.value = colours.sun;
+      skyUniforms.uTime!.value = time * 0.012;
       sky.mesh.position.copy(camera.position);
-      (scene.fog as THREE.FogExp2).color.copy(colours.horizon);
+      (scene.fog as THREE.FogExp2).color.copy(colours.horizon).lerp(colours.mid, 0.5);
       hemi.color.copy(LINEN).lerp(colours.mid, 0.12);
       hemi.groundColor.copy(colours.horizon).lerp(LINEN, 0.5);
       key.color.copy(LINEN).lerp(SANDY, smooth * 0.9);
       key.intensity = 2.1 - smooth * 0.3;
+      // Clouds take the light of the hour: cool blue at first, warm sunrise at the end.
+      cloudTint.copy(colours.mid).lerp(colours.horizon, smooth);
+      cloudMaterial.color.copy(LINEN).lerp(cloudTint, 0.34);
+      cloudMaterial.emissive.copy(colours.horizon).lerp(MARIAN, 0.45 * (1 - smooth));
 
       // Contrail: the spline just behind the tern, widest near it and fading out.
       const length = 11 / pathLength;

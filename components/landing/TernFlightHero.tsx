@@ -1,8 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "framer-motion";
+import { motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
+import { HeroCanvas } from "@/components/landing/HeroCanvas";
 import { SplitText, TiltedCard } from "@/components/landing/motion";
 import type { Dict } from "@/lib/i18n";
 
@@ -85,6 +86,51 @@ function PostCard({ post }: { post: PostData }) {
 }
 
 /**
+ * The compact halftone banner that closes the hero. It keeps the original hero behaviour:
+ * a mouse parallax on the illustration and the pointer reactive halftone canvas (touch too).
+ */
+function HeroBand({ sub, explore }: { sub: string; explore: string }) {
+  const reduce = useReducedMotion();
+  const host = useRef<HTMLElement>(null);
+  const mx = useMotionValue(0);
+  const my = useMotionValue(0);
+  const x = useSpring(mx, { stiffness: 70, damping: 18, mass: 0.6 });
+  const y = useSpring(my, { stiffness: 70, damping: 18, mass: 0.6 });
+
+  useEffect(() => {
+    const el = host.current;
+    if (!el || reduce) return;
+    const move = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
+      const rect = el.getBoundingClientRect();
+      mx.set(((event.clientX - rect.left) / rect.width - 0.5) * -16);
+      my.set(((event.clientY - rect.top) / rect.height - 0.5) * -16);
+    };
+    const leave = () => {
+      mx.set(0);
+      my.set(0);
+    };
+    el.addEventListener("pointermove", move, { passive: true });
+    el.addEventListener("pointerleave", leave);
+    return () => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerleave", leave);
+    };
+  }, [reduce, mx, my]);
+
+  return (
+    <aside className="tf-band" ref={host} aria-label={sub}>
+      <motion.img src="/brand/hero-halftone.jpg" alt="" aria-hidden="true" width={1280} height={720} loading="lazy" draggable={false} style={{ x, y }} />
+      <HeroCanvas />
+      <div className="tf-band-in">
+        <p>{sub}</p>
+        <a className="lp2-btn white" href="#campaigns">{explore}</a>
+      </div>
+    </aside>
+  );
+}
+
+/**
  * The landing hero. In 3D mode a tall track pins a full viewport stage while a tern flies a spline into the clouds.
  * Scroll drives three beats: the pitch, the problem and the solution. On narrow screens, with reduced motion,
  * or without WebGL, the same copy is stacked over a plain gradient sky.
@@ -149,15 +195,7 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
   );
 
 
-  const band = (
-    <aside className="tf-band" aria-label={t.sub}>
-      <img src="/brand/hero-halftone.jpg" alt="" aria-hidden="true" width={1280} height={720} loading="lazy" draggable={false} />
-      <div className="tf-band-in">
-        <p>{t.sub}</p>
-        <a className="lp2-btn white" href="#campaigns">{t.explore}</a>
-      </div>
-    </aside>
-  );
+  const band = <HeroBand sub={t.sub} explore={t.explore} />;
 
   if (mode !== "3d") {
     return (
@@ -183,7 +221,6 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
         <div className="tf-sky" aria-hidden="true" />
         <TernScene3D progress={scrollYProgress} onFail={fallback} ariaLabel={story.sceneLabel} />
         <div className="tf-grain" aria-hidden="true" />
-        <div className="tf-scrim" aria-hidden="true" />
 
         <Beat progress={scrollYProgress} range={[0, 0, 0.12, 0.24]} startVisible className="tf-stop tf-stop-pitch" label={t.words.join(" ")}>
           {pitch}
