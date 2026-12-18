@@ -1,5 +1,5 @@
 import { AppError } from "@/lib/errors";
-import { isDataUrl, isSafeDataImage } from "@/lib/image-url";
+import { isDataUrl, isSafeDataImage, isSvgImage } from "@/lib/image-url";
 
 export function assertHttpUrl(value: string, label: string): string {
   const trimmed = value.trim();
@@ -18,9 +18,12 @@ export function assertHttpUrl(value: string, label: string): string {
 /** An http(s) URL or an uploaded image (data URL). `noun` reads in the sentence, for example "cover image". */
 export function assertImageUrl(value: string, urlLabel: string, noun: string): string {
   const trimmed = value.trim();
+  if (isSvgImage(trimmed)) {
+    throw new AppError("INVALID_IMAGE", `The ${noun} cannot be an SVG. Use a PNG, JPEG, WebP or GIF image under 500 KB.`, 400);
+  }
   if (isDataUrl(trimmed)) {
     if (!isSafeDataImage(trimmed)) {
-      throw new AppError("INVALID_IMAGE", `The ${noun} must be an https link or a PNG, JPEG, WebP or SVG image under 500 KB.`, 400);
+      throw new AppError("INVALID_IMAGE", `The ${noun} must be an https link or a PNG, JPEG, WebP or GIF image under 500 KB.`, 400);
     }
     return trimmed;
   }

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { jsonError, parseBody, readJson } from "@/lib/api";
 import { isEscrowConfigured } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
+import { requireSessionFor } from "@/lib/domain/session";
 import { reserveCampaign } from "@/lib/domain/fund-campaign";
 import { liveProbe } from "@/lib/domain/live";
 import { AppError } from "@/lib/errors";
@@ -27,12 +28,13 @@ function optionalUrl(value: string | undefined, label: string): string | null {
 /** Reserves every milestone of the campaign for one sponsor, so one multi-release escrow can hold them all. */
 export async function POST(request: Request, context: { params: Promise<{ slug: string }> }) {
   try {
+    const { slug } = await context.params;
+    const body = parseBody(schema, await readJson(request));
+    requireSessionFor(request, body.sponsorAddress);
     if (!isEscrowConfigured()) {
       console.info("ESCROW_NOT_CONFIGURED");
       throw new AppError("ESCROW_NOT_CONFIGURED", SPONSORING_PREVIEW_NOTE, 503);
     }
-    const { slug } = await context.params;
-    const body = parseBody(schema, await readJson(request));
     const reserved = await reserveCampaign(
       getDb(),
       {

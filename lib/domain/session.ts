@@ -54,6 +54,15 @@ export function requireSession(request: Request, now = Date.now()): string {
   return address;
 }
 
+/** Guard for endpoints that act as one wallet. 401 without a session, 403 when the session belongs to another address. */
+export function requireSessionFor(request: Request, address: string, now = Date.now()): string {
+  const signedIn = requireSession(request, now);
+  if (signedIn !== address) {
+    throw new AppError("SESSION_MISMATCH", "Sign in with the wallet you are acting as.", 403);
+  }
+  return signedIn;
+}
+
 export function sessionCookie(token: string): string {
   return `${SESSION_COOKIE}=${token}; Path=/; Max-Age=${SESSION_TTL_SECONDS}; HttpOnly; Secure; SameSite=Lax`;
 }

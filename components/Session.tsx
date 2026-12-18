@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useI18n } from "@/components/I18n";
+import { registerSessionEnsurer } from "@/components/escrow-client";
 import { useToast } from "@/components/Toast";
 import { connectFreighter, signOwnershipMessage } from "@/components/wallet";
 import type { ProfileView } from "@/lib/domain/profiles";
@@ -52,10 +53,9 @@ export function SessionProvider({
     setSkipped(window.sessionStorage.getItem(SKIP_KEY) === address);
   }, [address]);
 
-  const signIn = useCallback(async () => {
+  const completeSignIn = useCallback(async (wallet: string, quiet = false) => {
     setBusy(true);
     try {
-      const wallet = await connectFreighter(network.name);
       const challengeRes = await fetch("/api/auth/challenge", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -73,7 +73,7 @@ export function SessionProvider({
       if (!verifyRes.ok) throw new Error(verified.error?.message ?? t.auth.signInFail);
       setAddress(verified.address);
       setProfileState(verified.profile ?? null);
-      toast.push("success", t.auth.signedIn);
+      if (!quiet) toast.push("success", t.auth.signedIn);
       return verified.address as string;
     } catch (caught) {
       toast.push("error", caught instanceof Error ? err(caught.message) : t.auth.signInFail);
@@ -82,6 +82,23 @@ export function SessionProvider({
       setBusy(false);
     }
   }, [network, t, err, toast]);
+
+  const signIn = useCallback(async () => {
+    let wallet: string;
+    try {
+      wallet = await connectFreighter(network.name);
+    } catch (caught) {
+      toast.push("error", caught instanceof Error ? err(caught.message) : t.auth.signInFail);
+      return null;
+    }
+    return completeSignIn(wallet);
+  }, [network, t, err, toast, completeSignIn]);
+
+  // Lets sponsor and escrow calls start the wallet sign-in for the address they act as, then retry.
+  useEffect(() => {
+    registerSessionEnsurer(async (wallet) => (await completeSignIn(wallet, true)) === wallet);
+    return () => registerSessionEnsurer(null);
+  }, [completeSignIn]);
 
   const signOut = useCallback(async () => {
     await fetch("/api/auth/logout", { method: "POST" });

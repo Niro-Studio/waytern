@@ -45,7 +45,7 @@ export const profileSchema = z.object({
   role: z.enum(PROFILE_ROLES, { message: "Choose a role." }),
   displayName: z.string().trim().min(2, "Enter a name of at least 2 characters.").max(60, "The name must be 60 characters or fewer."),
   bio: z.preprocess(blank, z.string().trim().max(280, "The bio must be 280 characters or fewer.").optional()),
-  avatarUrl: avatarImage("The avatar must be an https link or a PNG, JPEG, WebP or SVG image under 500 KB."),
+  avatarUrl: avatarImage("The avatar must be an https link or a PNG, JPEG, WebP or GIF image under 500 KB."),
   websiteUrl: httpsUrl("The website must be an https URL."),
   xHandle: z.preprocess(
     (value) => (typeof value === "string" ? value.trim() || undefined : value),

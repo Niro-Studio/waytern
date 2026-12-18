@@ -2,6 +2,7 @@ import { z } from "zod";
 import { jsonError, parseBody, readJson } from "@/lib/api";
 import { isEscrowConfigured } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
+import { requireSessionFor } from "@/lib/domain/session";
 import { liveProbe } from "@/lib/domain/live";
 import { reserveSpot } from "@/lib/domain/reserve";
 import { AppError } from "@/lib/errors";
@@ -26,12 +27,13 @@ function optionalUrl(value: string | undefined, label: string): string | null {
 
 export async function POST(request: Request, context: { params: Promise<{ spotId: string }> }) {
   try {
+    const { spotId } = await context.params;
+    const body = parseBody(schema, await readJson(request));
+    requireSessionFor(request, body.sponsorAddress);
     if (!isEscrowConfigured()) {
       console.info("ESCROW_NOT_CONFIGURED");
       throw new AppError("ESCROW_NOT_CONFIGURED", SPONSORING_PREVIEW_NOTE, 503);
     }
-    const { spotId } = await context.params;
-    const body = parseBody(schema, await readJson(request));
     const reserved = await reserveSpot(
       getDb(),
       {
