@@ -51,7 +51,7 @@ export function relativeTime(iso: string, now = Date.now()): string {
 }
 
 export const SPONSORING_PREVIEW_NOTE =
-  "Sponsoring isn't open on this preview yet. The testnet escrow isn't connected.";
+  "Sponsoring isn't open on this preview yet.";
 
 export const RECOGNITION_NOTE =
   "The escrow releases on proof of the trip (booking, ticket or event acceptance); the recognition is delivered by the builder. Presence, not performance: no impressions or clicks are promised.";

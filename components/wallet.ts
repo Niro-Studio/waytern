@@ -29,7 +29,7 @@ async function loadKit(networkName: NetworkName) {
 }
 
 export const METAMASK_TESTNET_MESSAGE =
-  "MetaMask on Stellar may require Mainnet and does not support this Testnet network. Use Varial for Testnet.";
+  "MetaMask on Stellar may require Mainnet and does not support this network. Use Varial.";
 
 const UNSUPPORTED_NETWORK = /unsupported.*(network|chain)|(network|chain).*(not supported|unsupported|unrecognized|mismatch)|wrong network/i;
 

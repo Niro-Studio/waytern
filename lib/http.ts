@@ -1,4 +1,5 @@
 import { AppError } from "@/lib/errors";
+import { isDataUrl, isSafeDataImage } from "@/lib/image-url";
 
 export function assertHttpUrl(value: string, label: string): string {
   const trimmed = value.trim();
@@ -12,4 +13,16 @@ export function assertHttpUrl(value: string, label: string): string {
     throw new AppError("INVALID_URL", `${label} must start with http:// or https://.`, 400);
   }
   return trimmed;
+}
+
+/** An http(s) URL or an uploaded image (data URL). `noun` reads in the sentence, for example "cover image". */
+export function assertImageUrl(value: string, urlLabel: string, noun: string): string {
+  const trimmed = value.trim();
+  if (isDataUrl(trimmed)) {
+    if (!isSafeDataImage(trimmed)) {
+      throw new AppError("INVALID_IMAGE", `The ${noun} must be an https link or a PNG, JPEG, WebP or SVG image under 500 KB.`, 400);
+    }
+    return trimmed;
+  }
+  return assertHttpUrl(trimmed, urlLabel);
 }

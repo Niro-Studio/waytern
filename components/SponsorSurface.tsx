@@ -6,6 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { fill, useI18n } from "@/components/I18n";
 import { scrollToSponsor } from "@/components/SpotPickButton";
 import { FlatSurface } from "@/components/SurfaceFlat";
+import { isDisplayableImage } from "@/lib/image-url";
 import type { SponsorSurface as Surface } from "@/lib/sponsor-surface";
 
 export type SurfaceSpot = {
@@ -32,7 +33,7 @@ export function useSurfacePreviewSetter(spotId: string, active: boolean, name: s
   const setPreview = ctx?.setPreview;
   useEffect(() => {
     if (!setPreview) return;
-    const clean = logoUrl.trim().startsWith("https://") ? logoUrl.trim() : "";
+    const clean = isDisplayableImage(logoUrl) ? logoUrl.trim() : "";
     setPreview(active && (name.trim() || clean) ? { spotId, name: name.trim(), logoUrl: clean } : null);
     return () => setPreview(null);
   }, [setPreview, spotId, active, name, logoUrl]);

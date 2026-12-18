@@ -383,18 +383,3 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
   .tf-3d .tf-stop-solution .tf-lead { display: none; }
   .tf-hint { bottom: 84px; }
 }
-
-/* Ambient motion for the closing band: slow waves and wind gusts drifting across the illustration */
-.tf-wind { position: absolute; left: 0; bottom: 0; z-index: 1; width: 200%; height: 100%; pointer-events: none; }
-.tf-wave { stroke: rgba(246, 233, 224, 0.5); stroke-width: 2; animation: tf-drift 16s linear infinite; }
-.tf-wave-2 { stroke: rgba(253, 113, 24, 0.4); stroke-width: 2.5; animation-duration: 24s; animation-direction: reverse; }
-.tf-gust { stroke: rgba(255, 255, 255, 0.32); stroke-width: 2; stroke-dasharray: 90 510; animation: tf-gust 7s linear infinite; }
-.tf-gust-2 { stroke-dasharray: 60 540; animation-duration: 9s; animation-delay: -3s; opacity: 0.8; }
-.tf-gust-3 { stroke-dasharray: 120 480; animation-duration: 11s; animation-delay: -6s; opacity: 0.6; }
-@keyframes tf-drift { to { transform: translateX(-1200px); } }
-@keyframes tf-gust { to { stroke-dashoffset: -1200; } }
-.tf-wave { transform-box: view-box; }
-@media (prefers-reduced-motion: reduce) { .tf-wave, .tf-gust { animation: none; } }
-
-@media (min-width: 768px) { .tf-3d .tf-post p { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; } }
-.tf-static .tf-post p { display: block; }

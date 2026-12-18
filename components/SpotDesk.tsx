@@ -1,5 +1,6 @@
 "use client";
 
+import { ImageUploadField } from "@/components/ImageUploadField";
 import { useSurfacePreviewSetter } from "@/components/SponsorSurface";
 import { useSponsorPrefill } from "@/components/Session";
 import { useMemo, useState } from "react";
@@ -244,10 +245,7 @@ export function SpotDesk({
             {d.siteUrl}
             <input value={sponsorUrl} type="url" placeholder="https://" onChange={(event) => setSponsorUrl(event.target.value)} />
           </label>
-          <label>
-            {d.logoUrl}
-            <input value={sponsorLogoUrl} type="url" placeholder="https://" onChange={(event) => setSponsorLogoUrl(event.target.value)} />
-          </label>
+          <ImageUploadField kind="logo" label={d.logoUrl} value={sponsorLogoUrl} onChange={setSponsorLogoUrl} />
           <label>
             {d.recognitionLabel}
             <input value={recognitionNote} maxLength={140} placeholder={d.recognitionPlaceholder} onChange={(event) => setRecognitionNote(event.target.value)} />

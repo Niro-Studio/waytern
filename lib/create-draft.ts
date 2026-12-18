@@ -1,4 +1,5 @@
 import { campaignUsdcIssue, toCents } from "@/lib/money";
+import { isDataUrl, isSafeDataImage } from "@/lib/image-url";
 
 export type SpotDraft = {
   name: string;
@@ -37,6 +38,8 @@ export function deadlineIssue(value: string, now = Date.now()): string | null {
   if (deadline.getTime() > limit.getTime()) return "The deadline must be within 1 year.";
   return null;
 }
+
+const COVER_IMAGE_MESSAGE = "The cover image must be an https link or a PNG, JPEG, WebP or SVG image under 500 KB.";
 
 function httpUrlMessage(value: string, emptyMessage: string, label: string): string | null {
   const trimmed = value.trim();
@@ -162,7 +165,9 @@ export function firstGenericIssue(draft: GenericDraft, through: 1 | 2 = 2, now =
       const deadline = deadlineIssue(draft.deadline, now);
       if (deadline) return { step: 1, field: "deadline", message: deadline };
     }
-    if (draft.coverUrl.trim()) {
+    if (draft.coverUrl.trim() && isDataUrl(draft.coverUrl)) {
+      if (!isSafeDataImage(draft.coverUrl)) return { step: 1, field: "coverUrl", message: COVER_IMAGE_MESSAGE };
+    } else if (draft.coverUrl.trim()) {
       const cover = httpUrlMessage(draft.coverUrl, "Cover image URL must be an http(s) URL.", "Cover image URL");
       if (cover) return { step: 1, field: "coverUrl", message: cover };
     }

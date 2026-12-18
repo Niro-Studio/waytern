@@ -4,7 +4,8 @@ import { z } from "zod";
 import { campaigns, spots, type Campaign, type Spot } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/client";
 import { AppError } from "@/lib/errors";
-import { assertHttpUrl } from "@/lib/http";
+import { assertHttpUrl, assertImageUrl } from "@/lib/http";
+import { MAX_IMAGE_FIELD_LENGTH } from "@/lib/image-url";
 import { campaignSlug } from "@/lib/ids";
 import { ALL_CATEGORIES, PROOF_TYPES, TRAVEL, isTravel, typeOfCategory, type Category } from "@/lib/categories";
 import { deadlineIssue } from "@/lib/create-draft";
@@ -39,7 +40,7 @@ export const createCampaignSchema = z
     purpose: z.string().trim().max(2000, "The description must be 2000 characters or fewer."),
     budgetUsdc: optionalText(24, "Enter a budget in USDC."),
     deadline: optionalText(80, "The deadline is not a valid date."),
-    coverUrl: optionalText(500, "The cover image URL must be 500 characters or fewer."),
+    coverUrl: optionalText(MAX_IMAGE_FIELD_LENGTH, "The cover image URL is too long."),
     sponsorSurface: z.enum(SURFACES, { message: "Choose a valid item to carry your sponsors on." }).nullish(),
     evidenceUrl: optionalText(500, "The eligibility link must be 500 characters or fewer."),
     releaseCondition: optionalText(1000, "The release condition must be 1000 characters or fewer."),
@@ -118,7 +119,7 @@ export function buildCampaignValues(input: CreateCampaignInput, now: Date) {
   }
   const eventUrl = travel ? assertHttpUrl(input.eventUrl ?? "", "Event URL") : null;
   const evidenceUrl = travel ? assertHttpUrl(input.evidenceUrl ?? "", "Eligibility evidence URL") : null;
-  const coverUrl = input.coverUrl?.trim() ? assertHttpUrl(input.coverUrl, "Cover image URL") : null;
+  const coverUrl = input.coverUrl?.trim() ? assertImageUrl(input.coverUrl, "Cover image URL", "cover image") : null;
   let deadline: Date | null = null;
   if (travel || input.deadline?.trim()) {
     const deadlineMessage = deadlineIssue(input.deadline ?? "", now.getTime());

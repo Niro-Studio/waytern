@@ -9,6 +9,8 @@ import { PROFILE_ROLES, type ProfileRole } from "@/lib/profile-roles";
 export { PROFILE_ROLES };
 export type { ProfileRole };
 
+import { MAX_IMAGE_FIELD_LENGTH, isDisplayableImage, isSafeDataImage } from "@/lib/image-url";
+
 const blank = (value: unknown) => (typeof value === "string" && value.trim() === "" ? undefined : value);
 
 const httpsUrl = (message: string) =>
@@ -28,11 +30,22 @@ const httpsUrl = (message: string) =>
       .optional(),
   );
 
+const avatarImage = (message: string) =>
+  z.preprocess(
+    blank,
+    z
+      .string()
+      .trim()
+      .max(MAX_IMAGE_FIELD_LENGTH, message)
+      .refine((value) => isDisplayableImage(value) && (isSafeDataImage(value) || value.length <= 500), message)
+      .optional(),
+  );
+
 export const profileSchema = z.object({
   role: z.enum(PROFILE_ROLES, { message: "Choose a role." }),
   displayName: z.string().trim().min(2, "Enter a name of at least 2 characters.").max(60, "The name must be 60 characters or fewer."),
   bio: z.preprocess(blank, z.string().trim().max(280, "The bio must be 280 characters or fewer.").optional()),
-  avatarUrl: httpsUrl("The avatar must be an https URL."),
+  avatarUrl: avatarImage("The avatar must be an https link or a PNG, JPEG, WebP or SVG image under 500 KB."),
   websiteUrl: httpsUrl("The website must be an https URL."),
   xHandle: z.preprocess(
     (value) => (typeof value === "string" ? value.trim() || undefined : value),

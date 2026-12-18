@@ -1,5 +1,6 @@
 "use client";
 
+import { ImageUploadField } from "@/components/ImageUploadField";
 import { SurfacePicker } from "@/components/SurfacePicker";
 import type { SponsorSurface } from "@/lib/sponsor-surface";
 import { useMemo, useState } from "react";
@@ -244,11 +245,7 @@ export function GenericCampaignForm({
           <input data-field="deadline" name="deadline" type="datetime-local" value={deadline} aria-invalid={invalid("deadline")} onChange={(event) => setDeadline(event.target.value)} />
           {fieldError("deadline")}
         </label>
-        <label>
-          {t.cover}
-          <input data-field="coverUrl" name="coverUrl" type="url" placeholder="https://" value={coverUrl} aria-invalid={invalid("coverUrl")} onChange={(event) => setCoverUrl(event.target.value)} />
-          {fieldError("coverUrl")}
-        </label>
+        <ImageUploadField kind="cover" label={t.cover} fieldName="coverUrl" value={coverUrl} onChange={setCoverUrl} invalid={invalid("coverUrl")} error={fieldError("coverUrl")} />
         <SurfacePicker type={typeOfCategory(category)} value={surface} onChange={setSurface} />
         <button type="button" className="btn primary" onClick={() => go(2)}>{t.continue}</button>
       </div>
