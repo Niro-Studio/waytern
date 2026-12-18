@@ -152,6 +152,24 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
   const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
   const hintOpacity = useTransform(scrollYProgress, [0, 0.08], [1, 0]);
   const story = t.story;
+  // The intro cover (IntroCover) hides the page while the scene loads. The copy waits for its "reveal"
+  // so the headline animation plays when the cover lifts. A cap keeps the page usable without the cover.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const w = window as unknown as { __tfReveal?: boolean };
+    if (w.__tfReveal) setReady(true);
+    const on = () => setReady(true);
+    window.addEventListener("tf:reveal", on);
+    const cap = window.setTimeout(on, 6000);
+    return () => {
+      window.removeEventListener("tf:reveal", on);
+      window.clearTimeout(cap);
+    };
+  }, []);
+  const markReady = () => {
+    (window as unknown as { __tfSceneReady?: boolean }).__tfSceneReady = true;
+    window.dispatchEvent(new Event("tf:scene"));
+  };
 
   const pitch = (
     <div className="tf-copy tf-center">
@@ -227,12 +245,12 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
   return (
     <>
     <section className="tf tf-3d" data-mode="3d" ref={track}>
-      <div className="tf-stage">
+      <div className="tf-stage" data-ready={ready ? "true" : "false"}>
         <div className="tf-sky" aria-hidden="true" />
-        <TernScene3D progress={scrollYProgress} onFail={fallback} ariaLabel={story.sceneLabel} />
+        <TernScene3D progress={scrollYProgress} onFail={() => { markReady(); fallback(); }} onReady={markReady} ariaLabel={story.sceneLabel} />
         <div className="tf-grain" aria-hidden="true" />
 
-        <Beat progress={scrollYProgress} range={[0, 0, 0.12, 0.24]} startVisible className="tf-stop tf-stop-pitch" label={t.words.join(" ")}>
+        <Beat key={ready ? "in" : "wait"} progress={scrollYProgress} range={[0, 0, 0.12, 0.24]} startVisible className="tf-stop tf-stop-pitch" label={t.words.join(" ")}>
           {pitch}
         </Beat>
         <Beat progress={scrollYProgress} range={[0.26, 0.36, 0.55, 0.65]} className="tf-stop tf-stop-problem" label={story.problem.title}>
