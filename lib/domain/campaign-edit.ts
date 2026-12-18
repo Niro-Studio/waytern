@@ -5,7 +5,8 @@ import { z } from "zod";
 import { campaigns, spots, sponsorships, type Campaign } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/client";
 import { AppError } from "@/lib/errors";
-import { assertHttpUrl } from "@/lib/http";
+import { assertHttpUrl, assertImageUrl } from "@/lib/http";
+import { MAX_IMAGE_FIELD_LENGTH } from "@/lib/image-url";
 import { buildCampaignValues, createCampaignSchema } from "@/lib/domain/campaigns";
 import { reconcileSpot, type ChainProbe } from "@/lib/domain/reserve";
 import { isTravel, type Category } from "@/lib/categories";
@@ -64,15 +65,15 @@ const lockedSchema = z.object({
     .min(10, "Describe the campaign in a sentence or two.")
     .max(2000, "The description must be 2000 characters or fewer.")
     .optional(),
-  coverUrl: urlOrNull("The cover image URL"),
+  coverUrl: z.union([z.string().trim().max(MAX_IMAGE_FIELD_LENGTH, "The cover image URL is too long."), z.null()]).optional(),
   eventUrl: urlOrNull("The event URL"),
   evidenceUrl: urlOrNull("The evidence URL"),
 });
 
-function link(value: string | null | undefined, label: string): string | null | undefined {
+function link(value: string | null | undefined, label: string, image?: string): string | null | undefined {
   if (value === undefined) return undefined;
   if (value === null || value.trim() === "") return null;
-  return assertHttpUrl(value, label);
+  return image ? assertImageUrl(value, label, image) : assertHttpUrl(value, label);
 }
 
 async function updateLimited(db: Database, campaign: Campaign, body: Record<string, unknown>): Promise<Campaign> {
@@ -86,7 +87,7 @@ async function updateLimited(db: Database, campaign: Campaign, body: Record<stri
   }
   const patch: Partial<typeof campaigns.$inferInsert> = {};
   if (parsed.data.purpose !== undefined) patch.purpose = parsed.data.purpose;
-  const cover = link(parsed.data.coverUrl, "Cover image URL");
+  const cover = link(parsed.data.coverUrl, "Cover image URL", "cover image");
   if (cover !== undefined) patch.coverUrl = cover;
   const event = link(parsed.data.eventUrl, "Event URL");
   if (event !== undefined) {

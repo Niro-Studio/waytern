@@ -1,6 +1,6 @@
 import { CaseCards, StepCards } from "@/components/landing/CaseCards";
 import { Featured } from "@/components/landing/Featured";
-import { Hero } from "@/components/landing/Hero";
+import { TernFlightHero } from "@/components/landing/TernFlightHero";
 import { Reveal } from "@/components/landing/motion";
 import { WhyEscrow } from "@/components/landing/WhyEscrow";
 import { getNetwork } from "@/lib/config";
@@ -46,7 +46,7 @@ export default async function HomePage() {
 
   return (
     <main className="lp2">
-      <Hero t={t.hero} />
+      <TernFlightHero t={t.hero} />
 
       <section className="lp2-section" id="cases">
         <Reveal className="lp2-head">

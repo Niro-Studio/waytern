@@ -1,5 +1,6 @@
 "use client";
 
+import { ImageUploadField } from "@/components/ImageUploadField";
 import { SurfacePicker } from "@/components/SurfacePicker";
 import { SurfaceViewer } from "@/components/SponsorSurface";
 import type { SponsorSurface } from "@/lib/sponsor-surface";
@@ -73,6 +74,7 @@ export function CreateCampaignForm({
   const [purpose, setPurpose] = useState("");
   const [budgetUsdc, setBudgetUsdc] = useState("800");
   const [deadline, setDeadline] = useState("");
+  const [coverUrl, setCoverUrl] = useState("");
   const [evidenceUrl, setEvidenceUrl] = useState("");
   const [surface, setSurface] = useState<SponsorSurface | null>(null);
   const [releaseCondition, setReleaseCondition] = useState(t.releaseDefault);
@@ -174,6 +176,7 @@ export function CreateCampaignForm({
         purpose,
         budgetUsdc,
         deadline: new Date(deadline).toISOString(),
+        coverUrl: coverUrl.trim() || undefined,
         evidenceUrl,
         releaseCondition,
         spots,
@@ -215,7 +218,7 @@ export function CreateCampaignForm({
     title: eventName || t.previewEvent,
     owner: builderName || t.previewName,
     place: location || t.previewCity,
-    coverUrl: null,
+    coverUrl: coverUrl.trim() || null,
     deadline: deadline ? new Date(deadline).toISOString() : null,
     createdAt: new Date().toISOString(),
     isExample: false,
@@ -280,6 +283,7 @@ export function CreateCampaignForm({
           <input data-field="deadline" name="deadline" required type="datetime-local" value={deadline} aria-invalid={invalid("deadline")} onChange={(event) => setDeadline(event.target.value)} />
           {fieldError("deadline")}
         </label>
+        <ImageUploadField kind="cover" label={t.cover} fieldName="coverUrl" value={coverUrl} onChange={setCoverUrl} invalid={invalid("coverUrl")} error={fieldError("coverUrl")} />
         <label>
           {t.whyTrip}
           <textarea data-field="purpose" name="purpose" required minLength={10} maxLength={600} value={purpose} aria-invalid={invalid("purpose")} onChange={(event) => setPurpose(event.target.value)} />

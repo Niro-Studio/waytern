@@ -22,7 +22,7 @@ export function assertUsdcSpendable(inspection: UsdcInspection, amountStroops: b
   if (!inspection.exists) {
     throw new AppError(
       "ACCOUNT_NOT_FOUND",
-      "This Stellar account does not exist yet. Create it and fund it with XLM before paying. On testnet, Friendbot does that. This is not a missing USDC trustline.",
+      "This Stellar account does not exist yet. Create it and fund it with XLM before paying. Fund it first. This is not a missing USDC trustline.",
       400,
     );
   }
@@ -46,14 +46,14 @@ export function assertAccountExists(inspection: UsdcInspection): void {
   if (!inspection.exists) {
     throw new AppError(
       "ACCOUNT_NOT_FOUND",
-      "This Stellar account does not exist yet. Create it and fund it with XLM before signing. On testnet, Friendbot does that. This is not a missing USDC trustline.",
+      "This Stellar account does not exist yet. Create it and fund it with XLM before signing. Fund it first. This is not a missing USDC trustline.",
       400,
     );
   }
   if (inspection.nativeStroops < 500_000n) {
     throw new AppError(
       "INSUFFICIENT_XLM",
-      "This account needs a little XLM for the network fee. On testnet, use Friendbot.",
+      "This account needs a little XLM for the network fee. Fund it with a little XLM first.",
       400,
     );
   }

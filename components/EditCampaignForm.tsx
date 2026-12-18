@@ -1,5 +1,6 @@
 "use client";
 
+import { ImageUploadField } from "@/components/ImageUploadField";
 import { SurfacePicker } from "@/components/SurfacePicker";
 import type { SponsorSurface } from "@/lib/sponsor-surface";
 import { useState } from "react";
@@ -158,10 +159,7 @@ export function EditCampaignForm({ campaign }: { campaign: CampaignView }) {
           </label>
         </>
       ) : (
-        <label>
-          {m.coverUrl}
-          <input value={coverUrl} inputMode="url" onChange={(event) => setCoverUrl(event.target.value)} />
-        </label>
+        <ImageUploadField kind="cover" label={m.coverUrl} value={coverUrl} onChange={setCoverUrl} />
       )}
       {locked ? null : <SurfacePicker type={campaign.campaignType} value={surface} onChange={setSurface} />}
       {locked ? null : (

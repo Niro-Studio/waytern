@@ -47,7 +47,7 @@ export function CampaignBoard({ cards }: { cards: CampaignCardModel[] }) {
       </div>
       {showsExample ? (
         <p className="small muted" style={{ marginTop: 18 }}>
-          Example campaigns shown until the first real ones are published. Amounts are test USDC.
+          Example campaigns shown until the first real ones are published. Amounts are in USDC.
         </p>
       ) : null}
     </>

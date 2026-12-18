@@ -40,9 +40,17 @@ A creator publishes a campaign and splits what they need into **spots**: a fligh
 
 A sponsor can see what their support looks like before paying. Waytern renders the sponsor surface in 3D with **Three.js**: a **laptop**, a **suitcase**, a **t-shirt**, a **jacket**, a **banner**, and a **lanyard**. Drag to rotate, pick a spot on the object, and your logo lands on it. A live 3D preview also runs while a creator builds the campaign, so they see the result before publishing. A flat fallback is used on devices that cannot run WebGL.
 
-### Local-currency budgeting
+### Local-currency budgeting (Reflector Fiat FX)
 
-Creators can budget in the money they actually think in. Next to each spot price there is a currency selector: **USDC, EUR, BRL, MXN, GBP, or CAD**. Type `250` in EUR and Waytern converts it live to USDC using the **Reflector Fiat FX oracle** on Stellar Testnet ([`CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W`](https://stellar.expert/explorer/testnet/contract/CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W)), shows the result as `≈ $267.78 USDC · Reflector FX on-chain`, and submits that USDC amount. The escrow always settles in USDC, and the database only ever stores USDC. If a rate is not available, the form falls back to USDC and never blocks campaign creation.
+On `/campaigns/new`, creators can budget in the money they actually think in. Next to each spot price there is a currency selector: **USDC, EUR, BRL, MXN, GBP, or CAD**. Type `250` in EUR and Waytern converts it live to USDC with the **Reflector Fiat FX oracle** on Stellar ([`CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W`](https://stellar.expert/explorer/testnet/contract/CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W)), read through a Soroban RPC simulation so nothing is signed or paid. The form shows the result as `≈ $267.78 USDC · Reflector FX on-chain` and submits that USDC amount. The escrow always settles in USDC, and the database only ever stores USDC. If a rate is not available, the form falls back to USDC and never blocks campaign creation.
+
+### Interactive 3D tern flight hero
+
+The landing page opens with a scroll-driven flight. A sculpted 3D **Waytern tern** glides along a 3D spline while a third-person chase camera follows it through volumetric clouds, with a luminous contrail, a sky that moves from deep blue to a sunrise, and soft film grain. Three beats tell the story as you scroll: the pitch, the problem (real public posts from builders selling sponsor space to fund a trip) and the solution. It is built with **Three.js** and **Framer Motion**, runs on phones with a lighter cloud and resolution budget, pauses when off screen, and falls back to a static layout when reduced motion is on or WebGL is not available. The closing banner reacts to mouse and touch.
+
+### Image uploads and share previews
+
+Profile photos, campaign covers and sponsor logos can be uploaded from a file picker, drag and drop, or a phone camera and gallery. Images (PNG, JPEG, WebP, SVG) are resized and compressed in the browser and stored as small data URLs, and an `https` link is still accepted. Every campaign page `/c/[slug]` also generates a branded Open Graph and X card with the title, category, goal, progress and open spots, and the root URL uses the official Waytern banner.
 
 ### Live XLM equivalent
 
@@ -212,7 +220,7 @@ Waytern reads both contracts through Soroban RPC simulation (`lastprice`). The f
 ## Tech stack
 
 - **App**: Next.js 15 (App Router), React 19, TypeScript, plain CSS
-- **3D**: Three.js
+- **3D**: Three.js (sponsor surfaces and the tern flight hero), Framer Motion
 - **Wallets**: Stellar Wallets Kit (Freighter and others)
 - **Database**: Postgres on Neon, Drizzle ORM and migrations
 - **Escrow**: Trustless Work API (single-release and multi-release Soroban escrows)
@@ -256,7 +264,7 @@ See `.env.example` for the full list.
 
 ```bash
 pnpm typecheck
-pnpm test        # 144 passing Vitest tests
+pnpm test        # 149 passing Vitest tests
 pnpm build
 ```
 

@@ -5,7 +5,8 @@ import { getDb } from "@/lib/db/client";
 import { liveProbe } from "@/lib/domain/live";
 import { reserveSpot } from "@/lib/domain/reserve";
 import { AppError } from "@/lib/errors";
-import { assertHttpUrl } from "@/lib/http";
+import { assertHttpUrl, assertImageUrl } from "@/lib/http";
+import { MAX_IMAGE_FIELD_LENGTH } from "@/lib/image-url";
 import { SPONSORING_PREVIEW_NOTE } from "@/lib/present";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +15,7 @@ const schema = z.object({
   sponsorAddress: z.string().trim().min(56).max(56),
   sponsorName: z.string().trim().max(80, "The sponsor name must be 80 characters or fewer.").optional(),
   sponsorUrl: z.string().trim().max(500, "The site URL must be 500 characters or fewer.").optional(),
-  sponsorLogoUrl: z.string().trim().max(500, "The logo URL must be 500 characters or fewer.").optional(),
+  sponsorLogoUrl: z.string().trim().max(MAX_IMAGE_FIELD_LENGTH, "The logo URL is too long.").optional(),
   recognitionNote: z.string().trim().max(140, "The recognition note must be 140 characters or fewer.").optional(),
 });
 
@@ -38,7 +39,7 @@ export async function POST(request: Request, context: { params: Promise<{ spotId
         sponsorAddress: body.sponsorAddress,
         sponsorName: body.sponsorName?.trim() || null,
         sponsorUrl: optionalUrl(body.sponsorUrl, "Site URL"),
-        sponsorLogoUrl: optionalUrl(body.sponsorLogoUrl, "Logo URL"),
+        sponsorLogoUrl: body.sponsorLogoUrl?.trim() ? assertImageUrl(body.sponsorLogoUrl, "Logo URL", "logo") : null,
         recognitionNote: body.recognitionNote?.trim() || null,
       },
       liveProbe(),

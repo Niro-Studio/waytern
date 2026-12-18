@@ -81,7 +81,7 @@ export async function tryBuyUsdc(
         path: (best.path ?? []).map((entry) => {
           if (entry.asset_type === "native") return Asset.native();
           if (!entry.asset_code || !entry.asset_issuer) {
-            throw new AppError("PATH_PAYMENT_FAILED", "The testnet path was missing an asset code.", 502);
+            throw new AppError("PATH_PAYMENT_FAILED", "The payment path was missing an asset code.", 502);
           }
           return new Asset(entry.asset_code, entry.asset_issuer);
         }),

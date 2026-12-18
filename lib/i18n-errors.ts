@@ -60,6 +60,11 @@ const ES: Record<string, string> = {
   "Enter a title.": "Escribe un título.",
   "The title must be 80 characters or fewer.": "El título debe tener 80 caracteres o menos.",
   "The description must be 2000 characters or fewer.": "La descripción debe tener 2000 caracteres o menos.",
+  "The cover image must be an https link or a PNG, JPEG, WebP or SVG image under 500 KB.": "La portada debe ser un enlace https o una imagen PNG, JPEG, WebP o SVG de menos de 500 KB.",
+  "The avatar must be an https link or a PNG, JPEG, WebP or SVG image under 500 KB.": "El avatar debe ser un enlace https o una imagen PNG, JPEG, WebP o SVG de menos de 500 KB.",
+  "The logo must be an https link or a PNG, JPEG, WebP or SVG image under 500 KB.": "El logo debe ser un enlace https o una imagen PNG, JPEG, WebP o SVG de menos de 500 KB.",
+  "The cover image URL is too long.": "La imagen de portada es demasiado grande.",
+  "The logo URL is too long.": "La imagen del logo es demasiado grande.",
   "Cover image URL must be an http(s) URL.": "La URL de la portada debe ser http(s).",
   "Cover image URL must start with http:// or https://.": "La URL de la portada debe empezar con http:// o https://.",
   "Enter a valid Stellar address (starts with G, 56 characters).": "Escribe una dirección de Stellar válida (empieza con G, 56 caracteres).",
@@ -73,13 +78,13 @@ const ES: Record<string, string> = {
   "The reservation was not created.": "No se creó la reserva.",
   "The request failed.": "Falló la solicitud.",
   "The wallet did not sign.": "La wallet no firmó.",
-  "MetaMask on Stellar may require Mainnet and does not support this Testnet network. Use Varial for Testnet.":
-    "MetaMask en Stellar puede requerir Mainnet y no admite esta red Testnet. Usa Varial para Testnet.",
+  "MetaMask on Stellar may require Mainnet and does not support this network. Use Varial.":
+    "MetaMask en Stellar puede requerir Mainnet y no admite esta red. Usa Varial.",
   "The wallet did not connect.": "La wallet no se conectó.",
   "The wallet did not return a signature.": "La wallet no devolvió una firma.",
   "The campaign deadline has passed, so this spot cannot be reserved.": "La fecha límite de la campaña ya pasó, así que este spot no se puede reservar.",
   "The builder cannot sponsor their own spot.": "Quien crea la campaña no puede patrocinar su propio spot.",
-  "Sponsoring isn't open on this preview yet. The testnet escrow isn't connected.": "El patrocinio todavía no está abierto en esta vista previa. El escrow de testnet no está conectado.",
+  "Sponsoring isn't open on this preview yet.": "El patrocinio todavía no está abierto en esta vista previa.",
   "Signature cancelled. The spot was released and was not marked funded.": "Firma cancelada. El spot se liberó y no se marcó como financiado.",
   "The whole campaign can be funded only while no milestone has been sponsored. Sponsor a single milestone instead.":
     "La campaña completa se puede financiar solo mientras ningún hito tenga patrocinador. Patrocina un hito individual.",

@@ -136,7 +136,7 @@ export default async function AnalyticsPage() {
       <section className="card an-card" aria-labelledby="an-net">
         <h2 id="an-net">{t.network}</h2>
         <dl className="an-net">
-          <div><dt>{t.networkLabel}</dt><dd><span className={`chip ${network.name === "testnet" ? "testnet" : "funded"}`}>{network.name}</span></dd></div>
+          <div><dt>{t.networkLabel}</dt><dd><span className={`chip ${network.name === "testnet" ? "testnet" : "funded"}`}>Stellar</span></dd></div>
           <div>
             <dt>{t.reflector}</dt>
             <dd>

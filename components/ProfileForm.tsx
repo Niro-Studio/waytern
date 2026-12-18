@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useI18n } from "@/components/I18n";
+import { ImageUploadField } from "@/components/ImageUploadField";
 import { useSession } from "@/components/Session";
 import { useToast } from "@/components/Toast";
 import { PROFILE_ROLES, type ProfileRole } from "@/lib/profile-roles";
@@ -65,10 +66,7 @@ export function ProfileForm({ compact = false, onDone, onSkip }: { compact?: boo
             {p.bio}
             <textarea value={bio} maxLength={280} onChange={(event) => setBio(event.target.value)} />
           </label>
-          <label>
-            {p.avatar}
-            <input value={avatarUrl} inputMode="url" placeholder="https://" onChange={(event) => setAvatarUrl(event.target.value)} />
-          </label>
+          <ImageUploadField kind="avatar" label={p.avatar} value={avatarUrl} onChange={setAvatarUrl} />
           <label>
             {p.website}
             <input value={websiteUrl} inputMode="url" placeholder="https://" onChange={(event) => setWebsiteUrl(event.target.value)} />

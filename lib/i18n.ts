@@ -25,10 +25,20 @@ export const LOCALE: Record<Lang, string> = { en: "en-US", es: "es-ES" };
 type Card = { label: string; title: string; body: string };
 type ExampleText = { title: string; owner: string; place: string; milestones: string[]; closes: string };
 
+/** A real public X post, quoted verbatim and linked to its source. Metrics are the ones shown on X. */
+type Post = { name: string; handle: string; initials: string; url: string; body: string; replies?: string; reposts?: string; quotes?: string; likes?: string; views?: string };
+/** Copy for the three beats of the pinned tern hero. */
+export type HeroStory = {
+  scrollHint: string;
+  sceneLabel: string;
+  problem: { eyebrow: string; title: string; sub: string; missing: string; posts: Post[] };
+  solution: { eyebrow: string; title: string; sub: string; items: { title: string; body: string }[]; cta: string };
+};
+
 export type Dict = {
   meta: { title: string; description: string };
   nav: { how: string; campaigns: string; faq: string; cta: string; menu: string; wallet: string; account: string; main: string; lang: string };
-  hero: { words: string[]; sub: string; start: string; explore: string };
+  hero: { words: string[]; sub: string; start: string; explore: string; story: HeroStory };
   cases: { eyebrow: string; titleA: string; titleB: string; titleC: string; sub: string; items: Card[]; individual: { who: string; chips: string[]; progress: string }; community: { who: string; stages: string[] }; sponsorsLead: string; sponsorsRest: string; fundAll: string };
   how: { eyebrow: string; titleA: string; titleB: string; sub: string; steps: Card[] };
   featured: { viewAll: string; eyebrow: string; titleA: string; titleB: string; sub: string; all: string; individual: string; community: string; filterLabel: string; example: string; closes: string; of: string; funded: string; milestones: string; fine: string; dbError: string };
@@ -51,6 +61,32 @@ export const DICT: Record<Lang, Dict> = {
       sub: "Pick a spot, get your brand featured, and release funds only when proof is shown.",
       start: "Start a campaign",
       explore: "Explore campaigns",
+      story: {
+        scrollHint: "Scroll to fly",
+        sceneLabel: "A Waytern tern flying through the clouds",
+        problem: {
+          eyebrow: "[ The problem ]",
+          title: "Asking for support is easy. Trusting it is hard.",
+          sub: "Every week, people post a goal and a payment link. Sponsors cannot see proof, and creators have no safe place to hold the money.",
+          missing: "No proof. No safe place for the funds.",
+          posts: [
+            { name: "Vincent", handle: "@VynseDev", initials: "V", url: "https://x.com/VynseDev/status/2092544016315306400", body: "I'm selling ad space on my MacBook. 10 sticker spots on the lid, live auction, 14 days. Except I don't own it yet, the auction buys it. Your logo travels with me and gets seen both online and IRL.", replies: "631", reposts: "211", likes: "8.1K", views: "10.4M" },
+            { name: "Priyansh Jain", handle: "@priyansh0327", initials: "PJ", url: "https://x.com/priyansh0327/status/2099796673522483585", body: "I'm selling my suitcase body. Starts a 10-country tour: Dubai, Singapore, Tokyo, Sydney, Berlin, Lisbon, London, Paris, Zurich. Advertise your startup/brand on 14 spots of my suitcase. Bidding starts at $150.", replies: "3", quotes: "4", likes: "5", views: "6.5K" },
+            { name: "xxByte", handle: "@xxByte", initials: "xB", url: "https://x.com/xxByte/status/2098368974538903867", body: "Started as a joke but sold quickly: Offering 6 places to sponsor your logo on my hacking hoodie. I will be in the biggest cyber security events during the cyber week in #Netherlands including One Conference and Hack The Hague.", quotes: "1", likes: "4", views: "352" },
+          ],
+        },
+        solution: {
+          eyebrow: "[ The solution ]",
+          title: "One place to sponsor, hold, and verify.",
+          sub: "Waytern turns a hopeful post into a campaign with clear spots, fair prices, and money that moves only when proof is shown.",
+          items: [
+            { title: "3D sponsor spots", body: "Pick a spot on a laptop, a suitcase, a jacket, or a banner and see your logo there before you pay." },
+            { title: "Local currency budgeting", body: "Plan in EUR, BRL, MXN, GBP, or CAD. Reflector FX converts it live to USDC." },
+            { title: "Milestone escrow on Stellar", body: "Trustless Work holds the USDC and releases it only when you approve the proof." },
+          ],
+          cta: "Explore campaigns",
+        },
+      },
     },
     cases: {
       eyebrow: "[ Two ways to use it ]",
@@ -95,7 +131,7 @@ export const DICT: Record<Lang, Dict> = {
       of: "of",
       funded: "funded",
       milestones: "Milestones",
-      fine: "Cards marked Example are illustrations, not live campaigns. Amounts are test USDC.",
+      fine: "Cards marked Example are illustrations, not live campaigns. Amounts are in USDC.",
       dbError: "Live campaigns are not available right now. Examples are shown below.",
     },
     faq: {
@@ -105,9 +141,9 @@ export const DICT: Record<Lang, Dict> = {
       items: [
         { q: "Who holds the funds?", a: "A contract on Stellar holds the USDC for each milestone. Waytern cannot move it." },
         { q: "What counts as proof?", a: "Each milestone states its own condition, for example a booking, a ticket, an event acceptance or a public report. Share a public link and never a private document." },
-        { q: "What if a milestone is never met?", a: "This MVP does not refund automatically. The USDC stays in escrow until the sponsor signs a release." },
-        { q: "Can I fund a whole campaign at once?", a: "Yes. A sponsor can fund one milestone, or choose Full campaign while no milestone has a sponsor. One escrow holds every milestone and each one is released separately, only when you approve its proof." },
-        { q: "Why can't I sponsor on this preview?", a: "Sponsoring isn't open on this preview yet. The testnet escrow isn't connected." },
+        { q: "What happens if a milestone is never met?", a: "Funds stay locked in the Stellar escrow and never release without sponsor approval. If a milestone is not delivered or there is a disagreement, either side can open an on-chain dispute so the dispute resolver can return the USDC to the sponsor." },
+        { q: "Can I fund a full campaign at once?", a: "Yes. A sponsor can fund one milestone, or choose Full campaign while no milestone has a sponsor. One escrow holds every milestone and each one is released separately, only when you approve its proof." },
+        { q: "What do I need to sponsor a campaign?", a: "Connect a Stellar wallet such as Freighter with USDC, pick a spot or fund the full campaign, and sign the deposit directly into the Trustless Work escrow contract. You can also budget in EUR, BRL, MXN, GBP, or CAD with live Reflector FX rates." },
       ],
     },
     common: {
@@ -133,12 +169,12 @@ export const DICT: Record<Lang, Dict> = {
     footer: {
       about: "Sponsor real people and projects. Funds stay protected until the proof is approved.",
       product: "Product", browse: "Browse campaigns", start: "Start a campaign", how: "How it works",
-      trust: "Trust", escrowTestnet: "Escrow and testnet", docs: "Documentation", analytics: "Analytics", explorer: "Stellar Expert",
+      trust: "Trust", escrowTestnet: "Escrow", docs: "Documentation", analytics: "Analytics", explorer: "Stellar Expert",
       project: "Project", github: "GitHub",
       built: "Built on Stellar",
-      testnet: "Stellar testnet · test USDC only, no real money moves yet",
+      testnet: "Stellar · USDC escrow, early access",
       mainnet: "Stellar mainnet · real USDC · this software is not audited",
-      noSponsoring: "Sponsoring isn't open on this preview yet. The testnet escrow isn't connected.",
+      noSponsoring: "Sponsoring isn't open on this preview yet.",
     },
     examples: {},
   },
@@ -153,6 +189,32 @@ export const DICT: Record<Lang, Dict> = {
       sub: "Elige un espacio, pon tu marca y libera el apoyo solo cuando se compruebe la meta.",
       start: "Crear una campaña",
       explore: "Explorar campañas",
+      story: {
+        scrollHint: "Desliza para volar",
+        sceneLabel: "Un charrán de Waytern volando entre las nubes",
+        problem: {
+          eyebrow: "[ El problema ]",
+          title: "Pedir apoyo es fácil. Confiar es difícil.",
+          sub: "Cada semana alguien publica una meta y un enlace de pago. Quien patrocina no puede ver pruebas, y quien crea no tiene un lugar seguro donde guardar el dinero.",
+          missing: "Sin pruebas. Sin un lugar seguro para los fondos.",
+          posts: [
+            { name: "Vincent", handle: "@VynseDev", initials: "V", url: "https://x.com/VynseDev/status/2092544016315306400", body: "I'm selling ad space on my MacBook. 10 sticker spots on the lid, live auction, 14 days. Except I don't own it yet, the auction buys it. Your logo travels with me and gets seen both online and IRL.", replies: "631", reposts: "211", likes: "8.1K", views: "10.4M" },
+            { name: "Priyansh Jain", handle: "@priyansh0327", initials: "PJ", url: "https://x.com/priyansh0327/status/2099796673522483585", body: "I'm selling my suitcase body. Starts a 10-country tour: Dubai, Singapore, Tokyo, Sydney, Berlin, Lisbon, London, Paris, Zurich. Advertise your startup/brand on 14 spots of my suitcase. Bidding starts at $150.", replies: "3", quotes: "4", likes: "5", views: "6.5K" },
+            { name: "xxByte", handle: "@xxByte", initials: "xB", url: "https://x.com/xxByte/status/2098368974538903867", body: "Started as a joke but sold quickly: Offering 6 places to sponsor your logo on my hacking hoodie. I will be in the biggest cyber security events during the cyber week in #Netherlands including One Conference and Hack The Hague.", quotes: "1", likes: "4", views: "352" },
+          ],
+        },
+        solution: {
+          eyebrow: "[ La solución ]",
+          title: "Un lugar para patrocinar, guardar y verificar.",
+          sub: "Waytern convierte una publicación con buenas intenciones en una campaña con espacios claros, precios justos y dinero que solo se mueve cuando hay pruebas.",
+          items: [
+            { title: "Espacios 3D para patrocinar", body: "Elige un espacio en una laptop, una maleta, una chaqueta o un banner y ve tu logo ahí antes de pagar." },
+            { title: "Presupuesto en moneda local", body: "Planifica en EUR, BRL, MXN, GBP o CAD. Reflector FX lo convierte en vivo a USDC." },
+            { title: "Escrow por hitos en Stellar", body: "Trustless Work guarda el USDC y lo libera solo cuando apruebas la prueba." },
+          ],
+          cta: "Explorar campañas",
+        },
+      },
     },
     cases: {
       eyebrow: "[ Dos formas de usarlo ]",
@@ -197,7 +259,7 @@ export const DICT: Record<Lang, Dict> = {
       of: "de",
       funded: "financiados",
       milestones: "Hitos",
-      fine: "Las tarjetas marcadas como Ejemplo son ilustraciones, no campañas reales. Los montos son USDC de prueba.",
+      fine: "Las tarjetas marcadas como Ejemplo son ilustraciones, no campañas reales. Los montos son en USDC.",
       dbError: "Las campañas en vivo no están disponibles ahora. Abajo se muestran ejemplos.",
     },
     faq: {
@@ -207,9 +269,9 @@ export const DICT: Record<Lang, Dict> = {
       items: [
         { q: "¿Quién guarda los fondos?", a: "Un contrato en Stellar guarda el USDC de cada hito. Waytern no puede moverlo." },
         { q: "¿Qué cuenta como prueba?", a: "Cada hito define su propia condición, por ejemplo una reserva, una entrada, la aceptación a un evento o un informe público. Comparte un enlace público y nunca un documento privado." },
-        { q: "¿Qué pasa si un hito nunca se cumple?", a: "Este MVP no reembolsa automáticamente. El USDC se queda en escrow hasta que quien patrocina firme una liberación." },
+        { q: "¿Qué pasa si un hito nunca se cumple?", a: "Los fondos quedan bloqueados en el escrow de Stellar y nunca se liberan sin aprobación del patrocinador. Si un hito no se cumple o hay un desacuerdo, cualquiera de las partes puede abrir una disputa on-chain para que el resolutor devuelva el USDC al patrocinador." },
         { q: "¿Puedo financiar una campaña completa de una vez?", a: "Sí. Quien patrocina puede financiar un hito, o elegir Toda la campaña mientras ningún hito tenga patrocinador. Un solo escrow guarda todos los hitos y cada uno se libera por separado, solo cuando apruebas su prueba." },
-        { q: "¿Por qué no puedo patrocinar en esta vista previa?", a: "El patrocinio todavía no está abierto en esta vista previa. El escrow de testnet no está conectado." },
+        { q: "¿Qué necesito para patrocinar una campaña?", a: "Conecta una wallet de Stellar como Freighter con USDC, elige un espacio o financia toda la campaña y firma el depósito directo en el contrato de escrow de Trustless Work. También puedes presupuestar en EUR, BRL, MXN, GBP o CAD con tasas en vivo de Reflector." },
       ],
     },
     common: {
@@ -235,12 +297,12 @@ export const DICT: Record<Lang, Dict> = {
     footer: {
       about: "Patrocina personas y proyectos reales. Tu apoyo queda protegido hasta que se aprueba la prueba.",
       product: "Producto", browse: "Ver campañas", start: "Crear una campaña", how: "Cómo funciona",
-      trust: "Confianza", escrowTestnet: "Escrow y testnet", docs: "Documentación", analytics: "Analíticas", explorer: "Stellar Expert",
+      trust: "Confianza", escrowTestnet: "Escrow", docs: "Documentación", analytics: "Analíticas", explorer: "Stellar Expert",
       project: "Proyecto", github: "GitHub",
       built: "Construido sobre Stellar",
-      testnet: "Stellar testnet · solo USDC de prueba, todavía no se mueve dinero real",
+      testnet: "Stellar · escrow en USDC, acceso anticipado",
       mainnet: "Stellar mainnet · USDC real · este software no está auditado",
-      noSponsoring: "El patrocinio todavía no está abierto en esta vista previa. El escrow de testnet no está conectado.",
+      noSponsoring: "El patrocinio todavía no está abierto en esta vista previa.",
     },
     examples: {
       "example-individual-hackathon": { title: "Viaje a un hackathon en Lisboa", owner: "Persona de ejemplo", place: "Lisboa, Portugal", milestones: ["Vuelo", "Alojamiento", "Entrada"], closes: "28 feb" },
