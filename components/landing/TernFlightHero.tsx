@@ -148,8 +148,20 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
     </div>
   );
 
+
+  const band = (
+    <aside className="tf-band" aria-label={t.sub}>
+      <img src="/brand/hero-halftone.jpg" alt="" aria-hidden="true" width={1280} height={720} loading="lazy" draggable={false} />
+      <div className="tf-band-in">
+        <p>{t.sub}</p>
+        <a className="lp2-btn white" href="#campaigns">{t.explore}</a>
+      </div>
+    </aside>
+  );
+
   if (mode !== "3d") {
     return (
+      <>
       <section className="tf tf-static" data-mode={mode} ref={track} aria-label={story.sceneLabel}>
         <div className="tf-sky" aria-hidden="true" />
         <div className="tf-grain" aria-hidden="true" />
@@ -159,10 +171,13 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
           <div className="tf-stop tf-stop-solution">{solution}</div>
         </div>
       </section>
+      {band}
+      </>
     );
   }
 
   return (
+    <>
     <section className="tf tf-3d" data-mode="3d" ref={track}>
       <div className="tf-stage">
         <div className="tf-sky" aria-hidden="true" />
@@ -187,5 +202,7 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
         <motion.div className="tf-release" style={{ opacity: release }} aria-hidden="true" />
       </div>
     </section>
+    {band}
+    </>
   );
 }

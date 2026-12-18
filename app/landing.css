@@ -347,3 +347,13 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 @media (prefers-reduced-motion: reduce) { .tf-float, .tf-hint i { animation: none; } }
 @media (max-width: 960px) { .tf-3d .tf-posts { width: min(300px, 40vw); } .tf-3d .tf-stop { gap: 20px; } }
 .tf-stop .lp2-btn { text-shadow: none; }
+
+/* Compact halftone band closing the hero, so the fly-out lands on color and not on empty white */
+.tf-band { position: relative; isolation: isolate; overflow: hidden; margin: 0 12px 12px; border-radius: 28px; background: #f3841a; color: #fff; height: clamp(200px, 26svh, 280px); display: flex; align-items: center; }
+.tf-band img { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: 80% 82%; user-select: none; pointer-events: none; }
+.tf-band::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgba(150, 48, 8, 0.72) 0%, rgba(168, 58, 10, 0.4) 46%, rgba(168, 58, 10, 0) 78%); }
+.tf-band-in { position: relative; z-index: 2; display: grid; gap: 16px; justify-items: start; max-width: 520px; padding: 24px 22px; }
+.tf-band-in p { margin: 0; font-size: clamp(16px, 2vw, 20px); font-weight: 500; line-height: 1.4; text-shadow: 0 1px 14px rgba(120, 40, 5, 0.4); }
+.tf-band .lp2-btn.white { background: var(--penn-blue); color: #fff; }
+@media (min-width: 960px) { .tf-band-in { padding: 24px 56px; } }
+.tf-3d + .tf-band { margin-top: -24svh; z-index: 7; }
