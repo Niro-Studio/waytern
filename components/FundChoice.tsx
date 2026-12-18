@@ -67,6 +67,7 @@ export function FundChoice({
               type="button"
               role="radio"
               aria-checked={mode === key}
+              title={sub}
               className={`fc-opt${mode === key ? " on" : ""}`}
               onClick={() => setMode(key)}
             >

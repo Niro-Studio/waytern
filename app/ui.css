@@ -542,7 +542,7 @@ button.ss-slot:focus-visible { outline: 3px solid var(--marian-blue); outline-of
 .cp-stated { margin: 0; }
 
 .cp-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; margin-top: 24px; align-items: start; }
-@media (min-width: 960px) { .cp-body { grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.85fr); gap: 32px; } .cp-aside { position: sticky; top: 96px; align-self: start; max-height: calc(100vh - 112px); overflow-y: auto; } }
+@media (min-width: 960px) { .cp-body { grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.85fr); gap: 32px; } .cp-aside { position: sticky; top: 96px; align-self: start; } }
 .cp-main, .cp-aside { min-width: 0; }
 .cp-main .ss { margin-top: 0; }
 .cp-main .slots { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); margin-top: 0; }
@@ -579,3 +579,15 @@ button.ss-slot:focus-visible { outline: 3px solid var(--marian-blue); outline-of
 .sp-compact[open] > summary { margin-bottom: 8px; }
 .sp-more > summary { cursor: pointer; font-weight: 600; font-size: 14px; }
 .sp-more .tech-in dl { margin-top: 8px; }
+
+/* Sponsor card: tighter, and the mode selector as a compact segmented control */
+.cp-aside .box { padding: 18px; }
+.cp-aside .stack { gap: 10px; }
+.cp-aside .box.stack { gap: 10px; }
+.cp-aside .fc-choice { gap: 8px; padding: 14px 18px; }
+.cp-aside .fc-choice h3 { font-size: 16px; margin: 0; }
+.cp-aside .fc-opts { grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 999px; background: #eef0f8; }
+.cp-aside .ap button.fc-opt, .cp-aside button.fc-opt { height: auto; min-height: 40px; padding: 6px 10px; border-radius: 999px; border: 0; background: transparent; box-shadow: none; text-align: center; justify-content: center; }
+.cp-aside button.fc-opt b { font-size: 14px; }
+.cp-aside button.fc-opt span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.cp-aside button.fc-opt.on { background: #fff; box-shadow: 0 1px 3px rgba(10, 16, 71, .18); }
