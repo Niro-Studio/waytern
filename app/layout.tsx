@@ -85,7 +85,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   <li><a href="/docs#escrow">{t.footer.escrowTestnet}</a></li>
                   <li><a href="/docs">{t.footer.docs}</a></li>
                   <li><a href="/analytics">{t.footer.analytics}</a></li>
-                  <li><a href={network.explorerUrl}>{t.footer.explorer}</a></li>
                 </ul>
               </div>
               <div>

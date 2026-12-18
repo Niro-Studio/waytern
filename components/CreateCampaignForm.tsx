@@ -3,7 +3,7 @@
 import { SurfacePicker } from "@/components/SurfacePicker";
 import { SurfaceViewer } from "@/components/SponsorSurface";
 import type { SponsorSurface } from "@/lib/sponsor-surface";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { fill, useI18n } from "@/components/I18n";
 import { CampaignTile } from "@/components/landing/CampaignTile";
@@ -16,6 +16,7 @@ import { InstallFreighter } from "@/components/InstallFreighter";
 import { connectFreighter, signOwnershipMessage } from "@/components/wallet";
 import { firstIssue, locatePublishError, type CampaignDraft, type FieldIssue, type SpotDraft } from "@/lib/create-draft";
 import { formatCents, readCents } from "@/lib/money";
+import { BUDGET_CURRENCIES, REFLECTOR_FX_CONTRACT, fiatToUsdc, type BudgetCurrency, type OraclePrices } from "@/lib/stellar/reflector-math";
 
 type NetworkName = "testnet" | "mainnet";
 
@@ -50,6 +51,21 @@ export function CreateCampaignForm({
           { name: "Ticket", priceUsdc: "100", covers: "Event pass", sponsorGets: "Your name listed with the other sponsors" },
         ],
   );
+  // Local-currency budgeting. The form still submits a USDC amount per spot: this only helps fill it in.
+  const [fx, setFx] = useState<{ currency: BudgetCurrency; local: string; note: string | null }[]>(() => spots.map(() => ({ currency: "USDC", local: "", note: null })));
+  const [prices, setPrices] = useState<OraclePrices | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetch("/api/oracle/prices")
+      .then((response) => (response.ok ? (response.json() as Promise<OraclePrices>) : null))
+      .catch(() => null)
+      .then((value) => {
+        if (live) setPrices(value);
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
   const [builderName, setBuilderName] = useState("");
   const [eventName, setEventName] = useState("");
   const [eventUrl, setEventUrl] = useState("");
@@ -287,7 +303,20 @@ export function CreateCampaignForm({
             </label>
             <label>
               {t.amount}
-              <input data-field={`spot-${index}-price`} className="amount" aria-label={`${t.spotAria.replace("{n}", String(index + 1))} USDC`} value={spot.priceUsdc} aria-invalid={invalid(`spot-${index}-price`)} onChange={(event) => update(index, { priceUsdc: event.target.value })} placeholder="100" required />
+              <span className="fx-field">
+                <input data-field={`spot-${index}-price`} className="amount" aria-label={`${t.spotAria.replace("{n}", String(index + 1))} ${fx[index]?.currency ?? "USDC"}`} value={fx[index]?.currency && fx[index]?.currency !== "USDC" ? fx[index]!.local : spot.priceUsdc} aria-invalid={invalid(`spot-${index}-price`)} onChange={(event) => changePrice(index, event.target.value)} placeholder="100" inputMode="decimal" required />
+                <select className="fx-select" aria-label={fill(t.currencyAria, { n: index + 1 })} value={fx[index]?.currency ?? "USDC"} onChange={(event) => changeCurrency(index, event.target.value as BudgetCurrency)}>
+                  {BUDGET_CURRENCIES.map((code) => (
+                    <option key={code} value={code}>{code}</option>
+                  ))}
+                </select>
+              </span>
+              {fx[index] && fx[index]!.currency !== "USDC" && spot.priceUsdc ? (
+                <span className="fine fx-line">
+                  <span className="mono">{fill(t.fxApprox, { amount: spot.priceUsdc })}</span> · <a href={`https://stellar.expert/explorer/testnet/contract/${REFLECTOR_FX_CONTRACT}`} target="_blank" rel="noreferrer">{t.fxSource}</a>
+                </span>
+              ) : null}
+              {fx[index]?.note ? <span className="fine fx-line" role="status">{fill(t.fxUnavailable, { currency: fx[index]!.note! })}</span> : null}
               {fieldError(`spot-${index}-price`)}
             </label>
             <label>
@@ -301,12 +330,12 @@ export function CreateCampaignForm({
               {fieldError(`spot-${index}-sponsor`)}
             </label>
             {spots.length > 1 ? (
-              <button type="button" className="btn secondary sm" onClick={() => setSpots((current) => current.filter((_, spotIndex) => spotIndex !== index))}>{t.removeSpot}</button>
+              <button type="button" className="btn secondary sm" onClick={() => { setSpots((current) => current.filter((_, spotIndex) => spotIndex !== index)); setFx((list) => list.filter((_, i) => i !== index)); }}>{t.removeSpot}</button>
             ) : null}
           </div>
         ))}
         {spots.length < 12 ? (
-          <button type="button" className="btn secondary" onClick={() => setSpots((current) => [...current, emptySpot()])}>{t.addSpot}</button>
+          <button type="button" className="btn secondary" onClick={() => { setSpots((current) => [...current, emptySpot()]); setFx((list) => [...list, { currency: "USDC", local: "", note: null }]); }}>{t.addSpot}</button>
         ) : null}
         <label>
           {t.budget}
@@ -377,6 +406,38 @@ export function CreateCampaignForm({
       {error && !focusField ? <p className="form-error" role="alert">{error}</p> : null}
     </form>
   );
+
+  function usdcFrom(local: string, currency: BudgetCurrency): string {
+    const value = prices ? fiatToUsdc(Number(local), currency, prices) : null;
+    return local.trim() !== "" && value !== null ? value.toFixed(2) : "";
+  }
+
+  function changeCurrency(index: number, currency: BudgetCurrency) {
+    const current = fx[index];
+    if (!current) return;
+    if (currency === "USDC") {
+      setFx((list) => list.map((item, i) => (i === index ? { currency: "USDC", local: "", note: null } : item)));
+      return;
+    }
+    if (!prices || fiatToUsdc(1, currency, prices) === null) {
+      // No rate for this currency: stay on USDC so creating the campaign is never blocked.
+      setFx((list) => list.map((item, i) => (i === index ? { currency: "USDC", local: "", note: currency } : item)));
+      return;
+    }
+    const local = current.currency === "USDC" ? spots[index]?.priceUsdc ?? "" : current.local;
+    setFx((list) => list.map((item, i) => (i === index ? { currency, local, note: null } : item)));
+    update(index, { priceUsdc: usdcFrom(local, currency) });
+  }
+
+  function changePrice(index: number, value: string) {
+    const current = fx[index];
+    if (current && current.currency !== "USDC") {
+      setFx((list) => list.map((item, i) => (i === index ? { ...item, local: value } : item)));
+      update(index, { priceUsdc: usdcFrom(value, current.currency) });
+      return;
+    }
+    update(index, { priceUsdc: value });
+  }
 
   function update(index: number, patch: Partial<SpotDraft>) {
     setSpots((current) => current.map((spot, spotIndex) => (spotIndex === index ? { ...spot, ...patch } : spot)));

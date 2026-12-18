@@ -8,7 +8,7 @@
 
 <p align="center">
   <img alt="Network: Stellar Testnet (USDC)" src="https://img.shields.io/badge/Stellar%20Testnet-USDC-303880?style=for-the-badge&logo=stellar&logoColor=white" />
-  <img alt="Tests: 138 passing" src="https://img.shields.io/badge/tests-138%20passing-FD7118?style=for-the-badge" />
+  <img alt="Tests: 144 passing" src="https://img.shields.io/badge/tests-144%20passing-FD7118?style=for-the-badge" />
   <img alt="Languages: EN and ES" src="https://img.shields.io/badge/i18n-EN%20%7C%20ES-0A1047?style=for-the-badge" />
 </p>
 
@@ -40,9 +40,13 @@ A creator publishes a campaign and splits what they need into **spots**: a fligh
 
 A sponsor can see what their support looks like before paying. Waytern renders the sponsor surface in 3D with **Three.js**: a **laptop**, a **suitcase**, a **t-shirt**, a **jacket**, a **banner**, and a **lanyard**. Drag to rotate, pick a spot on the object, and your logo lands on it. A live 3D preview also runs while a creator builds the campaign, so they see the result before publishing. A flat fallback is used on devices that cannot run WebGL.
 
-### Live FX conversion
+### Local-currency budgeting
 
-Prices are in USDC. For sponsors who think in other currencies, Waytern reads the **Reflector** oracle on Stellar (XLM/USD and EUR/USD) to show an up to date equivalent next to the USDC amount. The escrow itself always settles in USDC.
+Creators can budget in the money they actually think in. Next to each spot price there is a currency selector: **USDC, EUR, BRL, MXN, GBP, or CAD**. Type `250` in EUR and Waytern converts it live to USDC using the **Reflector Fiat FX oracle** on Stellar Testnet ([`CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W`](https://stellar.expert/explorer/testnet/contract/CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W)), shows the result as `≈ $267.78 USDC · Reflector FX on-chain`, and submits that USDC amount. The escrow always settles in USDC, and the database only ever stores USDC. If a rate is not available, the form falls back to USDC and never blocks campaign creation.
+
+### Live XLM equivalent
+
+Sponsors also see an up to date XLM equivalent next to a USDC amount, read from the Reflector external CEX/DEX oracle (XLM/USD).
 
 ### English and Spanish
 
@@ -198,10 +202,12 @@ Contract: [`CCWHJA74GMNEFQZT3VXLZ5NCMRKQPLZC2PZAJVL6WQKB4RAABHCTC4C2`](https://s
 
 ### Reflector oracle (official testnet contracts, 14 decimals)
 
+Waytern reads both contracts through Soroban RPC simulation (`lastprice`). The fiat contract feeds local-currency budgeting for `EUR`, `BRL`, `MXN`, `GBP`, and `CAD` into `USDC`. Each currency is optional: if one does not answer, it is left out and the rest keep working.
+
 | Feed | Contract |
 | --- | --- |
 | External CEX/DEX (`XLM/USD`) | [`CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63`](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63) |
-| Fiat FX (`EUR/USD`) | [`CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W`](https://stellar.expert/explorer/testnet/contract/CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W) |
+| Fiat FX (`EUR`, `BRL`, `MXN`, `GBP`, `CAD` quoted in USD) | [`CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W`](https://stellar.expert/explorer/testnet/contract/CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W) |
 
 ## Tech stack
 
@@ -250,7 +256,7 @@ See `.env.example` for the full list.
 
 ```bash
 pnpm typecheck
-pnpm test        # 138 passing Vitest tests
+pnpm test        # 144 passing Vitest tests
 pnpm build
 ```
 
