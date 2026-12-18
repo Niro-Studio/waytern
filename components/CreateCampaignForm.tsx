@@ -17,7 +17,7 @@ import { InstallFreighter } from "@/components/InstallFreighter";
 import { connectFreighter, signOwnershipMessage } from "@/components/wallet";
 import { firstIssue, locatePublishError, type CampaignDraft, type FieldIssue, type SpotDraft } from "@/lib/create-draft";
 import { formatCents, readCents } from "@/lib/money";
-import { BUDGET_CURRENCIES, REFLECTOR_FX_CONTRACT, fiatToUsdc, type BudgetCurrency, type OraclePrices } from "@/lib/stellar/reflector-math";
+import { BUDGET_CURRENCIES, fiatToUsdc, type BudgetCurrency, type OraclePrices } from "@/lib/stellar/reflector-math";
 
 type NetworkName = "testnet" | "mainnet";
 
@@ -175,6 +175,8 @@ export function CreateCampaignForm({
         location,
         purpose,
         budgetUsdc,
+        // The server re-reads the oracle and stores its own snapshot; this only says which currency the builder used.
+        budgetCurrency: fx.find((item) => item.currency !== "USDC")?.currency,
         deadline: new Date(deadline).toISOString(),
         coverUrl: coverUrl.trim() || undefined,
         evidenceUrl,
@@ -317,7 +319,7 @@ export function CreateCampaignForm({
               </span>
               {fx[index] && fx[index]!.currency !== "USDC" && spot.priceUsdc ? (
                 <span className="fine fx-line">
-                  <span className="mono">{fill(t.fxApprox, { amount: spot.priceUsdc })}</span> · <a href={`https://stellar.expert/explorer/testnet/contract/${REFLECTOR_FX_CONTRACT}`} target="_blank" rel="noreferrer">{t.fxSource}</a>
+                  <span className="mono">{fill(t.fxApprox, { amount: spot.priceUsdc })}</span> · <a href={prices?.fxExplorerUrl} target="_blank" rel="noreferrer">{t.fxSource}</a>
                 </span>
               ) : null}
               {fx[index]?.note ? <span className="fine fx-line" role="status">{fill(t.fxUnavailable, { currency: fx[index]!.note! })}</span> : null}

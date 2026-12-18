@@ -16,6 +16,7 @@ import { StepsCompact } from "@/components/StepsCompact";
 import { InstallFreighter } from "@/components/InstallFreighter";
 import { LocalDate } from "@/components/LocalDate";
 import { XlmEquivalent } from "@/components/XlmEquivalent";
+import { Price } from "@/components/CurrencyContext";
 import { SuccessCheck } from "@/components/SuccessCheck";
 import { useToast } from "@/components/Toast";
 import { connectFreighter } from "@/components/wallet";
@@ -210,9 +211,9 @@ export function SpotDesk({
           <div className="eyebrow">{travel ? d.spot : d.milestone} {String(spot.sortOrder + 1).padStart(2, "0")}{travel ? ` · ${spot.name}` : ""}</div>
           <b>{travel ? spot.covers : spot.name}</b>
         </div>
-        <span className="mono">${spot.priceUsdc}</span>
+        <span className="mono"><Price usdc={spot.priceUsdc} compact /></span>
       </div>
-      {network.name === "testnet" ? <XlmEquivalent usdc={spot.priceUsdc} className="xlm-row" /> : null}
+      <XlmEquivalent usdc={spot.priceUsdc} className="xlm-row" />
       {travel ? <p className="gets">{d.sponsorGets} {spot.sponsorGets}</p> : <p className="gets">{conditionText}</p>}
       <p className="fine" style={{ marginTop: 0 }}>{travel ? d.recognition : d.recognitionOther}</p>
       <StepsCompact

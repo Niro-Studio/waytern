@@ -190,7 +190,7 @@ function FundAllDesk({
         <span>{f.total}</span>
         <b className="mono">${total} USDC</b>
         <span className="small muted">{fill(f.milestonesCount, { n: campaign.spots.length })}</span>
-        {network.name === "testnet" ? <XlmEquivalent usdc={total} className="xlm-row" /> : null}
+        <XlmEquivalent usdc={total} className="xlm-row" />
       </div>
 
       <div>

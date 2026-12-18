@@ -619,3 +619,19 @@ button.ss-slot:focus-visible { outline: 3px solid var(--marian-blue); outline-of
 .imgf[aria-invalid="true"] .imgf-drop { border-color: #a31616; }
 .imgf > .imgf-preview { width: 120px; height: 120px; }
 @media (max-width: 480px) { .imgf-drop { flex-direction: column; align-items: flex-start; } }
+
+/* ---- Display currency switcher and freshness badge ---- */
+.cur { display: grid; gap: 6px; margin: 0 0 14px; }
+.cur-pick { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; color: #3b3f58; }
+.cur-pick .fx-select { min-height: 36px; padding: 4px 10px; }
+.cur-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 12px; color: #3b3f58; }
+.cur-live { display: inline-flex; align-items: center; gap: 6px; }
+.cur-live i { width: 6px; height: 6px; border-radius: 50%; background: #1a7f3c; }
+.cur-warn { display: inline-flex; align-items: center; min-height: 22px; padding: 0 9px; border-radius: 999px; background: #fff3ea; color: #7a3300; border: 1px solid #f3c9a6; font-weight: 500; }
+.cur-link { color: var(--marian-blue); text-decoration: underline; text-underline-offset: 3px; }
+.cur-link:focus-visible { outline: 2px solid var(--marian-blue); outline-offset: 2px; }
+.cur-note { margin: 0; }
+.px-usdc { font-size: .8em; opacity: .8; }
+
+/* Reflector oracles on /analytics */
+.an-oracle-contracts { margin-bottom: 12px; }

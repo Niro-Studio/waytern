@@ -12,6 +12,8 @@ import { deadlineIssue } from "@/lib/create-draft";
 import { campaignUsdcIssue, formatCents, toCents } from "@/lib/money";
 import { assertPublicKey } from "@/lib/stellar/addresses";
 import type { NetworkName } from "@/lib/config";
+import { recordCampaignFxSnapshot } from "@/lib/domain/fx-snapshots";
+import { BUDGET_CURRENCIES, cachedOraclePrices, type BudgetCurrency, type OraclePrices } from "@/lib/stellar/reflector";
 
 const ADDRESS_MESSAGE = "Enter a valid Stellar address (starts with G, 56 characters).";
 const OWNERSHIP_MESSAGE = "Sign with the wallet that owns this Stellar address.";
@@ -39,6 +41,8 @@ export const createCampaignSchema = z
     location: optionalText(80, "Location must be 80 characters or fewer."),
     purpose: z.string().trim().max(2000, "The description must be 2000 characters or fewer."),
     budgetUsdc: optionalText(24, "Enter a budget in USDC."),
+    /** Currency the builder typed the amounts in. Only used to store an audit snapshot; amounts are always USDC. */
+    budgetCurrency: z.enum(BUDGET_CURRENCIES as [BudgetCurrency, ...BudgetCurrency[]]).optional(),
     deadline: optionalText(80, "The deadline is not a valid date."),
     coverUrl: optionalText(MAX_IMAGE_FIELD_LENGTH, "The cover image URL is too long."),
     sponsorSurface: z.enum(SURFACES, { message: "Choose a valid item to carry your sponsors on." }).nullish(),
@@ -177,13 +181,13 @@ export function buildCampaignValues(input: CreateCampaignInput, now: Date) {
 export async function createCampaign(
   db: Database,
   input: CreateCampaignInput,
-  options: { network: NetworkName; isExample?: boolean; now?: Date; slug?: string },
+  options: { network: NetworkName; isExample?: boolean; now?: Date; slug?: string; readOracle?: () => Promise<OraclePrices> },
 ): Promise<{ campaign: Campaign; spots: Spot[] }> {
   const now = options.now ?? new Date();
   const { category, campaignType, sponsorSurface, travel, builderAddress, title, coverUrl, eventUrl, evidenceUrl, deadline, priced, budget, missing } =
     buildCampaignValues(input, now);
 
-  return db.transaction(async (tx) => {
+  const created = await db.transaction(async (tx) => {
     const [campaign] = await tx
       .insert(campaigns)
       .values({
@@ -229,6 +233,9 @@ export async function createCampaign(
       .returning();
     return { campaign, spots: createdSpots };
   });
+  // After the commit and never fatal: the oracle is re-read on the server, and a missing table must not block creation.
+  await recordCampaignFxSnapshot(db, created.campaign.id, input.budgetCurrency, options.readOracle ?? (() => cachedOraclePrices()));
+  return created;
 }
 
 export async function listCampaigns(db: Database): Promise<Campaign[]> {

@@ -8,7 +8,8 @@ import { loadAnalytics, type VolumeRow } from "@/lib/domain/analytics";
 import { DICT, LOCALE } from "@/lib/i18n";
 import { APP } from "@/lib/i18n-app";
 import { getLang } from "@/lib/i18n-server";
-import { REFLECTOR_CEX_CONTRACT } from "@/lib/stellar/reflector-math";
+import { cachedOraclePrices } from "@/lib/stellar/reflector";
+import { FX_CURRENCIES, type FeedMeta } from "@/lib/stellar/reflector-math";
 import { shortAddress } from "@/lib/stellar/addresses";
 
 export const dynamic = "force-dynamic";
@@ -32,6 +33,10 @@ export default async function AnalyticsPage() {
   const locale = LOCALE[lang];
   const network = getNetwork();
   const data = await loadAnalytics(getDb(), network.name);
+  const o = APP[lang].oracle;
+  const prices = await cachedOraclePrices();
+  const feedRows: { symbol: string; feed: FeedMeta | undefined }[] = [{ symbol: "XLM", feed: prices.feeds.XLM }, ...FX_CURRENCIES.map((symbol) => ({ symbol, feed: prices.feeds[symbol] }))];
+  const rate = new Intl.NumberFormat(locale, { maximumSignificantDigits: 6 });
   const usd = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const num = new Intl.NumberFormat(locale);
   const money = (value: string) => `$${usd.format(Number(value))}`;
@@ -64,7 +69,7 @@ export default async function AnalyticsPage() {
           <div className="card an-kpi" key={kpi.key}>
             <dt>{kpi.label}</dt>
             <dd>{kpi.value}</dd>
-            {kpi.key === "raised" && network.name === "testnet" ? <XlmEquivalent usdc={data.kpis.raisedUsdc} /> : null}
+            {kpi.key === "raised" ? <XlmEquivalent usdc={data.kpis.raisedUsdc} /> : null}
             {kpi.note ? <span className="small muted">{kpi.note}</span> : null}
           </div>
         ))}
@@ -133,6 +138,53 @@ export default async function AnalyticsPage() {
         )}
       </section>
 
+      <section className="card an-card" aria-labelledby="an-oracles">
+        <h2 id="an-oracles">{o.sectionTitle}</h2>
+        <p className="small muted">{o.sectionLead}</p>
+        <dl className="an-net an-oracle-contracts">
+          <div>
+            <dt>{o.contractCex}</dt>
+            <dd><a className="hash an-contract" href={prices.cexExplorerUrl} target="_blank" rel="noreferrer" title={prices.cexContractId}>{shortAddress(prices.cexContractId)}</a></dd>
+          </div>
+          <div>
+            <dt>{o.contractFx}</dt>
+            <dd><a className="hash an-contract" href={prices.fxExplorerUrl} target="_blank" rel="noreferrer" title={prices.fxContractId}>{shortAddress(prices.fxContractId)}</a></dd>
+          </div>
+        </dl>
+        {prices.available ? (
+          <div className="an-table-wrap">
+            <table className="an-table">
+              <thead>
+                <tr><th>{o.colAsset}</th><th>{o.colRate}</th><th>{o.colTwap}</th><th>{o.colStatus}</th><th>{o.colUpdated}</th></tr>
+              </thead>
+              <tbody>
+                {feedRows.map(({ symbol, feed }) => (
+                  <tr key={symbol}>
+                    <td>{symbol}</td>
+                    {feed ? (
+                      <>
+                        <td className="mono">{rate.format(feed.price)}</td>
+                        <td className="mono">{rate.format(feed.twap)}</td>
+                        <td>
+                          <span className={`chip ${feed.stale ? "pending" : feed.volatile ? "pending" : "funded"}`}>{feed.stale ? o.statusStale : feed.volatile ? o.statusVolatile : o.statusFresh}</span>
+                          <span className="small muted"> {o.deviation.replace("{bps}", String(feed.deviationBps))}</span>
+                        </td>
+                        <td><LocalDate iso={new Date(feed.timestamp * 1000).toISOString()} locale={locale} time /></td>
+                      </>
+                    ) : (
+                      <td colSpan={4} className="muted">-</td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="muted">{o.unavailable}</p>
+        )}
+        <p className="fine">{o.twapNote}</p>
+      </section>
+
       <section className="card an-card" aria-labelledby="an-net">
         <h2 id="an-net">{t.network}</h2>
         <dl className="an-net">
@@ -140,7 +192,7 @@ export default async function AnalyticsPage() {
           <div>
             <dt>{t.reflector}</dt>
             <dd>
-              <a className="hash" href={explorerContractUrl(REFLECTOR_CEX_CONTRACT, "https://stellar.expert/explorer/testnet")} target="_blank" rel="noreferrer">{shortAddress(REFLECTOR_CEX_CONTRACT)}</a>
+              <a className="hash" href={prices.cexExplorerUrl} target="_blank" rel="noreferrer">{shortAddress(prices.cexContractId)}</a>
               <span className="small muted"> {t.reflectorNote}</span>
             </dd>
           </div>
