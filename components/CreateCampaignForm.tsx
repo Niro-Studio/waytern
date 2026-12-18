@@ -1,6 +1,7 @@
 "use client";
 
 import { SurfacePicker } from "@/components/SurfacePicker";
+import { SurfaceViewer } from "@/components/SponsorSurface";
 import type { SponsorSurface } from "@/lib/sponsor-surface";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -269,7 +270,7 @@ export function CreateCampaignForm({
           <span className="count">{purpose.length}/600</span>
           {fieldError("purpose")}
         </label>
-        <SurfacePicker type="individual" value={surface} onChange={setSurface} />
+        <SurfacePicker type="individual" value={surface} onChange={setSurface} spots={spots.map((item) => ({ name: item.name, priceUsdc: item.priceUsdc }))} />
         <button type="button" className="btn primary" onClick={() => go(2)}>{t.continue}</button>
       </div>
       ) : null}
@@ -322,6 +323,7 @@ export function CreateCampaignForm({
       {step === 3 ? (
       <div className="form-grid">
         <StaggerList className="lp2-grid cl-preview"><CampaignTile card={preview} text={{ common, featured: DICT[lang].featured, locale: LOCALE[lang], goal: fill(t.goalLine, { amount: goal }) }} /></StaggerList>
+        {surface !== null ? <SurfaceViewer surface={surface} spots={spots.map((item) => ({ name: item.name.trim() || t.previewSpot, priceUsdc: formatCents(readCents(item.priceUsdc) ?? 0n) }))} /> : null}
         <section className="rv-break" aria-label={t.breakdownTitle}>
           <h3>{t.breakdownTitle}</h3>
           <ul>

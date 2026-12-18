@@ -17,6 +17,8 @@ export type SceneProps = {
   onSelect: (spotId: string) => void;
   onFail: () => void;
   ariaLabel: string;
+  /** Preview only: no hover highlight, no spot selection. Dragging still rotates. */
+  readOnly?: boolean;
 };
 
 const BACKGROUND = 0xf6e9e0;
@@ -194,7 +196,7 @@ export default function Scene(props: SceneProps) {
         yawVel = dx * 0.011 * 60;
         lastInteraction = performance.now();
         dirty = true;
-      } else if (e.pointerType === "mouse") {
+      } else if (e.pointerType === "mouse" && !live.current.readOnly) {
         const id = pick(e.clientX, e.clientY);
         const spot = id ? live.current.spots.find((s) => s.id === id) : null;
         const next = spot && spot.status === "available" ? id : null;
@@ -211,7 +213,7 @@ export default function Scene(props: SceneProps) {
       if (wasTap) yawVel = 0;
       dragging = false;
       lastInteraction = performance.now();
-      if (wasTap) {
+      if (wasTap && !live.current.readOnly) {
         const id = pick(e.clientX, e.clientY);
         const spot = id ? live.current.spots.find((s) => s.id === id) : null;
         if (spot && spot.status === "available") live.current.onSelect(spot.id);

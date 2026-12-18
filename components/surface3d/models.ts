@@ -130,7 +130,7 @@ function laptop(): Model {
   root.add(hinge);
   shadowed(root);
   patch.castShadow = false;
-  return { root, patches: [{ mesh: patch, aspect: 2.7 / 1.8 }], initialYaw: Math.PI };
+  return { root, patches: [{ mesh: patch, aspect: 2.7 / 1.8 }], initialYaw: Math.PI - 0.6 };
 }
 
 /* ------------------------------ suitcase ------------------------------ */

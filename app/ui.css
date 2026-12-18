@@ -519,3 +519,4 @@ button.ss-slot:focus-visible { outline: 3px solid var(--marian-blue); outline-of
 .ss3d-chip span { font-weight: 600; color: #303880; }
 .ss3d-chip.is-selected { border-style: solid; border-color: #fd7118; background: #fff3ea; }
 .ss, .ss > *, .ss3d { min-width: 0; }
+.ss3d-stage.is-compact { aspect-ratio: auto; height: 260px; min-height: 0; }

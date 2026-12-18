@@ -125,3 +125,27 @@ export function SponsorSurface({ slug, surface, spots, selectedId }: { slug: str
     </section>
   );
 }
+
+/** Compact, preview-only 3D viewer: spots are shown as open slots and cannot be reserved from here. */
+export function SurfaceViewer({ surface, spots }: { surface: Surface; spots: { name: string; priceUsdc: string }[] }) {
+  const { t } = useI18n();
+  const s = t.surface;
+  const [webgl, setWebgl] = useState<boolean | null>(null);
+  useEffect(() => setWebgl(hasWebGL()), []);
+  const labels = useMemo(() => ({ reserved: s.reserved, preview: s.preview }), [s.reserved, s.preview]);
+  const items = useMemo(
+    () => spots.map((spot, index) => ({ id: `preview-${index}`, name: spot.name, priceUsdc: spot.priceUsdc, status: "available", sponsor: null })),
+    [spots],
+  );
+  if (webgl === false) return null;
+  return (
+    <div className="ss3d-stage is-compact">
+      {webgl ? <Scene surface={surface} spots={items} selectedId={null} preview={null} labels={labels} resetSignal={0} onSelect={noop} onFail={() => setWebgl(false)} ariaLabel={s.names[surface]} readOnly /> : <div className="ss3d-loading" aria-hidden="true" />}
+      <p className="ss3d-hint" aria-hidden="true">
+        {s.livePreview}
+      </p>
+    </div>
+  );
+}
+
+function noop() {}
