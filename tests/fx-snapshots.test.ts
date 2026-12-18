@@ -71,3 +71,13 @@ describe("campaign FX snapshots", () => {
     expect(await db.select().from(campaignFxSnapshots).where(eq(campaignFxSnapshots.campaignId, campaign.id))).toHaveLength(0);
   });
 });
+
+describe("stale FX snapshots", () => {
+  it("skips the snapshot when the feed is older than 15 minutes", async () => {
+    const db = getDb();
+    const stale = () =>
+      fetchOraclePrices(async (contract) => ({ price: contract === REFLECTOR_CEX_CONTRACT ? ONE / 4n : ONE, timestamp: BigInt(now - 1000) }), now);
+    const { campaign } = await createCampaign(db, input({ budgetCurrency: "EUR" }), { network: "testnet", readOracle: stale });
+    expect(await getCampaignFxSnapshot(db, campaign.id)).toBeNull();
+  });
+});

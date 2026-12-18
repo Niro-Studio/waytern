@@ -60,11 +60,11 @@ export default async function DocsPage() {
                   <dl className="dc-items">
                     <div>
                       <dt>{APP[lang].analytics.reflector}</dt>
-                      <dd className="mono dc-contract">{contracts.cex}</dd>
+                      <dd className="mono dc-contract"><a href={explorerContractUrl(contracts.cex, network.explorerUrl)} target="_blank" rel="noreferrer">{contracts.cex}</a></dd>
                     </div>
                     <div>
                       <dt>{APP[lang].oracle.contractFx}</dt>
-                      <dd className="mono dc-contract">{contracts.fx}</dd>
+                      <dd className="mono dc-contract"><a href={explorerContractUrl(contracts.fx, network.explorerUrl)} target="_blank" rel="noreferrer">{contracts.fx}</a></dd>
                     </div>
                   </dl>
                   <p><a href={explorerContractUrl(contracts.cex, network.explorerUrl)} target="_blank" rel="noreferrer">{section.link}</a></p>

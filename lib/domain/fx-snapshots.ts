@@ -33,14 +33,14 @@ export async function recordCampaignFxSnapshot(
   try {
     const prices = await readPrices();
     const feed = prices.available ? prices.feeds[currency as FxCurrency] : undefined;
-    const rate = feed?.price ?? prices.fxRates[currency as FxCurrency];
-    if (!prices.available || !rate || rate <= 0) return false;
+    // Only a live, fresh feed is worth auditing: a stale rate would not describe the price at creation.
+    if (!feed || feed.stale || !(feed.price > 0)) return false;
     await db.insert(campaignFxSnapshots).values({
       campaignId,
       currency,
-      rate: rate.toFixed(14),
-      twap: feed ? feed.twap.toFixed(14) : null,
-      oracleTimestamp: feed?.timestamp ?? (Math.floor(Date.parse(prices.updatedAt ?? "") / 1000) || 0),
+      rate: feed.price.toFixed(14),
+      twap: feed.twap.toFixed(14),
+      oracleTimestamp: feed.timestamp,
       contractId: prices.fxContractId,
       network: prices.network,
     });

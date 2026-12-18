@@ -9,7 +9,7 @@ import { SponsorsWall } from "@/components/SponsorsWall";
 import { SpotDesk } from "@/components/SpotDesk";
 import { CategoryIcon, DocI, LinkI, LockI, PinI, ProofIcon, ShieldI, CalendarI } from "@/components/Icons2";
 import { SpotIcon } from "@/components/icons";
-import { explorerAccountUrl, explorerContractUrl, getNetwork, isEscrowConfigured } from "@/lib/config";
+import { explorerAccountUrl, explorerContractUrl, getNetwork, isEscrowConfigured, networkPreset } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
 import { campaigns } from "@/lib/db/schema";
 import { getCampaignFxSnapshot } from "@/lib/domain/fx-snapshots";
@@ -246,7 +246,7 @@ export default async function CampaignPage({
                 <dt>{o.snapshotTime}</dt>
                 <dd><LocalDate iso={new Date(fxSnapshot.oracleTimestamp * 1000).toISOString()} locale={locale} time /></dd>
                 <dt>{o.snapshotContract}</dt>
-                <dd><a className="hash" href={explorerContractUrl(fxSnapshot.contractId)} target="_blank" rel="noreferrer">{shortAddress(fxSnapshot.contractId)}</a></dd>
+                <dd><a className="hash" href={explorerContractUrl(fxSnapshot.contractId, networkPreset(fxSnapshot.network === "mainnet" ? "mainnet" : "testnet").explorerUrl)} target="_blank" rel="noreferrer">{shortAddress(fxSnapshot.contractId)}</a></dd>
               </dl>
             </>
           ) : null}

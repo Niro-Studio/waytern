@@ -86,6 +86,8 @@ export function CurrencySwitcher() {
   }, []);
 
   const feed = feedFor(currency, prices);
+  // The API response can come from the 5 minute CDN cache, so staleness is recomputed in the browser.
+  const isFeedStale = Boolean(feed && (feed.stale || (feed.timestamp != null && (now ?? Date.now()) / 1000 - feed.timestamp > 900)));
   const fiat = currency !== "USDC" && currency !== "XLM";
   const contractUrl = prices ? (fiat ? prices.fxExplorerUrl : prices.cexExplorerUrl) : null;
   let updated: string | null = null;
@@ -110,7 +112,7 @@ export function CurrencySwitcher() {
             <i aria-hidden="true" />
             {updated}
           </span>
-          {feed.stale ? <span className="cur-warn" role="status">{o.stale}</span> : null}
+          {isFeedStale ? <span className="cur-warn" role="status">{o.stale}</span> : null}
           {feed.volatile ? <span className="cur-warn" role="status">{o.volatile}</span> : null}
           {contractUrl ? <a className="cur-link" href={contractUrl} target="_blank" rel="noreferrer">{o.contractLink}</a> : null}
         </div>
