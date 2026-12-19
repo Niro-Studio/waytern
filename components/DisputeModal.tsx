@@ -59,6 +59,7 @@ export function DisputeModal({
           >
             <h3 id={titleId}>{d.disputeTitle}</h3>
             <p className="small muted">{d.disputeBody}</p>
+            <p className="small muted">{t.sign.disputeNote}</p>
             <label>
               {d.disputeReason}
               <textarea
@@ -73,7 +74,7 @@ export function DisputeModal({
             </label>
             <div className="dm-actions">
               <button type="button" className="btn secondary" disabled={busy} onClick={onClose}>{d.disputeCancel}</button>
-              <button type="button" className="btn primary" disabled={busy || !ready} onClick={() => onConfirm(reason.trim())}>
+              <button type="button" className="btn primary" disabled={busy || !ready} aria-busy={busy} onClick={() => onConfirm(reason.trim())}>
                 {busy ? d.waiting : d.disputeConfirm}
               </button>
             </div>

@@ -37,15 +37,15 @@ export type HeroStory = {
 
 export type Dict = {
   meta: { title: string; description: string };
-  nav: { how: string; campaigns: string; faq: string; cta: string; menu: string; wallet: string; account: string; main: string; lang: string };
+  nav: { how: string; campaigns: string; proof: string; faq: string; cta: string; menu: string; wallet: string; account: string; main: string; lang: string };
   hero: { words: string[]; sub: string; start: string; explore: string; story: HeroStory };
   cases: { eyebrow: string; titleA: string; titleB: string; titleC: string; sub: string; items: Card[]; individual: { who: string; chips: string[]; progress: string }; community: { who: string; stages: string[] }; sponsorsLead: string; sponsorsRest: string; fundAll: string };
   how: { eyebrow: string; titleA: string; titleB: string; sub: string; steps: Card[] };
   featured: { viewAll: string; eyebrow: string; titleA: string; titleB: string; sub: string; all: string; individual: string; community: string; filterLabel: string; example: string; closes: string; of: string; funded: string; milestones: string; fine: string; dbError: string };
   faq: { eyebrow: string; titleA: string; titleB: string; items: { q: string; a: string }[] };
   common: { types: Record<CampaignType, string>; categories: Record<Category, string> };
-  escrow: { eyebrow: string; title: string; a: { t: string; p: string; link: string }; b: { t: string; p: string }; c: { t: string; p: string } };
-  footer: { about: string; product: string; browse: string; start: string; how: string; trust: string; escrowTestnet: string; docs: string; analytics: string; explorer: string; project: string; github: string; built: string; testnet: string; mainnet: string; noSponsoring: string };
+  escrow: { eyebrow: string; title: string; proofLink: string; a: { t: string; p: string; link: string }; b: { t: string; p: string }; c: { t: string; p: string } };
+  footer: { about: string; product: string; browse: string; start: string; how: string; trust: string; escrowTestnet: string; proof: string; docs: string; analytics: string; explorer: string; project: string; github: string; built: string; testnet: string; mainnet: string; noSponsoring: string };
   examples: Record<string, ExampleText>;
 };
 
@@ -55,7 +55,7 @@ export const DICT: Record<Lang, Dict> = {
       title: "Waytern · Sponsor real people, trips, and projects.",
       description: "Sponsor real people, trips, and projects. Pick a spot, get your brand featured, and release funds only when proof is shown.",
     },
-    nav: { how: "How it works", campaigns: "Campaigns", faq: "FAQ", cta: "Start a campaign", menu: "Menu", wallet: "Connect wallet", account: "Account", main: "Main", lang: "Language" },
+    nav: { how: "How it works", campaigns: "Campaigns", proof: "Mainnet Proof", faq: "FAQ", cta: "Start a campaign", menu: "Menu", wallet: "Connect wallet", account: "Account", main: "Main", lang: "Language" },
     hero: {
       words: ["Sponsor", "real", "people,", "trips,", "and", "projects."],
       sub: "Pick a spot, get your brand featured, and release funds only when proof is shown.",
@@ -164,6 +164,7 @@ export const DICT: Record<Lang, Dict> = {
     escrow: {
       eyebrow: "[ Why escrow ]",
       title: "Rules you can check yourself.",
+      proofLink: "See the Mainnet Proof",
       a: { t: "On-chain transparency", p: "Every funding and release is a Stellar transaction. Each one links to its hash on Stellar Expert.", link: "Open Stellar Expert" },
       b: { t: "Release by milestone", p: "USDC for a milestone moves only when its condition is met and the sponsor approves the proof." },
       c: { t: "Not held by Waytern", p: "The contract holds the funds, not us. Sponsors and builders sign in their own wallets." },
@@ -171,7 +172,7 @@ export const DICT: Record<Lang, Dict> = {
     footer: {
       about: "Sponsor real people and projects. Funds stay protected until the proof is approved.",
       product: "Product", browse: "Browse campaigns", start: "Start a campaign", how: "How it works",
-      trust: "Trust", escrowTestnet: "Escrow", docs: "Documentation", analytics: "Analytics", explorer: "Stellar Expert",
+      trust: "Trust", escrowTestnet: "Escrow", proof: "Mainnet Proof", docs: "Documentation", analytics: "Analytics", explorer: "Stellar Expert",
       project: "Project", github: "GitHub",
       built: "Built on Stellar",
       testnet: "Stellar · USDC escrow, early access",
@@ -185,7 +186,7 @@ export const DICT: Record<Lang, Dict> = {
       title: "Waytern · Patrocina personas, viajes y proyectos reales.",
       description: "Patrocina personas, viajes y proyectos reales. Elige un espacio, pon tu marca y libera el apoyo solo cuando se compruebe la meta.",
     },
-    nav: { how: "Cómo funciona", campaigns: "Campañas", faq: "Preguntas", cta: "Crear campaña", menu: "Menú", wallet: "Conectar wallet", account: "Cuenta", main: "Principal", lang: "Idioma" },
+    nav: { how: "Cómo funciona", campaigns: "Campañas", proof: "Prueba Mainnet", faq: "Preguntas", cta: "Crear campaña", menu: "Menú", wallet: "Conectar wallet", account: "Cuenta", main: "Principal", lang: "Idioma" },
     hero: {
       words: ["Patrocina", "personas,", "viajes", "y", "proyectos", "reales."],
       sub: "Elige un espacio, pon tu marca y libera el apoyo solo cuando se compruebe la meta.",
@@ -294,6 +295,7 @@ export const DICT: Record<Lang, Dict> = {
     escrow: {
       eyebrow: "[ Por qué escrow ]",
       title: "Reglas que puedes comprobar por tu cuenta.",
+      proofLink: "Ver la prueba en Mainnet",
       a: { t: "Transparencia on-chain", p: "Cada aporte y cada liberación es una transacción de Stellar. Cada una enlaza a su hash en Stellar Expert.", link: "Abrir Stellar Expert" },
       b: { t: "Liberación por hito", p: "El USDC de un hito se mueve solo cuando se cumple su condición y quien patrocina aprueba la prueba." },
       c: { t: "Waytern no lo custodia", p: "El contrato guarda los fondos, no nosotros. Quienes patrocinan y quienes crean firman desde sus propias wallets." },
@@ -301,7 +303,7 @@ export const DICT: Record<Lang, Dict> = {
     footer: {
       about: "Patrocina personas y proyectos reales. Tu apoyo queda protegido hasta que se aprueba la prueba.",
       product: "Producto", browse: "Ver campañas", start: "Crear una campaña", how: "Cómo funciona",
-      trust: "Confianza", escrowTestnet: "Escrow", docs: "Documentación", analytics: "Analíticas", explorer: "Stellar Expert",
+      trust: "Confianza", escrowTestnet: "Escrow", proof: "Prueba en Mainnet", docs: "Documentación", analytics: "Analíticas", explorer: "Stellar Expert",
       project: "Proyecto", github: "GitHub",
       built: "Construido sobre Stellar",
       testnet: "Stellar · escrow en USDC, acceso anticipado",
