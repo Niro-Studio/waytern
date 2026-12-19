@@ -79,7 +79,7 @@ type TernRig = {
   dispose: () => void;
 };
 
-const WING_SPAN = 1.9;
+const WING_SPAN = 1.85;
 
 /** One wingbeat: a slightly longer, softer upstroke and a firmer downstroke, never a plain sine. */
 const wingWave = (phase: number) => Math.sin(phase) + 0.22 * Math.sin(2 * phase + 0.8);
@@ -101,42 +101,150 @@ function flexWing(item: WingFlex, amplitude: number, phase: number) {
     position.setXYZ(i, item.side * reach * Math.cos(angle), by + reach * Math.sin(angle), bz + u * u * 0.05 * Math.sin(phase - 0.6));
   }
   position.needsUpdate = true;
+  item.geometry.computeVertexNormals();
 }
 
 const follow = (current: number, goal: number, rate: number, dt: number) => current + (goal - current) * (1 - Math.exp(-rate * dt));
 
-/** A swept, gull-like wing: root to tip along x, leading edge to trailing edge along z. */
+/** Half-thickness of a smooth section: round at the front, sharp at the back. */
+function foil(t: number) {
+  const x = THREE.MathUtils.clamp(t, 0, 1);
+  return 0.5 * (0.2969 * Math.sqrt(x) - 0.126 * x - 0.3516 * x * x + 0.2843 * x * x * x - 0.1036 * x * x * x * x);
+}
+
+/** Brand colour along a wing: linen through the arm so the planform reads, Penn Blue only at the tip. */
+function wingTint(u: number, chordT: number, out: THREE.Color) {
+  if (u < 0.12) out.copy(SANDY).lerp(LINEN, u / 0.12);
+  else if (u < 0.62) out.copy(LINEN);
+  else if (u < 0.84) out.copy(LINEN).lerp(MARIAN, (u - 0.62) / 0.22);
+  else out.copy(MARIAN).lerp(PENN, (u - 0.84) / 0.16);
+  const leading = 1 - THREE.MathUtils.smoothstep(chordT, 0, 0.2);
+  out.lerp(LINEN, leading * 0.22);
+}
+
+/**
+ * If the highest point faces down, the winding is inside out. Flip it so the light catches the upper surface.
+ */
+function faceNormalsUp(geometry: THREE.BufferGeometry) {
+  geometry.computeVertexNormals();
+  const pos = geometry.getAttribute("position");
+  const nor = geometry.getAttribute("normal");
+  let best = 0;
+  let bestY = -Infinity;
+  for (let i = 0; i < pos.count; i += 1) {
+    const y = pos.getY(i);
+    if (y > bestY) {
+      bestY = y;
+      best = i;
+    }
+  }
+  if ((nor.getY(best) ?? 0) >= 0) return;
+  const index = geometry.getIndex();
+  if (!index) return;
+  for (let i = 0; i < index.count; i += 3) {
+    const swap = index.getX(i + 1);
+    index.setX(i + 1, index.getX(i + 2));
+    index.setX(i + 2, swap);
+  }
+  geometry.computeVertexNormals();
+}
+
+/** A long tern wing with a real section, not a flat sheet. Root to tip along x, leading edge toward -z. */
 function wingGeometry(side: 1 | -1): THREE.BufferGeometry {
-  const U = 16;
-  const V = 6;
+  const NU = 28;
+  const HALF = 9;
+  const AROUND = HALF * 2;
   const span = WING_SPAN;
   const positions: number[] = [];
   const colors: number[] = [];
   const indices: number[] = [];
+  const tint = new THREE.Color();
+  for (let iu = 0; iu <= NU; iu += 1) {
+    const u = iu / NU;
+    const chord = THREE.MathUtils.lerp(0.82, 0.07, Math.pow(u, 0.85));
+    const lift = 0.22 * Math.sin(u * Math.PI * 0.85) - 0.04 * u;
+    const le = -0.18 - 0.28 * Math.pow(u, 1.25);
+    const bulk = THREE.MathUtils.lerp(0.34, 0.1, u);
+    for (let ia = 0; ia < AROUND; ia += 1) {
+      const upper = ia <= HALF;
+      const chordT = upper ? ia / HALF : (AROUND - ia) / HALF;
+      const sign = upper ? 1 : -1;
+      const half = foil(chordT) * bulk;
+      positions.push(side * u * span, lift + sign * half, le + chordT * chord);
+      wingTint(u, chordT, tint);
+      colors.push(tint.r, tint.g, tint.b);
+    }
+  }
+  for (let iu = 0; iu < NU; iu += 1) {
+    for (let ia = 0; ia < AROUND; ia += 1) {
+      const a = iu * AROUND + ia;
+      const b = iu * AROUND + ((ia + 1) % AROUND);
+      const c = a + AROUND;
+      const d = (iu + 1) * AROUND + ((ia + 1) % AROUND);
+      if (side === 1) indices.push(a, c, b, b, c, d);
+      else indices.push(a, b, c, b, d, c);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setIndex(indices);
+  faceNormalsUp(geometry);
+  return geometry;
+}
+
+/** Linen belly, warm breast, Marian mantle, Penn cap. Reads as an Arctic tern in the brand palette. */
+function paintBody(geometry: THREE.BufferGeometry) {
+  const pos = geometry.getAttribute("position");
+  const colors = new Float32Array(pos.count * 3);
   const tmp = new THREE.Color();
-  for (let iu = 0; iu <= U; iu += 1) {
-    const u = iu / U;
-    const chord = THREE.MathUtils.lerp(0.95, 0.2, Math.pow(u, 0.8));
-    const sweep = 0.62 * Math.pow(u, 1.5);
-    // Gull wing: rises from the body, arches, then eases down at the tip.
-    const lift = 0.2 * Math.sin(u * Math.PI * 0.9) - 0.1 * u;
-    for (let iv = 0; iv <= V; iv += 1) {
-      const v = iv / V;
-      const x = side * u * span;
-      const z = sweep + (v - 0.3) * chord;
-      const y = lift + 0.05 * Math.sin(v * Math.PI) * (1 - u);
-      positions.push(x, y, z);
-      // Linen at the root, Marian Blue wing tips.
-      tmp.copy(LINEN).lerp(MARIAN, THREE.MathUtils.smoothstep(u, 0.62, 1) * 0.92);
+  for (let i = 0; i < pos.count; i += 1) {
+    const radial = Math.hypot(pos.getX(i), pos.getZ(i)) || 1;
+    const dorsal = pos.getZ(i) / radial;
+    const along = THREE.MathUtils.clamp((pos.getY(i) - 0.04) / 1.58, 0, 1);
+    tmp.copy(LINEN);
+    const blush = THREE.MathUtils.smoothstep(along, 0.4, 0.62) * (1 - THREE.MathUtils.smoothstep(along, 0.78, 0.9)) * THREE.MathUtils.smoothstep(-dorsal, 0.02, 0.6);
+    tmp.lerp(SANDY, blush * 0.9);
+    tmp.lerp(PUMPKIN, blush * blush * 0.35);
+    const mantle = THREE.MathUtils.smoothstep(dorsal, 0.15, 0.8) * THREE.MathUtils.smoothstep(along, 0.2, 0.55);
+    tmp.lerp(MARIAN, mantle * 0.42);
+    const cap = THREE.MathUtils.smoothstep(along, 0.76, 0.9) * THREE.MathUtils.smoothstep(dorsal, 0.0, 0.62);
+    tmp.lerp(PENN, cap);
+    colors[i * 3] = tmp.r;
+    colors[i * 3 + 1] = tmp.g;
+    colors[i * 3 + 2] = tmp.b;
+  }
+  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+}
+
+/** One half of the forked tail: a tapering ribbon with thickness, linen at the root and Penn at the tip. */
+function streamerGeometry(): THREE.BufferGeometry {
+  const rings = 12;
+  const segs = 8;
+  const length = 0.62;
+  const positions: number[] = [];
+  const colors: number[] = [];
+  const indices: number[] = [];
+  const tmp = new THREE.Color();
+  for (let i = 0; i <= rings; i += 1) {
+    const t = i / rings;
+    const rx = (0.055 * Math.pow(1 - t, 0.75) + 0.008) * (i === rings ? 0.25 : 1);
+    const ry = rx * 0.62;
+    tmp.copy(LINEN).lerp(MARIAN, Math.pow(t, 1.05));
+    if (t > 0.7) tmp.lerp(PENN, (t - 0.7) / 0.3);
+    for (let s = 0; s < segs; s += 1) {
+      const angle = (s / segs) * Math.PI * 2;
+      positions.push(Math.cos(angle) * rx, Math.sin(angle) * ry, t * length);
       colors.push(tmp.r, tmp.g, tmp.b);
     }
   }
-  for (let iu = 0; iu < U; iu += 1) {
-    for (let iv = 0; iv < V; iv += 1) {
-      const a = iu * (V + 1) + iv;
-      const b = a + V + 1;
-      if (side === 1) indices.push(a, b, a + 1, b, b + 1, a + 1);
-      else indices.push(a, a + 1, b, b, a + 1, b + 1);
+  for (let i = 0; i < rings; i += 1) {
+    for (let s = 0; s < segs; s += 1) {
+      const a = i * segs + s;
+      const b = i * segs + ((s + 1) % segs);
+      const c = a + segs;
+      const d = b + segs;
+      indices.push(a, c, b, b, c, d);
     }
   }
   const geometry = new THREE.BufferGeometry();
@@ -147,7 +255,7 @@ function wingGeometry(side: 1 | -1): THREE.BufferGeometry {
   return geometry;
 }
 
-/** A sculpted tern: tapered body, orange beak, swept gull wings, forked tail. Forward is -z. */
+/** A sculpted Arctic tern: linen belly, penn cap, long sectioned wings, forked tail. Forward is -z. */
 function buildTern(): TernRig {
   const root = new THREE.Group();
   const model = new THREE.Group();
@@ -158,100 +266,88 @@ function buildTern(): TernRig {
     return item;
   };
 
-  // Matte velvet: fully rough, no metal.
-  const linen = track(new THREE.MeshStandardMaterial({ color: LINEN, roughness: 0.92, metalness: 0, emissive: LINEN, emissiveIntensity: 0.22 }));
-  const marian = track(new THREE.MeshStandardMaterial({ color: MARIAN, roughness: 0.9, metalness: 0 }));
-  const beak = track(new THREE.MeshStandardMaterial({ color: PUMPKIN, roughness: 0.6, emissive: PUMPKIN, emissiveIntensity: 0.35 }));
-  const wingMaterial = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, emissive: LINEN, emissiveIntensity: 0.2, side: THREE.DoubleSide }));
-  const glowMaterial = track(new THREE.MeshBasicMaterial({ color: PUMPKIN, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const feather = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, emissive: LINEN, emissiveIntensity: 0.16 }));
+  const wingMaterial = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, emissive: LINEN, emissiveIntensity: 0.2, side: THREE.DoubleSide }));
+  const beakMat = track(new THREE.MeshStandardMaterial({ color: PUMPKIN, roughness: 0.36, metalness: 0.02, emissive: PUMPKIN, emissiveIntensity: 0.16 }));
+  const eyeMat = track(new THREE.MeshStandardMaterial({ color: PENN, roughness: 0.28, metalness: 0 }));
+  const glintMat = track(new THREE.MeshBasicMaterial({ color: LINEN }));
 
-  // Body: a lathe spindle from tail (y 0) to head (y 1.5), then laid along -z.
+  // Slender body, tail at y 0 and head at y ~1.64, then laid along -z.
   const profile = [
-    [0.01, 0],
-    [0.07, 0.2],
-    [0.16, 0.45],
-    [0.23, 0.7],
-    [0.23, 0.95],
-    [0.17, 1.15],
-    [0.11, 1.3],
-    [0.12, 1.4],
-    [0.1, 1.5],
-    [0.001, 1.58],
-  ].map(([r, y]) => new THREE.Vector2(r, y));
-  const bodyGeometry = track(new THREE.LatheGeometry(profile, 24));
-  const body = new THREE.Mesh(bodyGeometry, linen);
+    [0.012, 0],
+    [0.048, 0.14],
+    [0.1, 0.36],
+    [0.158, 0.58],
+    [0.198, 0.8],
+    [0.2, 0.98],
+    [0.15, 1.16],
+    [0.112, 1.28],
+    [0.14, 1.4],
+    [0.118, 1.5],
+    [0.07, 1.58],
+    [0.02, 1.64],
+  ].map(([r, y]) => new THREE.Vector2(r!, y!));
+  const bodyGeometry = track(new THREE.LatheGeometry(profile, 40));
+  paintBody(bodyGeometry);
+  const body = new THREE.Mesh(bodyGeometry, feather);
   body.rotation.x = -Math.PI / 2;
   body.position.z = 0.78;
   model.add(body);
 
-  // The head turns on its own pivot so it can follow through after the body.
+  // The head turns on its own pivot so the beak and eyes follow through after the body.
   const head = new THREE.Group();
-  head.position.set(0, 0, -0.55);
+  head.position.set(0, 0.02, -0.62);
   model.add(head);
 
-  // Marian cap on the head and a stripe along the back.
-  const cap = new THREE.Mesh(track(new THREE.SphereGeometry(0.115, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55)), marian);
-  cap.position.set(0, 0.015, -0.11);
-  cap.rotation.x = -0.25;
-  head.add(cap);
-  const back = new THREE.Mesh(track(new THREE.CapsuleGeometry(0.06, 0.8, 4, 10)), marian);
-  back.rotation.x = Math.PI / 2;
-  back.position.set(0, 0.19, 0.05);
-  back.scale.set(1, 1, 0.6);
-  model.add(back);
-
-  // Beak.
-  const beakMesh = new THREE.Mesh(track(new THREE.ConeGeometry(0.042, 0.3, 12)), beak);
+  const beakProfile = [
+    [0.026, 0],
+    [0.024, 0.05],
+    [0.016, 0.14],
+    [0.008, 0.24],
+    [0.002, 0.33],
+  ].map(([r, y]) => new THREE.Vector2(r!, y!));
+  const beakMesh = new THREE.Mesh(track(new THREE.LatheGeometry(beakProfile, 18)), beakMat);
   beakMesh.rotation.x = -Math.PI / 2;
-  beakMesh.position.set(0, -0.015, -0.35);
+  beakMesh.position.set(0, -0.012, -0.12);
   head.add(beakMesh);
 
-  // Wings, each with a thin under-wing glow layer.
+  const eyeGeo = track(new THREE.SphereGeometry(0.017, 16, 12));
+  const glintGeo = track(new THREE.SphereGeometry(0.0055, 8, 8));
+  for (const side of [1, -1] as const) {
+    const eye = new THREE.Mesh(eyeGeo, eyeMat);
+    eye.position.set(side * 0.105, 0.012, -0.07);
+    const glint = new THREE.Mesh(glintGeo, glintMat);
+    glint.position.set(side * 0.007, 0.007, -0.012);
+    eye.add(glint);
+    head.add(eye);
+  }
+
   const flex: WingFlex[] = [];
   for (const side of [1, -1] as const) {
     const geometry = track(wingGeometry(side));
     flex.push({ geometry, base: Float32Array.from((geometry.getAttribute("position") as THREE.BufferAttribute).array), side });
     const wing = new THREE.Mesh(geometry, wingMaterial);
-    wing.position.set(0, 0.04, -0.1);
+    wing.position.set(0, 0.05, -0.18);
     model.add(wing);
-    const under = new THREE.Mesh(geometry, glowMaterial);
-    under.position.set(0, -0.03, -0.1);
-    under.scale.set(1.015, 1, 1.04);
-    model.add(under);
   }
 
-  // Forked tail: two long streamers with a notch between them.
-  const shape = new THREE.Shape();
-  shape.moveTo(-0.13, 0);
-  shape.lineTo(0.13, 0);
-  shape.lineTo(0.3, 0.8);
-  shape.lineTo(0.065, 0.4);
-  shape.lineTo(-0.065, 0.4);
-  shape.lineTo(-0.3, 0.8);
-  shape.closePath();
-  const tailGeometry = track(new THREE.ShapeGeometry(shape));
-  const tailColors: number[] = [];
-  const tailPos = tailGeometry.getAttribute("position");
-  const tmp = new THREE.Color();
-  for (let i = 0; i < tailPos.count; i += 1) {
-    tmp.copy(LINEN).lerp(MARIAN, THREE.MathUtils.smoothstep(tailPos.getY(i), 0.4, 0.8));
-    tailColors.push(tmp.r, tmp.g, tmp.b);
-  }
-  tailGeometry.setAttribute("color", new THREE.Float32BufferAttribute(tailColors, 3));
-  const tail = new THREE.Mesh(tailGeometry, wingMaterial);
-  tail.rotation.x = Math.PI / 2;
-  tail.position.set(0, 0, 0.15);
   const tailPivot = new THREE.Group();
-  tailPivot.position.set(0, 0, 1.2);
-  tailPivot.add(tail);
+  tailPivot.position.set(0, 0.02, 0.7);
+  for (const side of [1, -1] as const) {
+    const streamer = new THREE.Mesh(track(streamerGeometry()), feather);
+    streamer.position.set(side * 0.035, 0, 0);
+    streamer.rotation.y = side * 0.38;
+    streamer.rotation.x = -0.08;
+    tailPivot.add(streamer);
+  }
   model.add(tailPivot);
 
-  // Under-wing and belly glow, felt on the clouds below.
-  const glowLight = new THREE.PointLight(PUMPKIN, 6, 7, 1.6);
-  glowLight.position.set(0, -0.7, 0.2);
+  // A small warm light under the belly, still felt on the clouds below.
+  const glowLight = new THREE.PointLight(PUMPKIN, 2.4, 7, 1.6);
+  glowLight.position.set(0, -0.55, 0.1);
   model.add(glowLight);
 
-  model.scale.setScalar(1.2);
+  model.scale.setScalar(1.12);
   return { root, model, head, tailPivot, flex, dispose: () => disposables.forEach((item) => item.dispose()) };
 }
 
@@ -343,7 +439,7 @@ function buildRibbon() {
       uniform vec3 uFar;
       void main() {
         vec3 colour = mix(uNear, uFar, smoothstep(0.0, 0.9, vAlong));
-        float alpha = pow(1.0 - vAlong, 1.35) * 0.92;
+        float alpha = pow(1.0 - vAlong, 1.45) * 0.42;
         gl_FragColor = vec4(colour, alpha);
         #include <colorspace_fragment>
       }`,
@@ -472,6 +568,13 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
     const fill = new THREE.DirectionalLight(MARIAN, 0.6);
     fill.position.set(-4, -2, 6);
     scene.add(fill);
+    // The camera sits behind the tern, so this light is what defines the silhouette we actually see.
+    const viewFill = new THREE.DirectionalLight(LINEN, 1.35);
+    viewFill.position.set(-2.4, 3.4, 10);
+    scene.add(viewFill);
+    const edge = new THREE.DirectionalLight(SANDY, 0.55);
+    edge.position.set(6.5, 1.2, 4);
+    scene.add(edge);
 
     const tern = buildTern();
     scene.add(tern.root);
@@ -682,7 +785,7 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
       cloudMaterial.emissive.copy(colours.horizon).lerp(MARIAN, 0.45 * (1 - smooth));
 
       // Contrail: the spline just behind the tern, widest near it and fading out.
-      const length = 11 / pathLength;
+      const length = 5.5 / pathLength;
       const near = ribbon.positions;
       for (let i = 0; i < RIBBON_SAMPLES; i += 1) {
         const t = i / (RIBBON_SAMPLES - 1);
@@ -691,7 +794,7 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
         const frameU = THREE.MathUtils.clamp(arc, 0, 1);
         path.getTangentAt(frameU, tangentNext);
         side.crossVectors(tangentNext, up).normalize();
-        const w = (0.4 - t * 0.22) * (i === 0 ? 0.5 : 1);
+        const w = (0.16 - t * 0.1) * (i === 0 ? 0.4 : 1);
         near[i * 6] = sample.x + side.x * w;
         near[i * 6 + 1] = sample.y - 0.12 + floatY * (1 - t);
         near[i * 6 + 2] = sample.z + side.z * w;

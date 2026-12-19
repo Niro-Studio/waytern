@@ -25,9 +25,9 @@ export const LOCALE: Record<Lang, string> = { en: "en-US", es: "es-ES" };
 type Card = { label: string; title: string; body: string };
 type ExampleText = { title: string; owner: string; place: string; milestones: string[]; closes: string };
 
-/** A real public X post, quoted verbatim and linked to its source. Metrics are the ones shown on X. */
-type Post = { name: string; handle: string; initials: string; url: string; body: string; replies?: string; reposts?: string; quotes?: string; likes?: string; views?: string };
-/** Copy for the three beats of the pinned tern hero. */
+/** A short journey card along the tern's flight. Grounded in the landing examples, not a live post. */
+type Post = { name: string; handle: string; initials: string; body: string; detail: string };
+/** Copy for the three beats of the pinned tern hero. The sections below carry the full explanation. */
 export type HeroStory = {
   scrollHint: string;
   sceneLabel: string;
@@ -38,7 +38,7 @@ export type HeroStory = {
 export type Dict = {
   meta: { title: string; description: string };
   nav: { how: string; campaigns: string; faq: string; cta: string; menu: string; wallet: string; account: string; main: string; lang: string };
-  hero: { words: string[]; sub: string; start: string; explore: string; story: HeroStory };
+  hero: { words: string[]; sub: string; band: string; start: string; explore: string; story: HeroStory };
   cases: { eyebrow: string; titleA: string; titleB: string; titleC: string; sub: string; items: Card[]; individual: { who: string; chips: string[]; progress: string }; community: { who: string; stages: string[] }; sponsorsLead: string; sponsorsRest: string; fundAll: string };
   how: { eyebrow: string; titleA: string; titleB: string; sub: string; steps: Card[] };
   featured: { viewAll: string; eyebrow: string; titleA: string; titleB: string; sub: string; all: string; individual: string; community: string; filterLabel: string; example: string; closes: string; of: string; funded: string; milestones: string; fine: string; dbError: string };
@@ -57,34 +57,35 @@ export const DICT: Record<Lang, Dict> = {
     },
     nav: { how: "How it works", campaigns: "Campaigns", faq: "FAQ", cta: "Start a campaign", menu: "Menu", wallet: "Connect wallet", account: "Account", main: "Main", lang: "Language" },
     hero: {
-      words: ["Sponsor", "real", "people,", "trips,", "and", "projects."],
-      sub: "Pick a spot, get your brand featured, and release funds only when proof is shown.",
+      words: ["Propose", "your", "journey.", "Or", "back", "one."],
+      sub: "The one place both sides already come to.",
+      band: "Back a journey you believe in.",
       start: "Start a campaign",
       explore: "Explore campaigns",
       story: {
         scrollHint: "Scroll to fly",
         sceneLabel: "A Waytern tern flying through the clouds",
         problem: {
-          eyebrow: "[ The problem ]",
-          title: "Asking for support is easy. Trusting it is hard.",
-          sub: "Every week, people post a goal and a payment link. Sponsors cannot see proof, and creators have no safe place to hold the money.",
-          missing: "No proof. No safe place for the funds.",
+          eyebrow: "[ On the way ]",
+          title: "Real people, real destinations.",
+          sub: "Publish a path. Someone backs the step they believe in.",
+          missing: "",
           posts: [
-            { name: "Vincent", handle: "@VynseDev", initials: "V", url: "https://x.com/VynseDev/status/2092544016315306400", body: "I'm selling ad space on my MacBook. 10 sticker spots on the lid, live auction, 14 days. Except I don't own it yet, the auction buys it. Your logo travels with me and gets seen both online and IRL.", replies: "631", reposts: "211", likes: "8.1K", views: "10.4M" },
-            { name: "Priyansh Jain", handle: "@priyansh0327", initials: "PJ", url: "https://x.com/priyansh0327/status/2099796673522483585", body: "I'm selling my suitcase body. Starts a 10-country tour: Dubai, Singapore, Tokyo, Sydney, Berlin, Lisbon, London, Paris, Zurich. Advertise your startup/brand on 14 spots of my suitcase. Bidding starts at $150.", replies: "3", quotes: "4", likes: "5", views: "6.5K" },
-            { name: "xxByte", handle: "@xxByte", initials: "xB", url: "https://x.com/xxByte/status/2098368974538903867", body: "Started as a joke but sold quickly: Offering 6 places to sponsor your logo on my hacking hoodie. I will be in the biggest cyber security events during the cyber week in #Netherlands including One Conference and Hack The Hague.", quotes: "1", likes: "4", views: "352" },
+            { name: "Lisbon", handle: "Flight, room, ticket", initials: "LX", body: "A trip, in three steps.", detail: "$100 of $450" },
+            { name: "Security course", handle: "Enrollment and exam", initials: "SC", body: "A skill, one fee at a time.", detail: "$300 goal" },
+            { name: "Coding club", handle: "Nairobi", initials: "NK", body: "A lab, workshop by workshop.", detail: "$600 of $1500" },
           ],
         },
         solution: {
-          eyebrow: "[ The solution ]",
-          title: "One place to sponsor, hold, and verify.",
-          sub: "Waytern turns a hopeful post into a campaign with clear spots, fair prices, and money that moves only when proof is shown.",
+          eyebrow: "[ The hub ]",
+          title: "Publish here. Get found here.",
+          sub: "A post reaches a handful. This is the hub.",
           items: [
-            { title: "3D sponsor spots", body: "Pick a spot on a laptop, a suitcase, a jacket, or a banner and see your logo there before you pay." },
-            { title: "Local currency budgeting", body: "Plan in EUR, BRL, MXN, GBP, or CAD. Reflector FX converts it live to USDC." },
-            { title: "Milestone escrow on Stellar", body: "Trustless Work holds the USDC and releases it only when you approve the proof." },
+            { title: "Propose your journey", body: "One campaign is enough." },
+            { title: "Help because you believe", body: "A brand or a person can back you." },
+            { title: "Give a spot back", body: "Recognition on the journey." },
           ],
-          cta: "Explore campaigns",
+          cta: "Start a campaign",
         },
       },
     },
@@ -187,34 +188,35 @@ export const DICT: Record<Lang, Dict> = {
     },
     nav: { how: "Cómo funciona", campaigns: "Campañas", faq: "Preguntas", cta: "Crear campaña", menu: "Menú", wallet: "Conectar wallet", account: "Cuenta", main: "Principal", lang: "Idioma" },
     hero: {
-      words: ["Patrocina", "personas,", "viajes", "y", "proyectos", "reales."],
-      sub: "Elige un espacio, pon tu marca y libera el apoyo solo cuando se compruebe la meta.",
+      words: ["Propón", "tu", "viaje.", "O", "apoya", "uno."],
+      sub: "El punto céntrico al que ya llegan los dos lados.",
+      band: "Apoya un viaje en el que crees.",
       start: "Crear una campaña",
       explore: "Explorar campañas",
       story: {
         scrollHint: "Desliza para volar",
         sceneLabel: "Un charrán de Waytern volando entre las nubes",
         problem: {
-          eyebrow: "[ El problema ]",
-          title: "Pedir apoyo es fácil. Confiar es difícil.",
-          sub: "Cada semana alguien publica una meta y un enlace de pago. Quien patrocina no puede ver pruebas, y quien crea no tiene un lugar seguro donde guardar el dinero.",
-          missing: "Sin pruebas. Sin un lugar seguro para los fondos.",
+          eyebrow: "[ En camino ]",
+          title: "Personas reales, destinos reales.",
+          sub: "Publica un camino. Alguien apoya el paso en el que cree.",
+          missing: "",
           posts: [
-            { name: "Vincent", handle: "@VynseDev", initials: "V", url: "https://x.com/VynseDev/status/2092544016315306400", body: "I'm selling ad space on my MacBook. 10 sticker spots on the lid, live auction, 14 days. Except I don't own it yet, the auction buys it. Your logo travels with me and gets seen both online and IRL.", replies: "631", reposts: "211", likes: "8.1K", views: "10.4M" },
-            { name: "Priyansh Jain", handle: "@priyansh0327", initials: "PJ", url: "https://x.com/priyansh0327/status/2099796673522483585", body: "I'm selling my suitcase body. Starts a 10-country tour: Dubai, Singapore, Tokyo, Sydney, Berlin, Lisbon, London, Paris, Zurich. Advertise your startup/brand on 14 spots of my suitcase. Bidding starts at $150.", replies: "3", quotes: "4", likes: "5", views: "6.5K" },
-            { name: "xxByte", handle: "@xxByte", initials: "xB", url: "https://x.com/xxByte/status/2098368974538903867", body: "Started as a joke but sold quickly: Offering 6 places to sponsor your logo on my hacking hoodie. I will be in the biggest cyber security events during the cyber week in #Netherlands including One Conference and Hack The Hague.", quotes: "1", likes: "4", views: "352" },
+            { name: "Lisboa", handle: "Vuelo, alojamiento, entrada", initials: "LX", body: "Un viaje, en tres pasos.", detail: "$100 de $450" },
+            { name: "Curso de seguridad", handle: "Inscripción y examen", initials: "CS", body: "Una habilidad, cuota a cuota.", detail: "Meta de $300" },
+            { name: "Club de código", handle: "Nairobi", initials: "CN", body: "Un laboratorio, taller a taller.", detail: "$600 de $1500" },
           ],
         },
         solution: {
-          eyebrow: "[ La solución ]",
-          title: "Un lugar para patrocinar, guardar y verificar.",
-          sub: "Waytern convierte una publicación con buenas intenciones en una campaña con espacios claros, precios justos y dinero que solo se mueve cuando hay pruebas.",
+          eyebrow: "[ El punto ]",
+          title: "Publica aquí. Te encuentran aquí.",
+          sub: "Una publicación llega a unos pocos. Este es el punto.",
           items: [
-            { title: "Espacios 3D para patrocinar", body: "Elige un espacio en una laptop, una maleta, una chaqueta o un banner y ve tu logo ahí antes de pagar." },
-            { title: "Presupuesto en moneda local", body: "Planifica en EUR, BRL, MXN, GBP o CAD. Reflector FX lo convierte en vivo a USDC." },
-            { title: "Escrow por hitos en Stellar", body: "Trustless Work guarda el USDC y lo libera solo cuando apruebas la prueba." },
+            { title: "Propón tu viaje", body: "Una campaña basta." },
+            { title: "Ayuda porque crees", body: "Una marca o una persona puede apoyarte." },
+            { title: "Ofrece un lugar", body: "Reconocimiento en el camino." },
           ],
-          cta: "Explorar campañas",
+          cta: "Crear una campaña",
         },
       },
     },
