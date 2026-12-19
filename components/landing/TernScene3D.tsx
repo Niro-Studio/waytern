@@ -76,6 +76,10 @@ type TernRig = {
   head: THREE.Group;
   tailPivot: THREE.Group;
   flex: WingFlex[];
+  /** The eye that winks. Vertical scale closes it. */
+  winkEye: THREE.Object3D;
+  /** Linen lid that drops over the winking eye. */
+  winkLid: THREE.Object3D;
   dispose: () => void;
 };
 
@@ -269,8 +273,9 @@ function buildTern(): TernRig {
   const feather = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, emissive: LINEN, emissiveIntensity: 0.16 }));
   const wingMaterial = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, emissive: LINEN, emissiveIntensity: 0.2, side: THREE.DoubleSide }));
   const beakMat = track(new THREE.MeshStandardMaterial({ color: PUMPKIN, roughness: 0.36, metalness: 0.02, emissive: PUMPKIN, emissiveIntensity: 0.16 }));
-  const eyeMat = track(new THREE.MeshStandardMaterial({ color: PENN, roughness: 0.28, metalness: 0 }));
+  const eyeMat = track(new THREE.MeshStandardMaterial({ color: "#070914", roughness: 0.16, metalness: 0.04 }));
   const glintMat = track(new THREE.MeshBasicMaterial({ color: LINEN }));
+  const lidMat = track(new THREE.MeshStandardMaterial({ color: LINEN, roughness: 0.62, metalness: 0, emissive: LINEN, emissiveIntensity: 0.12, side: THREE.DoubleSide }));
 
   // Slender body, tail at y 0 and head at y ~1.64, then laid along -z.
   const profile = [
@@ -311,15 +316,34 @@ function buildTern(): TernRig {
   beakMesh.position.set(0, -0.012, -0.12);
   head.add(beakMesh);
 
-  const eyeGeo = track(new THREE.SphereGeometry(0.017, 16, 12));
-  const glintGeo = track(new THREE.SphereGeometry(0.0055, 8, 8));
+  const eyeGeo = track(new THREE.SphereGeometry(0.034, 20, 14));
+  const glintGeo = track(new THREE.SphereGeometry(0.011, 10, 8));
+  // A flat linen disc in front of the eye. It rests above the eye and drops to cover it.
+  const lidGeo = track(new THREE.CircleGeometry(0.038, 20));
+  let winkEye: THREE.Object3D | null = null;
+  let winkLid: THREE.Object3D | null = null;
   for (const side of [1, -1] as const) {
+    const pivot = new THREE.Group();
+    // On the linen cheek, proud of the skull, so the eye reads against the white face.
+    pivot.position.set(side * 0.086, -0.006, -0.15);
     const eye = new THREE.Mesh(eyeGeo, eyeMat);
-    eye.position.set(side * 0.105, 0.012, -0.07);
+    eye.renderOrder = 3;
     const glint = new THREE.Mesh(glintGeo, glintMat);
-    glint.position.set(side * 0.007, 0.007, -0.012);
+    glint.position.set(side * -0.01, 0.012, -0.026);
     eye.add(glint);
-    head.add(eye);
+    pivot.add(eye);
+    head.add(pivot);
+    // The eye on the presented side of the 3/4 pose is the one that winks.
+    if (side === 1) {
+      const lid = new THREE.Mesh(lidGeo, lidMat);
+      lid.renderOrder = 4;
+      lid.position.set(0, 0.042, -0.04);
+      lid.rotation.y = Math.PI;
+      lid.scale.setScalar(0.2);
+      pivot.add(lid);
+      winkEye = eye;
+      winkLid = lid;
+    }
   }
 
   const flex: WingFlex[] = [];
@@ -348,7 +372,16 @@ function buildTern(): TernRig {
   model.add(glowLight);
 
   model.scale.setScalar(1.12);
-  return { root, model, head, tailPivot, flex, dispose: () => disposables.forEach((item) => item.dispose()) };
+  return {
+    root,
+    model,
+    head,
+    tailPivot,
+    flex,
+    winkEye: winkEye ?? head,
+    winkLid: winkLid ?? head,
+    dispose: () => disposables.forEach((item) => item.dispose()),
+  };
 }
 
 /* ------------------------------ clouds ------------------------------ */
@@ -425,7 +458,7 @@ function buildRibbon() {
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
-    uniforms: { uNear: { value: LINEN.clone() }, uFar: { value: SANDY.clone() } },
+    uniforms: { uNear: { value: LINEN.clone() }, uFar: { value: SANDY.clone() }, uAlpha: { value: 1 } },
     vertexShader: `
       attribute float along;
       varying float vAlong;
@@ -437,9 +470,10 @@ function buildRibbon() {
       varying float vAlong;
       uniform vec3 uNear;
       uniform vec3 uFar;
+      uniform float uAlpha;
       void main() {
         vec3 colour = mix(uNear, uFar, smoothstep(0.0, 0.9, vAlong));
-        float alpha = pow(1.0 - vAlong, 1.45) * 0.42;
+        float alpha = pow(1.0 - vAlong, 1.45) * 0.42 * uAlpha;
         gl_FragColor = vec4(colour, alpha);
         #include <colorspace_fragment>
       }`,
@@ -582,7 +616,8 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
     tern.root.remove(tern.model);
     bank.add(tern.model);
     tern.root.add(bank);
-    tern.model.rotation.y = Math.PI; // model forward is -z, lookAt aims +z
+    // Model forward is -z and lookAt aims +z, so yaw PI flies away from the camera.
+    // Scroll 0 starts near yaw 0 instead: the face points back at the visitor.
 
     const lite = window.innerWidth < 768;
     const clouds = buildClouds(path, lite ? 22 : 40);
@@ -633,6 +668,7 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
       mouse.ty = (event.clientY / window.innerHeight - 0.5) * 2;
     };
     window.addEventListener("pointermove", onPointer, { passive: true });
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const colours = { zenith: new THREE.Color(), mid: new THREE.Color(), horizon: new THREE.Color(), sun: 0 };
     const up = new THREE.Vector3(0, 1, 0);
@@ -658,15 +694,29 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
     let headPitch = 0;
     let tailYaw = 0;
     let tailPitch = 0;
-    let flapEnergy = 0.4;
+    let flapEnergy = 0.12;
     let wingPhase = 0;
     let camBlend = 0;
     const heading = new THREE.Vector3();
     const camGoal = new THREE.Vector3();
     let initialised = false;
     let framesDrawn = 0;
+    let elapsed = 0;
+    let winkFrom = -1;
+    let nextWink = 1.2;
     let last = performance.now();
     let raf = 0;
+
+    /** 0 while the tern hovers facing the visitor, 1 once the half-turn into the clouds is done. */
+    const turnOf = (progressValue: number) => THREE.MathUtils.smoothstep(progressValue, 0, 0.14);
+    /** One wink: a quick close, a short hold, a softer open. Returns 0..1 shut. */
+    const winkShut = (started: number, nowT: number) => {
+      const t = nowT - started;
+      if (t < 0 || t > 0.38) return 0;
+      if (t < 0.1) return THREE.MathUtils.smoothstep(t, 0, 0.1);
+      if (t < 0.17) return 1;
+      return 1 - THREE.MathUtils.smoothstep(t, 0.17, 0.36);
+    };
 
     const arcPoint = (arc: number, out: THREE.Vector3) => {
       // Arc length parameter; before the start of the spline the flight line is extended straight back.
@@ -684,7 +734,8 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
       }
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      const time = now / 1000;
+      elapsed += dt;
+      const time = elapsed;
       const damp = 1 - Math.exp(-dt * 5);
 
       // Critically damped follow of the scroll position: no overshoot, no stepping on wheel ticks.
@@ -709,40 +760,65 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
       if (!initialised) heading.copy(tangent);
       else heading.lerp(tangent, 1 - Math.exp(-dt * 7)).normalize();
 
-      // Wingbeat: bursts of flapping with glides in between, and harder beats while the page is being scrolled.
+      // 0 at the opening hover, 1 after the banked half-turn into the flight line.
+      const turn = turnOf(smooth);
+      const facing = 1 - THREE.MathUtils.smoothstep(smooth, 0.012, 0.07);
+
+      // Wingbeat: a slow breath while hovering, then a firmer sweep through the turn and the cruise.
       const rhythm = Math.sin(time * 0.37) + 0.35 * Math.sin(time * 0.93 + 1.3);
-      const energyGoal = Math.max(THREE.MathUtils.smoothstep(rhythm, -0.5, 0.75), Math.min(1, Math.abs(smoothVelocity) * 38));
+      const cruise = THREE.MathUtils.smoothstep(turn, 0.18, 0.72);
+      const energyGoal = reduceMotion
+        ? 0
+        : Math.max(THREE.MathUtils.smoothstep(rhythm, -0.5, 0.75) * THREE.MathUtils.lerp(0.14, 1, cruise), Math.min(1, Math.abs(smoothVelocity) * 38));
       flapEnergy = follow(flapEnergy, energyGoal, 1.6, dt);
-      wingPhase += dt * THREE.MathUtils.lerp(3.4, 7.2, flapEnergy);
-      const amplitude = THREE.MathUtils.lerp(0.12, 0.5, flapEnergy);
+      const sweep = reduceMotion ? 0 : Math.sin(turn * Math.PI);
+      wingPhase += dt * (reduceMotion ? 0 : THREE.MathUtils.lerp(1.5, 7.2, Math.max(flapEnergy, sweep)));
+      const amplitude = (reduceMotion ? 0.035 : THREE.MathUtils.lerp(0.05, 0.42, flapEnergy)) + sweep * 0.3;
       for (const item of tern.flex) flexWing(item, amplitude, wingPhase);
 
       // The body rises a little on each downstroke and settles in the glide, on top of a slow float.
-      const lift = -wingWave(wingPhase - 0.45) * 0.05 * flapEnergy;
-      const floatY = Math.sin(time * 1.1) * 0.08 * (1 - 0.5 * flapEnergy) + lift;
+      const lift = reduceMotion ? 0 : -wingWave(wingPhase - 0.45) * 0.05 * flapEnergy;
+      const floatY = (reduceMotion ? 0 : Math.sin(time * 1.1) * 0.07 * (1 - 0.45 * flapEnergy)) + lift;
       tern.root.position.set(ternPosition.x, ternPosition.y + floatY, ternPosition.z);
       ahead.copy(tern.root.position).add(heading);
       tern.root.lookAt(ahead);
+      // Slight 3/4 toward the visitor, then a smooth half-turn onto the spline heading.
+      tern.model.rotation.y = THREE.MathUtils.lerp(0.4, Math.PI, turn);
 
       // Bank into each turn with a soft spring, and pitch with the climb.
+      // The opening half-turn adds its own roll and a small nose-up, then hands back to the path.
       cross.crossVectors(tangent, tangentNext);
-      const bankGoal = THREE.MathUtils.clamp(-cross.y * 70, -0.65, 0.65) + Math.sin(time * 0.8) * 0.04;
+      const bankGoal = THREE.MathUtils.clamp(-cross.y * 70, -0.65, 0.65) + (reduceMotion ? 0 : Math.sin(time * 0.8) * 0.03 * cruise);
       bankVelocity += (24 * (bankGoal - bankAngle) - 9.5 * bankVelocity) * dt;
       bankAngle += bankVelocity * dt;
-      bank.rotation.z = bankAngle;
-      const pitchGoal = THREE.MathUtils.clamp(-heading.y * 0.9, -0.4, 0.4) + Math.cos(wingPhase - 0.45) * 0.035 * flapEnergy;
+      const turnBank = reduceMotion ? 0 : Math.sin(turn * Math.PI) * 0.78;
+      bank.rotation.z = (reduceMotion ? 0 : bankAngle) + turnBank;
+      const pitchGoal = THREE.MathUtils.clamp(-heading.y * 0.9, -0.4, 0.4) + (reduceMotion ? 0 : Math.cos(wingPhase - 0.45) * 0.035 * flapEnergy);
       pitchAngle = follow(pitchAngle, pitchGoal, 4.5, dt);
-      bank.rotation.x = pitchAngle;
+      const turnPitch = reduceMotion ? 0 : Math.sin(turn * Math.PI) * 0.2;
+      bank.rotation.x = pitchAngle * THREE.MathUtils.lerp(reduceMotion ? 0 : 0.12, 1, turn) + turnPitch;
+
+      // One eye winks just after load, then again every few seconds, only while it is still looking at the visitor.
+      if (!reduceMotion && facing > 0.94 && elapsed >= nextWink && elapsed - winkFrom > 0.45) {
+        winkFrom = elapsed;
+        nextWink = elapsed + 5;
+      }
+      const shut = reduceMotion ? 0 : winkShut(winkFrom, elapsed) * facing;
+      tern.winkEye.scale.y = THREE.MathUtils.lerp(1, 0.05, shut);
+      tern.winkLid.scale.setScalar(THREE.MathUtils.lerp(0.15, 1.15, shut));
+      tern.winkLid.position.y = THREE.MathUtils.lerp(0.046, -0.002, shut);
 
       // Follow-through: the head lags the body and keeps looking where it is going, the tail swings the other way.
+      // A small tilt rides along with the wink, then settles.
       headYaw = follow(headYaw, -bankAngle * 0.45, 3.4, dt);
-      headPitch = follow(headPitch, -pitchAngle * 0.7 + Math.sin(wingPhase - 0.9) * 0.03 * flapEnergy, 3, dt);
-      tern.head.rotation.y = headYaw;
-      tern.head.rotation.x = headPitch;
+      headPitch = follow(headPitch, -pitchAngle * 0.7 + (reduceMotion ? 0 : Math.sin(wingPhase - 0.9) * 0.03 * flapEnergy), 3, dt);
+      tern.head.rotation.y = reduceMotion ? 0 : headYaw + sweep * 0.18;
+      tern.head.rotation.x = reduceMotion ? 0 : headPitch;
+      tern.head.rotation.z = reduceMotion ? 0 : -shut * 0.1;
       tailYaw = follow(tailYaw, bankAngle * 0.5, 2.6, dt);
-      tailPitch = follow(tailPitch, pitchAngle * 0.5 + Math.sin(wingPhase - 1.6) * 0.1 * flapEnergy, 2.2, dt);
-      tern.tailPivot.rotation.y = tailYaw;
-      tern.tailPivot.rotation.x = tailPitch;
+      tailPitch = follow(tailPitch, pitchAngle * 0.5 + (reduceMotion ? 0 : Math.sin(wingPhase - 1.6) * 0.1 * flapEnergy), 2.2, dt);
+      tern.tailPivot.rotation.y = reduceMotion ? 0 : tailYaw;
+      tern.tailPivot.rotation.x = reduceMotion ? 0 : tailPitch;
 
       // Stage 1 keeps the tern in the open center. Stage 2 slides it into the gap beside the cards. Stage 3 lowers it under the hub type.
       const heroW = 1 - THREE.MathUtils.smoothstep(smooth, 0.16, 0.34);
@@ -785,6 +861,7 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
       hemi.groundColor.copy(colours.horizon).lerp(LINEN, 0.5);
       key.color.copy(LINEN).lerp(SANDY, smooth * 0.9);
       key.intensity = 2.1 - smooth * 0.3;
+      viewFill.intensity = THREE.MathUtils.lerp(2.15, 1.35, turn);
       // Clouds take the light of the hour: cool blue at first, warm sunrise at the end.
       cloudTint.copy(colours.mid).lerp(colours.horizon, smooth);
       cloudMaterial.color.copy(LINEN).lerp(cloudTint, 0.34);
@@ -809,6 +886,7 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
         near[i * 6 + 5] = sample.z - side.z * w;
       }
       ribbon.geometry.attributes.position!.needsUpdate = true;
+      ribbon.material.uniforms.uAlpha!.value = THREE.MathUtils.smoothstep(turn, 0.22, 0.7);
 
       renderer.render(scene, camera);
       framesDrawn += 1;
