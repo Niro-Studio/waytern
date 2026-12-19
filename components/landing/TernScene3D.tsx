@@ -62,6 +62,7 @@ type SceneQuality = {
   featherBake: number;
   wingBakeW: number;
   wingBakeH: number;
+  tailBake: number;
   envSize: number;
 };
 
@@ -70,23 +71,25 @@ function detectSceneQuality(): SceneQuality {
   const cores = navigator.hardwareConcurrency || 4;
   const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
   const narrow = window.innerWidth < 768;
-  const low = cores <= 4 || memory <= 4 || narrow;
+  const weak = cores <= 2 || memory <= 2;
+  const low = weak || cores <= 4 || memory <= 4 || narrow;
   return {
     low,
-    dprCap: low ? 1.25 : 1.5,
+    dprCap: weak ? 1.5 : 2,
     cloudCount: narrow ? 16 : low ? 22 : 34,
     fullLayers: !low,
-    latheSegs: low ? 32 : 48,
-    beakSegs: 16,
-    wingU: low ? 28 : 36,
-    wingHalf: low ? 8 : 10,
+    latheSegs: weak ? 32 : 48,
+    beakSegs: weak ? 16 : 24,
+    wingU: weak ? 32 : 44,
+    wingHalf: weak ? 10 : 12,
     fps: low ? 30 : 60,
     bakeSize: low ? 96 : 128,
     skyBake: low ? 256 : 384,
     normalEvery: low ? 2 : 1,
-    featherBake: low ? 256 : 512,
-    wingBakeW: low ? 512 : 1024,
-    wingBakeH: low ? 256 : 512,
+    featherBake: weak ? 512 : 1024,
+    wingBakeW: 1024,
+    wingBakeH: 512,
+    tailBake: weak ? 256 : 512,
     envSize: low ? 64 : 128,
   };
 }
@@ -235,7 +238,7 @@ type FeatherMaps = {
   roughness: THREE.CanvasTexture;
 };
 
-function makeCanvasTexture(canvas: HTMLCanvasElement, srgb: boolean, wrapS: THREE.Wrapping): THREE.CanvasTexture {
+function makeCanvasTexture(canvas: HTMLCanvasElement, srgb: boolean, wrapS: THREE.Wrapping, anisotropy: number): THREE.CanvasTexture {
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   texture.wrapS = wrapS;
@@ -243,7 +246,7 @@ function makeCanvasTexture(canvas: HTMLCanvasElement, srgb: boolean, wrapS: THRE
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.magFilter = THREE.LinearFilter;
   texture.generateMipmaps = true;
-  texture.anisotropy = 1;
+  texture.anisotropy = anisotropy;
   texture.flipY = false;
   texture.needsUpdate = true;
   return texture;
@@ -300,12 +303,12 @@ function featherSample(u: number, v: number, rows: number, cols: number, stagger
   const colF = u * cols + (row % 2) * stagger;
   const fu = colF - Math.floor(colF);
   const cx = fu - 0.5;
-  const vane = Math.max(0, 1 - Math.abs(cx) * 1.85);
-  const tip = smoothstepJs(0.0, 0.18, fv) * smoothstepJs(1.05, 0.62, fv);
+  const vane = smoothstepJs(0.52, 0.1, Math.abs(cx));
+  const tip = smoothstepJs(0.0, 0.22, fv) * smoothstepJs(1.08, 0.58, fv);
   const mask = vane * tip;
-  const rachis = Math.exp(-cx * cx * 90) * mask;
-  const barb = (0.5 + 0.5 * Math.sin((cx * 28 + fv * 5.2) * Math.PI * 2)) * mask;
-  const overlap = smoothstepJs(0, 0.2, fv) * mask;
+  const rachis = Math.exp(-cx * cx * 48) * mask;
+  const barb = (0.5 + 0.5 * Math.sin((cx * 14 + fv * 3.4) * Math.PI * 2)) * mask;
+  const overlap = smoothstepJs(0, 0.26, fv) * mask;
   return { mask, rachis, barb, overlap, fv, cx };
 }
 
@@ -314,7 +317,7 @@ function mixRgb(out: THREE.Color, a: THREE.Color, b: THREE.Color, t: number) {
 }
 
 /** Bake body plumage once: pearl underside, silver mantle, matte black cap, fine barb relief. */
-function bakeBodyFeathers(size: number): FeatherMaps {
+function bakeBodyFeathers(size: number, anisotropy: number): FeatherMaps {
   const height = new Float32Array(size * size);
   const rough = new Float32Array(size * size);
   const tint = new THREE.Color();
@@ -330,13 +333,13 @@ function bakeBodyFeathers(size: number): FeatherMaps {
     tint.lerp(CROWN, Math.min(1, cap * 1.35));
     const throat = (1 - THREE.MathUtils.smoothstep(dorsal, 0.18, 0.52)) * THREE.MathUtils.smoothstep(v, 0.58, 0.76);
     tint.lerp(PEARL, throat * 0.7);
-    tint.offsetHSL(0, 0, (n - 0.5) * 0.03 + feather.rachis * 0.07 - feather.barb * 0.05 - (1 - feather.mask) * 0.04);
+    tint.offsetHSL(0, 0, (n - 0.5) * 0.018 + feather.rachis * 0.045 - feather.barb * 0.028 - (1 - feather.mask) * 0.022);
     data[i] = Math.round(THREE.MathUtils.clamp(tint.r, 0, 1) * 255);
     data[i + 1] = Math.round(THREE.MathUtils.clamp(tint.g, 0, 1) * 255);
     data[i + 2] = Math.round(THREE.MathUtils.clamp(tint.b, 0, 1) * 255);
     data[i + 3] = 255;
     const idx = y * size + x;
-    height[idx] = 0.22 + feather.overlap * 0.42 + feather.rachis * 0.34 + feather.barb * 0.16;
+    height[idx] = 0.28 + feather.overlap * 0.28 + feather.rachis * 0.22 + feather.barb * 0.08;
     rough[idx] = THREE.MathUtils.lerp(0.91, 0.8, feather.rachis) - cap * 0.03;
   });
   const roughness = fillCanvas(size, size, (x, y, i, data) => {
@@ -347,14 +350,14 @@ function bakeBodyFeathers(size: number): FeatherMaps {
     data[i + 3] = 255;
   });
   return {
-    albedo: makeCanvasTexture(albedo, true, THREE.RepeatWrapping),
-    normal: makeCanvasTexture(writeNormalMap(height, size, size, 6.4), false, THREE.RepeatWrapping),
-    roughness: makeCanvasTexture(roughness, false, THREE.RepeatWrapping),
+    albedo: makeCanvasTexture(albedo, true, THREE.RepeatWrapping, anisotropy),
+    normal: makeCanvasTexture(writeNormalMap(height, size, size, 4.6), false, THREE.RepeatWrapping, anisotropy),
+    roughness: makeCanvasTexture(roughness, false, THREE.RepeatWrapping, anisotropy),
   };
 }
 
 /** Bake wing plumage once: silver coverts, satin primaries, charcoal tips with visible rachis. */
-function bakeWingFeathers(width: number, heightPx: number): FeatherMaps {
+function bakeWingFeathers(width: number, heightPx: number, anisotropy: number): FeatherMaps {
   const height = new Float32Array(width * heightPx);
   const rough = new Float32Array(width * heightPx);
   const tint = new THREE.Color();
@@ -372,13 +375,13 @@ function bakeWingFeathers(width: number, heightPx: number): FeatherMaps {
     tint.lerp(PEARL, (1 - THREE.MathUtils.smoothstep(chord, 0.04, 0.26)) * 0.4);
     tint.lerp(CHARCOAL, THREE.MathUtils.smoothstep(u, 0.8, 0.99) * THREE.MathUtils.smoothstep(chord, 0.22, 0.78));
     tint.lerp(SANDY, (1 - primary) * 0.06 * n);
-    tint.offsetHSL(0.015 * primary, 0, feather.rachis * 0.13 - feather.barb * 0.09 - (1 - feather.mask) * 0.1 + (n - 0.5) * 0.02);
+    tint.offsetHSL(0.015 * primary, 0, feather.rachis * 0.07 - feather.barb * 0.04 - (1 - feather.mask) * 0.045 + (n - 0.5) * 0.012);
     data[i] = Math.round(THREE.MathUtils.clamp(tint.r, 0, 1) * 255);
     data[i + 1] = Math.round(THREE.MathUtils.clamp(tint.g, 0, 1) * 255);
     data[i + 2] = Math.round(THREE.MathUtils.clamp(tint.b, 0, 1) * 255);
     data[i + 3] = 255;
     const idx = y * width + x;
-    height[idx] = 0.14 + feather.overlap * 0.46 + feather.rachis * (0.34 + primary * 0.24) + feather.barb * 0.2;
+    height[idx] = 0.22 + feather.overlap * 0.3 + feather.rachis * (0.22 + primary * 0.14) + feather.barb * 0.1;
     rough[idx] = THREE.MathUtils.lerp(0.87, 0.73, primary) - feather.rachis * 0.03;
   });
   const roughness = fillCanvas(width, heightPx, (x, y, i, data) => {
@@ -389,14 +392,14 @@ function bakeWingFeathers(width: number, heightPx: number): FeatherMaps {
     data[i + 3] = 255;
   });
   return {
-    albedo: makeCanvasTexture(albedo, true, THREE.ClampToEdgeWrapping),
-    normal: makeCanvasTexture(writeNormalMap(height, width, heightPx, 7.2), false, THREE.ClampToEdgeWrapping),
-    roughness: makeCanvasTexture(roughness, false, THREE.ClampToEdgeWrapping),
+    albedo: makeCanvasTexture(albedo, true, THREE.ClampToEdgeWrapping, anisotropy),
+    normal: makeCanvasTexture(writeNormalMap(height, width, heightPx, 5.2), false, THREE.ClampToEdgeWrapping, anisotropy),
+    roughness: makeCanvasTexture(roughness, false, THREE.ClampToEdgeWrapping, anisotropy),
   };
 }
 
 /** Bake the forked tail once: pale inner vanes, silver outer streamers, fine shaft grooves. */
-function bakeTailFeathers(size: number): FeatherMaps {
+function bakeTailFeathers(size: number, anisotropy: number): FeatherMaps {
   const height = new Float32Array(size * size);
   const rough = new Float32Array(size * size);
   const tint = new THREE.Color();
@@ -406,13 +409,13 @@ function bakeTailFeathers(size: number): FeatherMaps {
     const feather = featherSample(u, v, 8, 4, 0.2);
     mixRgb(tint, PEARL, SILVER, THREE.MathUtils.smoothstep(v, 0.15, 0.7));
     tint.lerp(CHARCOAL, THREE.MathUtils.smoothstep(v, 0.72, 1) * 0.35);
-    tint.offsetHSL(0, 0, feather.rachis * 0.07 - feather.barb * 0.05);
+    tint.offsetHSL(0, 0, feather.rachis * 0.04 - feather.barb * 0.025);
     data[i] = Math.round(THREE.MathUtils.clamp(tint.r, 0, 1) * 255);
     data[i + 1] = Math.round(THREE.MathUtils.clamp(tint.g, 0, 1) * 255);
     data[i + 2] = Math.round(THREE.MathUtils.clamp(tint.b, 0, 1) * 255);
     data[i + 3] = 255;
     const idx = y * size + x;
-    height[idx] = 0.24 + feather.overlap * 0.32 + feather.rachis * 0.3 + feather.barb * 0.1;
+    height[idx] = 0.28 + feather.overlap * 0.22 + feather.rachis * 0.18 + feather.barb * 0.06;
     rough[idx] = 0.84 - feather.rachis * 0.04;
   });
   const roughness = fillCanvas(size, size, (x, y, i, data) => {
@@ -423,9 +426,9 @@ function bakeTailFeathers(size: number): FeatherMaps {
     data[i + 3] = 255;
   });
   return {
-    albedo: makeCanvasTexture(albedo, true, THREE.RepeatWrapping),
-    normal: makeCanvasTexture(writeNormalMap(height, size, size, 4.4), false, THREE.RepeatWrapping),
-    roughness: makeCanvasTexture(roughness, false, THREE.RepeatWrapping),
+    albedo: makeCanvasTexture(albedo, true, THREE.RepeatWrapping, anisotropy),
+    normal: makeCanvasTexture(writeNormalMap(height, size, size, 3.4), false, THREE.RepeatWrapping, anisotropy),
+    roughness: makeCanvasTexture(roughness, false, THREE.RepeatWrapping, anisotropy),
   };
 }
 
@@ -575,13 +578,14 @@ function wingGeometry(side: 1 | -1, nu = 36, half = 10): THREE.BufferGeometry {
   const indices: number[] = [];
   for (let iu = 0; iu <= NU; iu += 1) {
     const u = iu / NU;
-    const fingers = u > 0.68 ? Math.max(0, Math.sin(((u - 0.68) / 0.32) * Math.PI * 5.2)) * ((u - 0.68) / 0.32) : 0;
-    const secondaries = u > 0.16 && u < 0.66 ? 0.5 + 0.5 * Math.sin(u * Math.PI * 16) : 0;
-    const chord = THREE.MathUtils.lerp(0.76, 0.042, Math.pow(u, 0.8)) * (1 - fingers * 0.78) * (1 - secondaries * 0.06);
+    const tip = THREE.MathUtils.smoothstep(u, 0.7, 0.98);
+    const fingers = tip * (0.5 + 0.5 * Math.sin(((u - 0.7) / 0.3) * Math.PI * 4));
+    const secondaries = u > 0.16 && u < 0.66 ? 0.5 + 0.5 * Math.sin(u * Math.PI * 12) : 0;
+    const chord = THREE.MathUtils.lerp(0.76, 0.05, Math.pow(u, 0.8)) * (1 - fingers * 0.38) * (1 - secondaries * 0.035);
     // Gull arch: the arm rises, the hand eases, the tip feathers thin out.
     const lift = 0.1 * u + 0.21 * Math.sin(u * Math.PI * 0.78) - 0.055 * Math.pow(u, 2.2);
     const le = -0.2 - 0.25 * Math.pow(u, 1.15);
-    const bulk = THREE.MathUtils.lerp(1.08, 0.065, Math.pow(u, 0.8)) * (1 - fingers * 0.32);
+    const bulk = THREE.MathUtils.lerp(1.08, 0.07, Math.pow(u, 0.8)) * (1 - fingers * 0.16);
     for (let ia = 0; ia < AROUND; ia += 1) {
       const upper = ia <= HALF;
       const chordT = upper ? ia / HALF : (AROUND - ia) / HALF;
@@ -611,15 +615,16 @@ function wingGeometry(side: 1 | -1, nu = 36, half = 10): THREE.BufferGeometry {
 
 /** One half of the forked tail: a long tapering streamer with thickness and feather UVs. */
 function streamerGeometry(): THREE.BufferGeometry {
-  const rings = 12;
-  const segs = 8;
+  const rings = 18;
+  const segs = 12;
   const length = 0.66;
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
   for (let i = 0; i <= rings; i += 1) {
     const t = i / rings;
-    const rx = (0.058 * Math.pow(1 - t, 0.78) + 0.007) * (i === rings ? 0.2 : 1);
+    const tip = THREE.MathUtils.smoothstep(t, 0.78, 1);
+    const rx = (0.058 * Math.pow(1 - t, 0.78) + 0.007) * (1 - tip * 0.78);
     const ry = rx * 0.38;
     for (let s = 0; s < segs; s += 1) {
       const angle = (s / segs) * Math.PI * 2;
@@ -683,7 +688,7 @@ function featherMaterial(maps: FeatherMaps, extra: THREE.MeshStandardMaterialPar
 }
 
 /** A sculpted Arctic tern: pearl belly, silver mantle, black cap, feathered wings, forked tail. Forward is -z. */
-function buildTern(quality: SceneQuality): TernRig {
+function buildTern(quality: SceneQuality, anisotropy: number): TernRig {
   const root = new THREE.Group();
   const model = new THREE.Group();
   root.add(model);
@@ -693,9 +698,9 @@ function buildTern(quality: SceneQuality): TernRig {
     return item;
   };
 
-  const bodyMaps = bakeBodyFeathers(quality.featherBake);
-  const wingMaps = bakeWingFeathers(quality.wingBakeW, quality.wingBakeH);
-  const tailMaps = bakeTailFeathers(quality.low ? 128 : 256);
+  const bodyMaps = bakeBodyFeathers(quality.featherBake, anisotropy);
+  const wingMaps = bakeWingFeathers(quality.wingBakeW, quality.wingBakeH, anisotropy);
+  const tailMaps = bakeTailFeathers(quality.tailBake, anisotropy);
   track({ dispose: () => disposeMaps(bodyMaps) });
   track({ dispose: () => disposeMaps(wingMaps) });
   track({ dispose: () => disposeMaps(tailMaps) });
@@ -1190,7 +1195,7 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: false,
+        antialias: true,
         alpha: false,
         stencil: false,
         depth: true,
@@ -1265,7 +1270,7 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
 
     let tern: TernRig;
     try {
-      tern = buildTern(quality);
+      tern = buildTern(quality, Math.min(4, renderer.capabilities.getMaxAnisotropy()));
     } catch {
       skyEnv.dispose();
       sky.geometry.dispose();
@@ -1422,7 +1427,7 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
       lastDraw = now;
       if (frameMs > 28) {
         slowFrames += 1;
-        if (slowFrames > 36 && dprCap > 1) {
+        if (slowFrames > 48 && dprCap > 1) {
           dprCap = Math.max(1, dprCap - 0.25);
           slowFrames = 0;
           renderer.setPixelRatio(pixelRatio());
