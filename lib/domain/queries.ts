@@ -2,12 +2,12 @@ import { isSurface, type SponsorSurface } from "@/lib/sponsor-surface";
 import { getNetwork } from "@/lib/config";
 import { campaignLock } from "@/lib/domain/campaign-edit";
 import { getProfiles } from "@/lib/domain/profiles";
-import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, or } from "drizzle-orm";
 import { campaigns, chainTransactions, spots, sponsorships, type Campaign } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/client";
 import { campaignProgress, type Progress } from "@/lib/domain/progress";
 import { reconcileSpot, type ChainProbe } from "@/lib/domain/reserve";
-import { formatCampaignUsdc, formatUsdc } from "@/lib/money";
+import { formatCampaignUsdc, formatCents, formatUsdc, sumCents } from "@/lib/money";
 import { normalizeKind, type CampaignType, type Category } from "@/lib/categories";
 import {
   buildSponsorWall,
@@ -51,6 +51,14 @@ export type SponsorshipView = {
   platformAddress: string;
 };
 
+/** A sponsorship of this spot that was settled by a dispute resolution, kept as history even after the spot reopened. */
+export type PastResolution = {
+  resolution: "refund" | "release";
+  resolvedAt: string;
+  disputeReason: string | null;
+  txUrl: string | null;
+};
+
 export type SpotView = {
   id: string;
   name: string;
@@ -64,6 +72,7 @@ export type SpotView = {
   sortOrder: number;
   sponsorship: SponsorshipView | null;
   transactions: TxView[];
+  pastResolutions: PastResolution[];
 };
 
 export type ActivityView = {
@@ -193,7 +202,54 @@ export async function loadAccount(db: Database, address: string) {
       ),
     )
     .orderBy(desc(sponsorships.disputedAt));
+  const involved = await db
+    .select({ sponsorship: sponsorships, spot: spots, campaign: campaigns })
+    .from(sponsorships)
+    .innerJoin(spots, eq(spots.id, sponsorships.spotId))
+    .innerJoin(campaigns, eq(campaigns.id, spots.campaignId))
+    .where(
+      and(
+        isNotNull(sponsorships.disputedAt),
+        or(eq(sponsorships.sponsorAddress, address), eq(campaigns.builderAddress, address), eq(sponsorships.receiverAddress, address)),
+      ),
+    )
+    .orderBy(desc(sponsorships.disputedAt));
+  const disputeTxs = involved.length
+    ? await db
+        .select()
+        .from(chainTransactions)
+        .where(
+          and(
+            inArray(chainTransactions.sponsorshipId, involved.map((row) => row.sponsorship.id)),
+            inArray(chainTransactions.operation, ["dispute", "resolve"]),
+            eq(chainTransactions.status, "verified"),
+          ),
+        )
+    : [];
+  const totalSponsored = formatCents(
+    sumCents(sponsored.filter((row) => ["funded", "approved", "disbursed"].includes(row.sponsorship.status)).map((row) => row.spot.priceUsdc)),
+  );
   return {
+    totalSponsoredUsdc: formatCampaignUsdc(totalSponsored),
+    disputes: involved.map((row) => {
+      const resolved = row.sponsorship.resolution === "refund" || row.sponsorship.resolution === "release" ? row.sponsorship.resolution : null;
+      const tx =
+        disputeTxs.find((item) => item.sponsorshipId === row.sponsorship.id && item.operation === (resolved ? "resolve" : "dispute")) ??
+        disputeTxs.find((item) => item.sponsorshipId === row.sponsorship.id);
+      return {
+        id: row.sponsorship.id,
+        campaignSlug: row.campaign.slug,
+        spotId: row.spot.id,
+        eventName: row.campaign.title,
+        spotName: row.spot.name,
+        priceUsdc: formatCampaignUsdc(row.spot.priceUsdc),
+        disputeReason: row.sponsorship.disputeReason,
+        status: resolved === "refund" ? ("refunded" as const) : resolved === "release" ? ("released" as const) : ("open" as const),
+        role: row.sponsorship.sponsorAddress === address ? ("sponsor" as const) : ("creator" as const),
+        txUrl: tx?.explorerUrl ?? null,
+        disputedAt: row.sponsorship.disputedAt ? row.sponsorship.disputedAt.toISOString() : null,
+      };
+    }),
     resolving: toResolve.map((row) => ({
       id: row.sponsorship.id,
       spotName: row.spot.name,
@@ -271,6 +327,19 @@ async function buildCampaignView(db: Database, campaign: Campaign, warning: stri
       .limit(1);
     opens.set(spot.id, sponsorship && OPEN.includes(sponsorship.status) ? sponsorship : null);
   }
+  const resolvedRows = spotRows.length
+    ? await db
+        .select()
+        .from(sponsorships)
+        .where(and(inArray(sponsorships.spotId, spotRows.map((spot) => spot.id)), isNotNull(sponsorships.resolvedAt)))
+        .orderBy(desc(sponsorships.resolvedAt))
+    : [];
+  const resolveTxs = resolvedRows.length
+    ? await db
+        .select()
+        .from(chainTransactions)
+        .where(and(inArray(chainTransactions.sponsorshipId, resolvedRows.map((row) => row.id)), eq(chainTransactions.operation, "resolve")))
+    : [];
   const anchors = new Map<string, string>();
   for (const open of opens.values()) {
     if (open && open.escrowMode === "multi" && open.milestoneIndex === 0) anchors.set(open.sponsorAddress, open.id);
@@ -335,12 +404,25 @@ async function buildCampaignView(db: Database, campaign: Campaign, warning: stri
           }
         : null,
       transactions: txs.map(toTx),
+      pastResolutions: resolvedRows
+        .filter((row) => row.spotId === spot.id && row.resolvedAt && (row.resolution === "refund" || row.resolution === "release"))
+        .map((row) => ({
+          resolution: row.resolution as "refund" | "release",
+          resolvedAt: (row.resolvedAt as Date).toISOString(),
+          disputeReason: row.disputeReason,
+          txUrl: resolveTxs.find((tx) => tx.sponsorshipId === row.id)?.explorerUrl ?? null,
+        })),
     });
   }
 
-  const profileSet = new Set(
-    (await getProfiles(db, [campaign.builderAddress, ...spotViews.map((spot) => spot.sponsorship?.sponsorAddress ?? "").filter(Boolean)])).keys(),
-  );
+  const profileMap = await getProfiles(db, [campaign.builderAddress, ...spotViews.map((spot) => spot.sponsorship?.sponsorAddress ?? "").filter(Boolean)]);
+  const profileSet = new Set(profileMap.keys());
+  // A sponsor who did not upload a logo for this spot still shows the avatar of their profile, on the sticker and the wall.
+  for (const spot of spotViews) {
+    if (spot.sponsorship && !spot.sponsorship.sponsorLogoUrl) {
+      spot.sponsorship.sponsorLogoUrl = profileMap.get(spot.sponsorship.sponsorAddress)?.avatarUrl ?? null;
+    }
+  }
 
   const activity = await db
     .select({

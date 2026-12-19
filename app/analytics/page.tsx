@@ -129,7 +129,7 @@ export default async function AnalyticsPage() {
                     <td><a href={`/c/${row.campaignSlug}`}>{row.campaignTitle}</a></td>
                     <td className="mono">{row.amountUsdc ? `$${usd.format(Number(row.amountUsdc))}` : "-"}</td>
                     <td><LocalDate iso={row.createdAt} locale={locale} time /></td>
-                    <td><a className="hash" href={row.explorerUrl} target="_blank" rel="noreferrer" title={t.viewTx}>{row.hash.slice(0, 4)}…{row.hash.slice(-4)}</a></td>
+                    <td><a className="hash" href={row.explorerUrl} target="_blank" rel="noopener noreferrer" title={t.viewTx}>{row.hash.slice(0, 4)}…{row.hash.slice(-4)}</a></td>
                   </tr>
                 ))}
               </tbody>
@@ -144,11 +144,11 @@ export default async function AnalyticsPage() {
         <dl className="an-net an-oracle-contracts">
           <div>
             <dt>{o.contractCex}</dt>
-            <dd><a className="hash an-contract" href={prices.cexExplorerUrl} target="_blank" rel="noreferrer" title={prices.cexContractId}>{shortAddress(prices.cexContractId)}</a></dd>
+            <dd><a className="hash an-contract" href={prices.cexExplorerUrl} target="_blank" rel="noopener noreferrer" title={prices.cexContractId}>{shortAddress(prices.cexContractId)}</a></dd>
           </div>
           <div>
             <dt>{o.contractFx}</dt>
-            <dd><a className="hash an-contract" href={prices.fxExplorerUrl} target="_blank" rel="noreferrer" title={prices.fxContractId}>{shortAddress(prices.fxContractId)}</a></dd>
+            <dd><a className="hash an-contract" href={prices.fxExplorerUrl} target="_blank" rel="noopener noreferrer" title={prices.fxContractId}>{shortAddress(prices.fxContractId)}</a></dd>
           </div>
         </dl>
         {prices.available ? (
@@ -192,7 +192,7 @@ export default async function AnalyticsPage() {
           <div>
             <dt>{t.reflector}</dt>
             <dd>
-              <a className="hash" href={prices.cexExplorerUrl} target="_blank" rel="noreferrer">{shortAddress(prices.cexContractId)}</a>
+              <a className="hash" href={prices.cexExplorerUrl} target="_blank" rel="noopener noreferrer">{shortAddress(prices.cexContractId)}</a>
               <span className="small muted"> {t.reflectorNote}</span>
             </dd>
           </div>
@@ -203,7 +203,7 @@ export default async function AnalyticsPage() {
                 <>
                   <span className="small muted">{t.escrowsNote} </span>
                   {data.escrowContracts.map((id) => (
-                    <a key={id} className="hash an-contract" href={explorerContractUrl(id, network.explorerUrl)} target="_blank" rel="noreferrer">{shortAddress(id)}</a>
+                    <a key={id} className="hash an-contract" href={explorerContractUrl(id, network.explorerUrl)} target="_blank" rel="noopener noreferrer">{shortAddress(id)}</a>
                   ))}
                 </>
               )}

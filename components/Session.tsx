@@ -146,3 +146,13 @@ export function useSponsorPrefill(
   }, [wallet, address, profile]);
   return filled;
 }
+
+/**
+ * The wallet a form acts as: the one connected on this page, otherwise the one already signed in from the navbar.
+ * Forms use this so a connected wallet is never asked to connect again.
+ */
+export function useActingAddress(): [string | null, (value: string | null) => void] {
+  const { address: sessionAddress } = useSession();
+  const [local, setLocal] = useState<string | null>(null);
+  return [local ?? sessionAddress, setLocal];
+}

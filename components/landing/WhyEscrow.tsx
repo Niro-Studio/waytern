@@ -41,7 +41,7 @@ export function WhyEscrow({ explorerUrl, t }: { explorerUrl: string; t: Dict["es
           <motion.li variants={itemVariants} className="lp2-glass">
             <h3>{t.a.t}</h3>
             <p>{t.a.p}</p>
-            <a href={explorerUrl}>{t.a.link}</a>
+            <a href={explorerUrl} target="_blank" rel="noopener noreferrer">{t.a.link}</a>
           </motion.li>
           <motion.li variants={itemVariants} className="lp2-glass">
             <h3>{t.b.t}</h3>

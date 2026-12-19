@@ -48,7 +48,7 @@ export function ShareButton({ url, title }: { url: string; title: string }) {
         </svg>
         {t.campaign.share}
       </button>
-      <a className="cp-share-x" href={xIntentUrl(link, text)} target="_blank" rel="noreferrer">
+      <a className="cp-share-x" href={xIntentUrl(link, text)} target="_blank" rel="noopener noreferrer">
         <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
           <path d="M12.2 1.5h2.2L9.6 7l5.6 7.5h-4.4L7.4 10l-4 4.5H1.2l5.1-5.9L.9 1.5h4.5l3.1 4.1 3.7-4.1zm-.8 11.7h1.2L4.7 2.7H3.4l8 10.5z" />
         </svg>

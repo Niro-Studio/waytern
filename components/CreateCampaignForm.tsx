@@ -13,6 +13,7 @@ import { StepPanel, scrollToTop, useFocusField } from "@/components/StepPanel";
 import { SuccessCheck } from "@/components/SuccessCheck";
 import { useToast } from "@/components/Toast";
 import { DICT, LOCALE } from "@/lib/i18n";
+import { useActingAddress } from "@/components/Session";
 import { InstallFreighter } from "@/components/InstallFreighter";
 import { connectFreighter, signOwnershipMessage } from "@/components/wallet";
 import { firstIssue, locatePublishError, type CampaignDraft, type FieldIssue, type SpotDraft } from "@/lib/create-draft";
@@ -78,7 +79,7 @@ export function CreateCampaignForm({
   const [evidenceUrl, setEvidenceUrl] = useState("");
   const [surface, setSurface] = useState<SponsorSurface | null>(null);
   const [releaseCondition, setReleaseCondition] = useState(t.releaseDefault);
-  const [address, setAddress] = useState<string | null>(null);
+  const [address, setAddress] = useActingAddress();
   const [error, setError] = useState<string | null>(null);
   const [focusField, setFocusField] = useState<string | null>(null);
   const [focusTick, setFocusTick] = useState(0);
@@ -319,7 +320,7 @@ export function CreateCampaignForm({
               </span>
               {fx[index] && fx[index]!.currency !== "USDC" && spot.priceUsdc ? (
                 <span className="fine fx-line">
-                  <span className="mono">{fill(t.fxApprox, { amount: spot.priceUsdc })}</span> · <a href={prices?.fxExplorerUrl} target="_blank" rel="noreferrer">{t.fxSource}</a>
+                  <span className="mono">{fill(t.fxApprox, { amount: spot.priceUsdc })}</span> · <a href={prices?.fxExplorerUrl} target="_blank" rel="noopener noreferrer">{t.fxSource}</a>
                 </span>
               ) : null}
               {fx[index]?.note ? <span className="fine fx-line" role="status">{fill(t.fxUnavailable, { currency: fx[index]!.note! })}</span> : null}

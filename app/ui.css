@@ -243,7 +243,7 @@ body:not(:has(.lp2)) > .wrap { padding-top: 112px; }
 .acc-summary dt { font: 500 11px/1 var(--font-geist-mono), ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--marian-blue); }
 .acc-summary dd { margin: 10px 0 0; font-size: 30px; font-weight: 500; letter-spacing: -0.02em; }
 .acc-summary small { font-size: 13px; color: var(--ui-muted); font-weight: 400; }
-@media (min-width: 720px) { .acc-summary { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 720px) { .acc-summary { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); } }
 .acc-section { display: grid; gap: 14px; margin-top: 22px; }
 .acc-section h2 { font-size: 22px; margin: 0; }
 .acc-list { display: grid; gap: 12px; }
@@ -635,3 +635,8 @@ button.ss-slot:focus-visible { outline: 3px solid var(--marian-blue); outline-of
 
 /* Reflector oracles on /analytics */
 .an-oracle-contracts { margin-bottom: 12px; }
+
+/* Dispute history on a spot */
+.ms-history { display: grid; gap: 6px; padding: 12px 14px; border-radius: 14px; background: #f6f7fc; border: 1px solid #dfe2f0; color: #3b3f58; }
+.ms-history .block-title { margin: 0; font-size: 14px; }
+.ms-history p { margin: 0; }

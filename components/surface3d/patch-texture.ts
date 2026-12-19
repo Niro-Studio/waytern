@@ -1,3 +1,4 @@
+import { isDisplayableImage } from "@/lib/image-url";
 import { cellRect, tiltFor, type SponsorSurface } from "@/lib/sponsor-surface";
 
 export type PatchSpot = {
@@ -21,9 +22,12 @@ const BACKGROUND: Partial<Record<SponsorSurface, string>> = { banner: "#FBF8F4",
 
 export type LogoCache = Map<string, { img: HTMLImageElement; ok: boolean; done: boolean }>;
 
-/** Loads a logo with CORS. If that fails the sticker falls back to the name, so the canvas is never tainted. */
+/**
+ * Loads a logo (an https link or an uploaded data image, never an SVG) with CORS.
+ * If that fails the sticker falls back to the name, so the canvas is never tainted.
+ */
 export function loadLogo(cache: LogoCache, url: string, onDone: () => void) {
-  if (!url.startsWith("https://") || cache.has(url)) return;
+  if (!isDisplayableImage(url) || cache.has(url)) return;
   const img = new Image();
   const entry = { img, ok: false, done: false };
   cache.set(url, entry);
@@ -95,10 +99,23 @@ function drawSticker(
   const inset = Math.min(w, h) * 0.12;
   if (opts.logo?.ok) {
     const { img } = opts.logo;
-    const scale = Math.min((w - inset * 2) / img.naturalWidth, (h - inset * 2) / img.naturalHeight);
+    // The logo sits above the sponsor name. Without a name it takes the whole sticker.
+    const caption = opts.name.trim();
+    const bandH = caption ? h * 0.24 : 0;
+    const areaW = w - inset * 2;
+    const areaH = h - inset * 2 - bandH;
+    const scale = Math.min(areaW / img.naturalWidth, areaH / img.naturalHeight);
     const dw = img.naturalWidth * scale;
     const dh = img.naturalHeight * scale;
-    ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+    const top = -h / 2 + inset;
+    ctx.drawImage(img, -dw / 2, top + (areaH - dh) / 2, dw, dh);
+    if (caption) {
+      ctx.fillStyle = NAVY;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      fitText(ctx, caption, areaW, bandH * 0.62);
+      ctx.fillText(caption, 0, h / 2 - inset - bandH / 2);
+    }
   } else {
     ctx.fillStyle = NAVY;
     ctx.textAlign = "center";
