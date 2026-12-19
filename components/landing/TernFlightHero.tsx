@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "framer-motion";
+import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import type { CaseGroup } from "@/lib/i18n";
 import { SplitText } from "@/components/landing/motion";
@@ -142,7 +142,7 @@ function HubStep({ index, title, body, progress }: { index: number; title: strin
 function CaseReel({ items, view }: { items: CatalogItem[]; view: string }) {
   const loop = [0, 1].flatMap((copy) => items.map((item) => ({ item, copy })));
   return (
-    <div className="tf-reel">
+    <div className="tf-reel" data-paused="true">
       <ul className="tf-reel-track">
         {loop.map(({ item, copy }) => (
           <li key={`${copy}-${item.url}`} className={copy === 1 ? "tf-reel-clone" : undefined}>
@@ -173,10 +173,10 @@ function marqueeCopies<T>(items: T[], times: number): Array<{ item: T; copy: num
 
 /** Two full-width rows. Each half is repeated so the track fills wide screens before it loops. */
 function Marquee({ trust }: { trust: Dict["hero"]["trust"] }) {
-  const live = marqueeCopies(trust.live, 4);
-  const soon = marqueeCopies(trust.next, 4);
+  const live = marqueeCopies(trust.live, 2);
+  const soon = marqueeCopies(trust.next, 2);
   return (
-    <section className="tf-marquee" aria-label={`${trust.powered}. ${trust.soon}.`}>
+    <section className="tf-marquee" data-paused="true" aria-label={`${trust.powered}. ${trust.soon}.`}>
       <div className="tf-marquee-row">
         <p className="tf-marquee-label">{trust.powered}</p>
         <div className="tf-marquee-view">
@@ -221,6 +221,7 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
   // The intro cover (IntroCover) hides the page while the scene loads. The copy waits for its "reveal"
   // so the headline animation plays when the cover lifts. A cap keeps the page usable without the cover.
   const [ready, setReady] = useState(false);
+  const [sceneMounted, setSceneMounted] = useState(false);
   const [casesOpen, setCasesOpen] = useState(false);
   const moreRef = useRef<HTMLButtonElement>(null);
   const casesWereOpen = useRef(false);
@@ -242,6 +243,47 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
       window.clearTimeout(cap);
     };
   }, []);
+  useEffect(() => {
+    let idle = 0;
+    const raf = window.requestAnimationFrame(() => {
+      const start = () => setSceneMounted(true);
+      if (window.requestIdleCallback) idle = window.requestIdleCallback(start, { timeout: 240 });
+      else idle = window.setTimeout(start, 16);
+    });
+    return () => {
+      window.cancelAnimationFrame(raf);
+      if (window.cancelIdleCallback && idle) window.cancelIdleCallback(idle);
+      else if (idle) window.clearTimeout(idle);
+    };
+  }, []);
+  useEffect(() => {
+    const nodes = Array.from(document.querySelectorAll<HTMLElement>(".tf-marquee, .tf-stage"));
+    const sync = (node: HTMLElement, on: boolean) => {
+      node.dataset.paused = on && document.visibilityState === "visible" ? "false" : "true";
+    };
+    const io = new IntersectionObserver((entries) => {
+      for (const entry of entries) sync(entry.target as HTMLElement, entry.isIntersecting);
+    }, { rootMargin: "80px" });
+    nodes.forEach((node) => io.observe(node));
+    const onVis = () => {
+      if (document.visibilityState !== "visible") nodes.forEach((node) => { node.dataset.paused = "true"; });
+      else nodes.forEach((node) => {
+        const rect = node.getBoundingClientRect();
+        sync(node, rect.bottom > 0 && rect.top < window.innerHeight);
+      });
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, [mode]);
+  useMotionValueEvent(scrollYProgress, "change", (value) => {
+    const reel = track.current?.querySelector<HTMLElement>(".tf-reel");
+    if (!reel) return;
+    const stagePaused = track.current?.querySelector(".tf-stage")?.getAttribute("data-paused") === "true";
+    reel.dataset.paused = !stagePaused && value > 0.22 && value < 0.68 ? "false" : "true";
+  });
   const markReady = () => {
     (window as unknown as { __tfSceneReady?: boolean }).__tfSceneReady = true;
     window.dispatchEvent(new Event("tf:scene"));
@@ -327,7 +369,7 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
     <section className="tf tf-3d" data-mode="3d" ref={track}>
       <div className="tf-stage" data-ready={ready ? "true" : "false"}>
         <div className="tf-sky" aria-hidden="true" />
-        <TernScene3D progress={scrollYProgress} onFail={() => { markReady(); fallback(); }} onReady={markReady} ariaLabel={story.sceneLabel} />
+        {sceneMounted ? <TernScene3D progress={scrollYProgress} onFail={() => { markReady(); fallback(); }} onReady={markReady} ariaLabel={story.sceneLabel} /> : null}
         <div className="tf-grain" aria-hidden="true" />
         <motion.div className="tf-whiteout" style={{ opacity: whiteout }} aria-hidden="true" />
 

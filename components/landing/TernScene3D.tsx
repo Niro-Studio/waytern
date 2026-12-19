@@ -9,6 +9,7 @@ const MARIAN = new THREE.Color("#303880");
 const LINEN = new THREE.Color("#F6E9E0");
 const SANDY = new THREE.Color("#FFA364");
 const PUMPKIN = new THREE.Color("#FD7118");
+const CAP = PENN.clone().lerp(MARIAN, 0.28);
 
 type SkyKey = { p: number; zenith: THREE.Color; mid: THREE.Color; horizon: THREE.Color; sun: number };
 
@@ -46,6 +47,173 @@ function rng(seed: number) {
   };
 }
 
+type SceneQuality = {
+  low: boolean;
+  dprCap: number;
+  cloudCount: number;
+  fullLayers: boolean;
+  latheSegs: number;
+  beakSegs: number;
+  wingU: number;
+  wingHalf: number;
+  fps: number;
+  bakeSize: number;
+  skyBake: number;
+  normalEvery: number;
+};
+
+/** Step quality down on modest CPUs, phones, and low memory so the first frames stay smooth. */
+function detectSceneQuality(): SceneQuality {
+  const cores = navigator.hardwareConcurrency || 4;
+  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
+  const narrow = window.innerWidth < 768;
+  const low = cores <= 4 || memory <= 4 || narrow;
+  return {
+    low,
+    dprCap: low ? 1.25 : 1.5,
+    cloudCount: narrow ? 16 : low ? 22 : 34,
+    fullLayers: !low,
+    latheSegs: low ? 32 : 48,
+    beakSegs: 16,
+    wingU: low ? 28 : 36,
+    wingHalf: low ? 8 : 10,
+    fps: low ? 30 : 60,
+    bakeSize: low ? 96 : 128,
+    skyBake: low ? 256 : 384,
+    normalEvery: low ? 2 : 1,
+  };
+}
+
+function glslHash(x: number, y: number) {
+  const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return s - Math.floor(s);
+}
+
+function glslNoise(x: number, y: number) {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  let fx = x - ix;
+  let fy = y - iy;
+  fx = fx * fx * (3 - 2 * fx);
+  fy = fy * fy * (3 - 2 * fy);
+  const a = glslHash(ix, iy);
+  const b = glslHash(ix + 1, iy);
+  const c = glslHash(ix, iy + 1);
+  const d = glslHash(ix + 1, iy + 1);
+  return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+}
+
+function fbmCloud(x: number, y: number, seed: number) {
+  let v = 0;
+  let a = 0.55;
+  let px = x;
+  let py = y;
+  for (let i = 0; i < 5; i += 1) {
+    v += a * glslNoise(px, py);
+    px = px * 2.05 + seed;
+    py = py * 2.05 + 1.7;
+    a *= 0.5;
+  }
+  return v;
+}
+
+function fbmSky(x: number, y: number) {
+  let v = 0;
+  let a = 0.5;
+  let px = x;
+  let py = y;
+  for (let i = 0; i < 5; i += 1) {
+    v += a * glslNoise(px, py);
+    px = px * 2.03 + 17.1;
+    py = py * 2.03 + 9.2;
+    a *= 0.5;
+  }
+  return v;
+}
+
+const CLOUD_ATLAS_COLS = 4;
+const CLOUD_ATLAS_ROWS = 2;
+const CLOUD_VARIANTS = CLOUD_ATLAS_COLS * CLOUD_ATLAS_ROWS;
+
+function smoothstepJs(edge0: number, edge1: number, x: number) {
+  const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+/** Bake the 5-octave cloud FBM once so every later frame is a texture sample. */
+function bakeCloudAtlas(size: number): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = size * CLOUD_ATLAS_COLS;
+  canvas.height = size * CLOUD_ATLAS_ROWS;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) throw new Error("2d");
+  const image = ctx.createImageData(canvas.width, canvas.height);
+  const data = image.data;
+  for (let variant = 0; variant < CLOUD_VARIANTS; variant += 1) {
+    const seed = variant * 2.37 + 0.4;
+    const ox = (variant % CLOUD_ATLAS_COLS) * size;
+    const oy = Math.floor(variant / CLOUD_ATLAS_COLS) * size;
+    for (let y = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 1) {
+        const u = (x + 0.5) / size;
+        const v = (y + 0.5) / size;
+        const px = u * 2 - 1;
+        const py = v * 2 - 1;
+        const r = Math.hypot(px, py);
+        const n = fbmCloud(px * 1.7 + seed, py * 1.7 + seed, seed);
+        const n2 = fbmCloud(px * 3.1 - n, py * 3.1 - n, seed);
+        const body = smoothstepJs(1, 0.12, r);
+        const puff = smoothstepJs(0.38, 0.74, n * 0.62 + n2 * 0.38);
+        const light = Math.min(1, Math.max(0, 0.42 + 0.5 * py + 0.22 * n));
+        const rim = smoothstepJs(0.25, 0.88, r) * puff;
+        const i = ((oy + y) * canvas.width + (ox + x)) * 4;
+        data[i] = Math.round(light * 255);
+        data[i + 1] = Math.round(rim * 255);
+        data[i + 2] = Math.round(puff * 255);
+        data[i + 3] = Math.round(body * puff * 255);
+      }
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.NoColorSpace;
+  texture.minFilter = THREE.LinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.generateMipmaps = false;
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/** Bake the sky FBM into a compact map sampled by direction, so wisps stay soft without per-pixel octaves. */
+function bakeSkyNoise(size: number): THREE.DataTexture {
+  const data = new Uint8Array(size * size * 4);
+  const span = 12;
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const qx = ((x + 0.5) / size - 0.5) * span;
+      const qy = ((y + 0.5) / size - 0.5) * span;
+      const wisp = fbmSky(qx * 0.9, qy * 2.6);
+      const mottling = fbmSky(qx * 1.4 + 4, qy * 1.4 + 4);
+      const i = (y * size + x) * 4;
+      data[i] = Math.round(Math.min(1, Math.max(0, wisp)) * 255);
+      data[i + 1] = Math.round(Math.min(1, Math.max(0, mottling)) * 255);
+      data[i + 2] = 0;
+      data[i + 3] = 255;
+    }
+  }
+  const texture = new THREE.DataTexture(data, size, size);
+  texture.colorSpace = THREE.NoColorSpace;
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.minFilter = THREE.LinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.generateMipmaps = false;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 /** The winding flight spline. The flight goes forward into depth (-z) and weaves left and right. */
 function buildPath(): THREE.CatmullRomCurve3 {
   return new THREE.CatmullRomCurve3(
@@ -69,7 +237,15 @@ function buildPath(): THREE.CatmullRomCurve3 {
 
 /* ------------------------------ tern model ------------------------------ */
 
-type WingFlex = { geometry: THREE.BufferGeometry; base: Float32Array; side: 1 | -1 };
+type WingFlex = {
+  geometry: THREE.BufferGeometry;
+  base: Float32Array;
+  side: 1 | -1;
+  reach: Float32Array;
+  u: Float32Array;
+  lag: Float32Array;
+  tip: Float32Array;
+};
 type TernRig = {
   root: THREE.Group;
   model: THREE.Group;
@@ -92,20 +268,36 @@ const wingWave = (phase: number) => Math.sin(phase) + 0.22 * Math.sin(2 * phase 
  * Bends the wing along its span. The root leads and every point further out lags a little behind it,
  * so the tip flexes like a feather instead of the whole wing swinging as one block.
  */
-function flexWing(item: WingFlex, amplitude: number, phase: number) {
+function flexWing(item: WingFlex, amplitude: number, phase: number, updateNormals: boolean) {
   const position = item.geometry.getAttribute("position") as THREE.BufferAttribute;
   const base = item.base;
   for (let i = 0; i < position.count; i += 1) {
-    const bx = base[i * 3]!;
     const by = base[i * 3 + 1]!;
     const bz = base[i * 3 + 2]!;
-    const reach = Math.abs(bx);
-    const u = reach / WING_SPAN;
-    const angle = amplitude * (0.22 + 0.78 * Math.pow(u, 1.15)) * wingWave(phase - 1.25 * u);
-    position.setXYZ(i, item.side * reach * Math.cos(angle), by + reach * Math.sin(angle), bz + u * u * 0.05 * Math.sin(phase - 0.6));
+    const reach = item.reach[i]!;
+    const angle = amplitude * item.lag[i]! * wingWave(phase - 1.25 * item.u[i]!);
+    position.setXYZ(i, item.side * reach * Math.cos(angle), by + reach * Math.sin(angle), bz + item.tip[i]! * Math.sin(phase - 0.6));
   }
   position.needsUpdate = true;
-  item.geometry.computeVertexNormals();
+  if (updateNormals) item.geometry.computeVertexNormals();
+}
+
+function wingFlexFrom(geometry: THREE.BufferGeometry, side: 1 | -1): WingFlex {
+  const base = Float32Array.from((geometry.getAttribute("position") as THREE.BufferAttribute).array);
+  const count = base.length / 3;
+  const reach = new Float32Array(count);
+  const u = new Float32Array(count);
+  const lag = new Float32Array(count);
+  const tip = new Float32Array(count);
+  for (let i = 0; i < count; i += 1) {
+    const r = Math.abs(base[i * 3]!);
+    const uu = r / WING_SPAN;
+    reach[i] = r;
+    u[i] = uu;
+    lag[i] = 0.22 + 0.78 * Math.pow(uu, 1.15);
+    tip[i] = uu * uu * 0.05;
+  }
+  return { geometry, base, side, reach, u, lag, tip };
 }
 
 const follow = (current: number, goal: number, rate: number, dt: number) => current + (goal - current) * (1 - Math.exp(-rate * dt));
@@ -154,9 +346,9 @@ function faceNormalsUp(geometry: THREE.BufferGeometry) {
 }
 
 /** A long tern wing with a real cambered section. Root to tip along x, leading edge toward -z. */
-function wingGeometry(side: 1 | -1): THREE.BufferGeometry {
-  const NU = 48;
-  const HALF = 14;
+function wingGeometry(side: 1 | -1, nu = 36, half = 10): THREE.BufferGeometry {
+  const NU = nu;
+  const HALF = half;
   const AROUND = HALF * 2;
   const span = WING_SPAN;
   const positions: number[] = [];
@@ -215,7 +407,7 @@ function paintBody(geometry: THREE.BufferGeometry) {
     const mantle = THREE.MathUtils.smoothstep(dorsal, 0.15, 0.8) * THREE.MathUtils.smoothstep(along, 0.2, 0.55);
     tmp.lerp(MARIAN, mantle * 0.42);
     const cap = THREE.MathUtils.smoothstep(along, 0.8, 0.9) * THREE.MathUtils.smoothstep(dorsal, -0.62, 0.05);
-    tmp.lerp(PENN.clone().lerp(MARIAN, 0.28), Math.min(1, cap * 1.15));
+    tmp.lerp(CAP, Math.min(1, cap * 1.15));
     colors[i * 3] = tmp.r;
     colors[i * 3 + 1] = tmp.g;
     colors[i * 3 + 2] = tmp.b;
@@ -225,8 +417,8 @@ function paintBody(geometry: THREE.BufferGeometry) {
 
 /** One half of the forked tail: a tapering ribbon with thickness, linen at the root and Penn at the tip. */
 function streamerGeometry(): THREE.BufferGeometry {
-  const rings = 12;
-  const segs = 8;
+  const rings = 10;
+  const segs = 6;
   const length = 0.62;
   const positions: number[] = [];
   const colors: number[] = [];
@@ -262,7 +454,7 @@ function streamerGeometry(): THREE.BufferGeometry {
 }
 
 /** A sculpted Arctic tern: linen belly, penn cap, long sectioned wings, forked tail. Forward is -z. */
-function buildTern(): TernRig {
+function buildTern(quality: SceneQuality): TernRig {
   const root = new THREE.Group();
   const model = new THREE.Group();
   root.add(model);
@@ -320,7 +512,7 @@ function buildTern(): TernRig {
     [0.038, 1.78],
     [0.01, 1.84],
   ].map(([r, y]) => new THREE.Vector2(r!, y!));
-  const bodyGeometry = track(new THREE.LatheGeometry(profile, 64));
+  const bodyGeometry = track(new THREE.LatheGeometry(profile, quality.latheSegs));
   paintBody(bodyGeometry);
   const body = new THREE.Mesh(bodyGeometry, feather);
   body.rotation.x = -Math.PI / 2;
@@ -340,7 +532,7 @@ function buildTern(): TernRig {
       [thick * 0.18, length * 0.8],
       [0.001, length],
     ].map(([r, y]) => new THREE.Vector2(r!, y!));
-    const mesh = new THREE.Mesh(track(new THREE.LatheGeometry(pts, 20)), beakMat);
+    const mesh = new THREE.Mesh(track(new THREE.LatheGeometry(pts, quality.beakSegs)), beakMat);
     mesh.rotation.x = -Math.PI / 2;
     return mesh;
   };
@@ -377,8 +569,8 @@ function buildTern(): TernRig {
 
   const flex: WingFlex[] = [];
   for (const side of [1, -1] as const) {
-    const geometry = track(wingGeometry(side));
-    flex.push({ geometry, base: Float32Array.from((geometry.getAttribute("position") as THREE.BufferAttribute).array), side });
+    const geometry = track(wingGeometry(side, quality.wingU, quality.wingHalf));
+    flex.push(wingFlexFrom(geometry, side));
     const wing = new THREE.Mesh(geometry, wingMaterial);
     wing.position.set(0, 0.05, -0.18);
     model.add(wing);
@@ -419,7 +611,12 @@ function buildTern(): TernRig {
  * Soft cloud cards around the flight path. Each card is a camera-facing billboard
  * shaded with noise, so the sky reads as mist instead of a pile of balls.
  */
-function buildClouds(path: THREE.CatmullRomCurve3, count = 36): { mesh: THREE.InstancedMesh; material: THREE.ShaderMaterial; dispose: () => void } {
+function buildClouds(
+  path: THREE.CatmullRomCurve3,
+  atlas: THREE.CanvasTexture,
+  count = 36,
+  fullLayers = true,
+): { mesh: THREE.InstancedMesh; material: THREE.ShaderMaterial; dispose: () => void } {
   const rand = rng(11);
   const cards: Array<{ position: THREE.Vector3; size: number; seed: number; soft: number }> = [];
   const up = new THREE.Vector3(0, 1, 0);
@@ -434,7 +631,7 @@ function buildClouds(path: THREE.CatmullRomCurve3, count = 36): { mesh: THREE.In
     const distance = 11 + rand() * 16;
     const lift = (bank > 0.72 ? 6 + rand() * 8 : (rand() - 0.35) * 7);
     const centre = point.clone().addScaledVector(side, Math.cos(angle) * distance).addScaledVector(up, lift);
-    const layers = bank > 0.72 ? 4 : 6;
+    const layers = fullLayers ? (bank > 0.72 ? 4 : 6) : bank > 0.72 ? 3 : 4;
     for (let k = 0; k < layers; k += 1) {
       const spread = size * 0.55;
       const offset = new THREE.Vector3((rand() - 0.5) * spread, (rand() - 0.45) * spread * 0.45, (rand() - 0.5) * spread);
@@ -460,7 +657,9 @@ function buildClouds(path: THREE.CatmullRomCurve3, count = 36): { mesh: THREE.In
       uShade: { value: MARIAN.clone() },
       uWarm: { value: SANDY.clone() },
       uSun: { value: 0.15 },
-      uCam: { value: new THREE.Vector3() },
+      uAtlas: { value: atlas },
+      uCols: { value: CLOUD_ATLAS_COLS },
+      uRows: { value: CLOUD_ATLAS_ROWS },
     },
     vertexShader: `
       attribute float aSeed;
@@ -491,37 +690,18 @@ function buildClouds(path: THREE.CatmullRomCurve3, count = 36): { mesh: THREE.In
       uniform vec3 uShade;
       uniform vec3 uWarm;
       uniform float uSun;
-      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-      float noise(vec2 p) {
-        vec2 i = floor(p);
-        vec2 f = fract(p);
-        f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-      }
-      float fbm(vec2 p) {
-        float v = 0.0;
-        float a = 0.55;
-        for (int i = 0; i < 5; i++) {
-          v += a * noise(p);
-          p = p * 2.05 + vec2(vSeed, 1.7);
-          a *= 0.5;
-        }
-        return v;
-      }
+      uniform sampler2D uAtlas;
+      uniform float uCols;
+      uniform float uRows;
       void main() {
-        vec2 p = vUv * 2.0 - 1.0;
-        float r = length(p);
-        float n = fbm(p * 1.7 + vSeed);
-        float n2 = fbm(p * 3.1 - n);
-        float body = smoothstep(1.0, 0.12, r);
-        float puff = smoothstep(0.38, 0.74, n * 0.62 + n2 * 0.38);
-        float alpha = body * puff * vSoft;
-        alpha *= smoothstep(1.4, 7.0, vDist);
+        float cell = mod(floor(vSeed), uCols * uRows);
+        vec2 origin = vec2(mod(cell, uCols), floor(cell / uCols));
+        vec2 atlasUv = (origin + vUv) / vec2(uCols, uRows);
+        vec4 baked = texture2D(uAtlas, atlasUv);
+        float alpha = baked.a * vSoft * smoothstep(1.4, 7.0, vDist);
         if (alpha < 0.015) discard;
-        float light = clamp(0.42 + 0.5 * p.y + 0.22 * n, 0.0, 1.0);
-        vec3 col = mix(uShade, uLit, light);
-        float rim = smoothstep(0.25, 0.88, r) * puff;
-        col = mix(col, uWarm, rim * (0.25 + uSun * 0.75));
+        vec3 col = mix(uShade, uLit, baked.r);
+        col = mix(col, uWarm, baked.g * (0.25 + uSun * 0.75));
         gl_FragColor = vec4(col, alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -600,8 +780,8 @@ function buildRibbon() {
 
 /* ------------------------------ sky ------------------------------ */
 
-function buildSky() {
-  const geometry = new THREE.SphereGeometry(140, 32, 16);
+function buildSky(noise: THREE.DataTexture) {
+  const geometry = new THREE.SphereGeometry(140, 24, 12);
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -613,6 +793,7 @@ function buildSky() {
       uSunDir: { value: new THREE.Vector3(0.1, 0.16, -1).normalize() },
       uSun: { value: 0 },
       uTime: { value: 0 },
+      uNoise: { value: noise },
     },
     vertexShader: `
       varying vec3 vDir;
@@ -628,22 +809,11 @@ function buildSky() {
       uniform vec3 uSunDir;
       uniform float uSun;
       uniform float uTime;
-      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-      float noise(vec2 p) {
-        vec2 i = floor(p);
-        vec2 f = fract(p);
-        f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-      }
-      float fbm(vec2 p) {
-        float v = 0.0;
-        float a = 0.5;
-        for (int i = 0; i < 5; i++) {
-          v += a * noise(p);
-          p = p * 2.03 + vec2(17.1, 9.2);
-          a *= 0.5;
-        }
-        return v;
+      uniform sampler2D uNoise;
+      float sampleNoise(vec2 p, float channel) {
+        vec2 uv = clamp(p / 12.0 + 0.5, 0.001, 0.999);
+        vec4 n = texture2D(uNoise, uv);
+        return channel < 0.5 ? n.r : n.g;
       }
       void main() {
         vec3 d = normalize(vDir);
@@ -652,13 +822,13 @@ function buildSky() {
         c = mix(c, uZenith, smoothstep(0.1, 0.62, up));
         float glow = pow(max(dot(d, normalize(uSunDir)), 0.0), 5.0);
         c = mix(c, vec3(1.0, 0.62, 0.3), glow * uSun * 0.5);
-        // Wispy high altitude haze: stretched fbm streaks, lit by the horizon colour.
+        // Wispy high altitude haze: stretched baked fbm streaks, lit by the horizon colour.
         vec2 q = d.xz / (d.y + 0.42);
-        float wisp = fbm(vec2(q.x * 0.9 + uTime, q.y * 2.6 - uTime * 0.4));
+        float wisp = sampleNoise(vec2(q.x + uTime / 0.9, q.y - uTime * 0.4 / 2.6), 0.0);
         float streak = smoothstep(0.46, 0.86, wisp) * smoothstep(0.04, 0.4, d.y) * (1.0 - smoothstep(0.75, 1.0, d.y));
         c = mix(c, mix(uHorizon, vec3(1.0, 0.93, 0.88), 0.5), streak * 0.3);
         // Soft tonal mottling so no part of the sky is a flat gradient.
-        c *= 0.94 + 0.12 * fbm(q * 1.4 + 4.0);
+        c *= 0.94 + 0.12 * sampleNoise(q, 1.0);
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -673,7 +843,7 @@ function buildSky() {
 /**
  * A third person chase flight: the camera sits behind and above the tern while it flies a winding spline into depth,
  * between and past volumetric style clouds. Scroll progress (0..1) moves the tern along the spline.
- * The renderer pauses when the scene is off screen or the tab is hidden, and pixel ratio is capped at 2.
+ * The renderer pauses when the scene is off screen or the tab is hidden, and pixel ratio is capped for modest GPUs.
  */
 export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { progress: MotionValue<number>; onFail: () => void; onReady?: () => void; ariaLabel: string }) {
   const host = useRef<HTMLDivElement>(null);
@@ -685,21 +855,53 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
   useEffect(() => {
     const el = host.current;
     if (!el) return;
+    let cancelled = false;
+    let teardown: (() => void) | undefined;
+    let idleId = 0;
+    let rafWait = 0;
+    const quality = detectSceneQuality();
+
+    const start = () => {
+      if (cancelled || !host.current) return;
+      teardown = mountScene(host.current);
+      if (cancelled) {
+        teardown();
+        teardown = undefined;
+      }
+    };
+
+    const afterPaint = () => {
+      rafWait = requestAnimationFrame(() => {
+        const idle = window.requestIdleCallback;
+        if (idle) idleId = idle(() => start(), { timeout: 280 });
+        else idleId = window.setTimeout(start, 24);
+      });
+    };
+    rafWait = requestAnimationFrame(afterPaint);
+
+    function mountScene(root: HTMLDivElement) {
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
+      renderer = new THREE.WebGLRenderer({
+        antialias: false,
+        alpha: false,
+        stencil: false,
+        depth: true,
+        powerPreference: "default",
+      });
     } catch {
       failRef.current();
-      return;
+      return () => undefined;
     }
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.92;
-    // Full device resolution up to 2x on every screen, so the bird and the clouds stay crisp on phones too.
-    const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 2);
+    renderer.shadowMap.enabled = false;
+    let dprCap = quality.dprCap;
+    const pixelRatio = () => Math.min(window.devicePixelRatio || 1, dprCap);
     renderer.setPixelRatio(pixelRatio());
     renderer.domElement.style.cssText = "display:block;width:100%;height:100%";
-    el.appendChild(renderer.domElement);
+    root.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(MARIAN.clone(), 0.012);
@@ -707,7 +909,18 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
     const path = buildPath();
     const pathLength = path.getLength();
 
-    const sky = buildSky();
+    let cloudAtlas: THREE.CanvasTexture;
+    let skyNoise: THREE.DataTexture;
+    try {
+      cloudAtlas = bakeCloudAtlas(quality.bakeSize);
+      skyNoise = bakeSkyNoise(quality.skyBake);
+    } catch {
+      renderer.dispose();
+      renderer.domElement.remove();
+      failRef.current();
+      return () => undefined;
+    }
+    const sky = buildSky(skyNoise);
     scene.add(sky.mesh);
 
     const hemi = new THREE.HemisphereLight(LINEN, MARIAN, 0.82);
@@ -725,7 +938,7 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
     edge.position.set(6, 1.4, -2);
     scene.add(edge);
 
-    const tern = buildTern();
+    const tern = buildTern(quality);
     scene.add(tern.root);
     const bank = new THREE.Group();
     tern.root.remove(tern.model);
@@ -734,8 +947,7 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
     // Model forward is -z and lookAt aims +z, so yaw PI flies away from the camera.
     // Scroll 0 starts near yaw 0 instead: the face points back at the visitor.
 
-    const lite = window.innerWidth < 768;
-    const clouds = buildClouds(path, lite ? 16 : 34);
+    const clouds = buildClouds(path, cloudAtlas, quality.cloudCount, quality.fullLayers);
     scene.add(clouds.mesh);
     const ribbon = buildRibbon();
     scene.add(ribbon.mesh);
@@ -745,8 +957,8 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
     // Chase camera framing: portrait screens get a wider lens, a longer pull back and a lower tern.
     const rig = { back: 8.6, up: 2.4, drop: 1.5, portrait: false };
     const resize = () => {
-      width = Math.max(1, el.clientWidth);
-      height = Math.max(1, el.clientHeight);
+      width = Math.max(1, root.clientWidth);
+      height = Math.max(1, root.clientHeight);
       renderer.setPixelRatio(pixelRatio());
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
@@ -760,16 +972,34 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
     };
     resize();
     const observer = new ResizeObserver(resize);
-    observer.observe(el);
+    observer.observe(root);
 
     let visible = true;
-    let tabVisible = !document.hidden;
+    let tabVisible = document.visibilityState !== "hidden";
+    let raf = 0;
+    let last = performance.now();
+    let frame: (now: number) => void = () => undefined;
+    const kick = () => {
+      if (!raf && visible && tabVisible && !cancelled) {
+        last = performance.now();
+        raf = requestAnimationFrame(frame);
+      }
+    };
     const io = new IntersectionObserver(([entry]) => {
       visible = entry?.isIntersecting ?? true;
+      if (visible && tabVisible) kick();
+      else if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
     });
-    io.observe(el);
     const onVisibility = () => {
-      tabVisible = !document.hidden;
+      tabVisible = document.visibilityState !== "hidden";
+      if (visible && tabVisible) kick();
+      else if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
     };
     document.addEventListener("visibilitychange", onVisibility);
 
@@ -817,9 +1047,12 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
     let show = 0;
     let winkFrom = -1;
     let nextWink = 1.2;
-    let last = performance.now();
-    let raf = 0;
-    const cover = () => document.querySelector(".intro-cover")?.getAttribute("data-phase") === "on";
+    let lastDraw = 0;
+    let slowFrames = 0;
+    let wingTick = 0;
+    const minFrame = 1000 / quality.fps - 0.5;
+    const coverEl = document.querySelector(".intro-cover");
+    const cover = () => Boolean(coverEl?.isConnected && coverEl.getAttribute("data-phase") === "on");
 
     /** 0 while the tern hovers facing the visitor, 1 once the half-turn into the clouds is done. */
     const turnOf = (progressValue: number) => THREE.MathUtils.smoothstep(progressValue, 0, 0.16);
@@ -840,14 +1073,24 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
       return out.addScaledVector(tangent, arc * pathLength);
     };
 
-    const frame = (now: number) => {
+    frame = (now: number) => {
+      raf = 0;
+      if (!visible || !tabVisible || cancelled) return;
       raf = requestAnimationFrame(frame);
-      if (!visible || !tabVisible) {
-        last = now;
-        return;
-      }
-      const dt = Math.min(0.05, (now - last) / 1000);
+      if (now - lastDraw < minFrame) return;
+      const frameMs = now - last;
+      const dt = Math.min(0.05, frameMs / 1000);
       last = now;
+      lastDraw = now;
+      if (frameMs > 28) {
+        slowFrames += 1;
+        if (slowFrames > 36 && dprCap > 1) {
+          dprCap = Math.max(1, dprCap - 0.25);
+          slowFrames = 0;
+          renderer.setPixelRatio(pixelRatio());
+          renderer.setSize(width, height, false);
+        }
+      } else if (slowFrames > 0) slowFrames -= 1;
       if (!cover()) show += dt;
       const time = show;
       const damp = 1 - Math.exp(-dt * 5);
@@ -889,7 +1132,9 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
       const sweep = reduceMotion ? 0 : Math.sin(turn * Math.PI);
       wingPhase += dt * (reduceMotion ? 0 : THREE.MathUtils.lerp(11, 1.6, arrive) + sweep * 5);
       const amplitude = (reduceMotion ? 0.03 : THREE.MathUtils.lerp(0.055, 0.34, flapEnergy)) + (1 - arrive) * 0.28 + sweep * 0.46;
-      for (const item of tern.flex) flexWing(item, amplitude, wingPhase);
+      wingTick += 1;
+      const updateNormals = wingTick % quality.normalEvery === 0;
+      for (const item of tern.flex) flexWing(item, amplitude, wingPhase, updateNormals);
 
       const lift = reduceMotion ? 0 : -wingWave(wingPhase - 0.45) * 0.045 * flapEnergy;
       const floatY = (reduceMotion ? 0 : Math.sin(time * 1.05) * 0.05 * (1 - 0.4 * flapEnergy)) + lift;
@@ -982,7 +1227,6 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
       key.intensity = 1.55 - smooth * 0.2;
       viewFill.intensity = THREE.MathUtils.lerp(1.15, 0.62, turn);
       clouds.material.uniforms.uSun!.value = colours.sun;
-      clouds.material.uniforms.uCam!.value.copy(camera.position);
       (clouds.material.uniforms.uShade!.value as THREE.Color).copy(colours.mid).lerp(MARIAN, 0.35);
       (clouds.material.uniforms.uLit!.value as THREE.Color).copy(LINEN).lerp(colours.horizon, smooth * 0.35);
 
@@ -1011,10 +1255,13 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
       framesDrawn += 1;
       if (framesDrawn === 4) readyRef.current?.();
     };
-    raf = requestAnimationFrame(frame);
+    io.observe(root);
+    renderer.compile(scene, camera);
+    kick();
 
     return () => {
-      cancelAnimationFrame(raf);
+      cancelled = true;
+      if (raf) cancelAnimationFrame(raf);
       observer.disconnect();
       io.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
@@ -1025,8 +1272,20 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
       ribbon.material.dispose();
       sky.geometry.dispose();
       sky.material.dispose();
+      cloudAtlas.dispose();
+      skyNoise.dispose();
       renderer.dispose();
+      renderer.forceContextLoss();
       renderer.domElement.remove();
+    };
+    }
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafWait);
+      if (window.cancelIdleCallback && idleId) window.cancelIdleCallback(idleId);
+      else if (idleId) window.clearTimeout(idleId);
+      teardown?.();
     };
   }, [progress]);
 
