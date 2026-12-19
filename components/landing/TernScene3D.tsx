@@ -79,7 +79,7 @@ function detectSceneQuality(): SceneQuality {
     cloudCount: narrow ? 16 : low ? 22 : 34,
     fullLayers: !low,
     latheSegs: weak ? 32 : 48,
-    beakSegs: weak ? 16 : 24,
+    beakSegs: weak ? 16 : 32,
     wingU: weak ? 32 : 44,
     wingHalf: weak ? 10 : 12,
     fps: low ? 30 : 60,
@@ -1425,7 +1425,7 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
       const dt = Math.min(0.05, frameMs / 1000);
       last = now;
       lastDraw = now;
-      if (frameMs > 28) {
+      if (frameMs > Math.max(28, minFrame + 10)) {
         slowFrames += 1;
         if (slowFrames > 48 && dprCap > 1) {
           dprCap = Math.max(1, dprCap - 0.25);
