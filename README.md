@@ -8,7 +8,7 @@
 
 <p align="center">
   <img alt="Network: Stellar Mainnet (USDC)" src="https://img.shields.io/badge/Stellar%20Mainnet-USDC-303880?style=for-the-badge&logo=stellar&logoColor=white" />
-  <img alt="Tests: 221 passing" src="https://img.shields.io/badge/tests-221%20passing-FD7118?style=for-the-badge" />
+  <img alt="Tests: 235 passing" src="https://img.shields.io/badge/tests-235%20passing-FD7118?style=for-the-badge" />
   <img alt="Languages: EN and ES" src="https://img.shields.io/badge/i18n-EN%20%7C%20ES-0A1047?style=for-the-badge" />
 </p>
 
@@ -304,7 +304,7 @@ See `.env.example` for the full list.
 
 ```bash
 pnpm typecheck
-pnpm test        # 221 passing Vitest tests
+pnpm test        # 235 passing Vitest tests
 pnpm build
 ```
 

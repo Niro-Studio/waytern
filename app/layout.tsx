@@ -8,6 +8,7 @@ import { getDb } from "@/lib/db/client";
 import { getProfile } from "@/lib/domain/profiles";
 import { readSessionToken, SESSION_COOKIE } from "@/lib/domain/session";
 import { I18nProvider } from "@/components/I18n";
+import { THEME_SCRIPT } from "@/components/ThemeToggle";
 import { SiteNav } from "@/components/SiteNav";
 import { ToastProvider } from "@/components/Toast";
 import { DICT } from "@/lib/i18n";
@@ -53,7 +54,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     }
   }
   return (
-    <html lang={lang} translate="no">
+    <html lang={lang} translate="no" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className={`${inter.variable} ${mono.variable} ${geist.variable} ${geistMono.variable}`}>
         <I18nProvider lang={lang} app={APP[lang]} common={t.common}>
           <ToastProvider>

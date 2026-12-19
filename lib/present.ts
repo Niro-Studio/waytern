@@ -61,5 +61,5 @@ export function purposeParagraphs(purpose: string): string[] {
     .split(/\n+/)
     .map((part) => part.trim())
     .filter(Boolean);
-  return (chunks.length > 0 ? chunks : [purpose]).slice(0, 3);
+  return chunks.length > 0 ? chunks : [purpose];
 }

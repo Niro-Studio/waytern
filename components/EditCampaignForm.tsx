@@ -1,5 +1,6 @@
 "use client";
 
+import { CampaignMediaFields, mediaFromCampaign, mediaPayload, type CampaignMedia } from "@/components/CampaignMediaFields";
 import { DatePicker } from "@/components/DatePicker";
 import { ImageUploadField } from "@/components/ImageUploadField";
 import { ProofTypePicker } from "@/components/ProofTypePicker";
@@ -41,6 +42,7 @@ export function EditCampaignForm({ campaign }: { campaign: CampaignView }) {
   const [location, setLocation] = useState(campaign.location ?? "");
   const [deadline, setDeadline] = useState(localInput(campaign.deadline));
   const [coverUrl, setCoverUrl] = useState(campaign.coverUrl ?? "");
+  const [media, setMedia] = useState<CampaignMedia>(() => mediaFromCampaign(campaign));
   const [eventUrl, setEventUrl] = useState(campaign.eventUrl ?? "");
   const [evidenceUrl, setEvidenceUrl] = useState(campaign.evidenceUrl ?? "");
   const [releaseCondition, setReleaseCondition] = useState(campaign.releaseCondition ?? "");
@@ -68,6 +70,7 @@ export function EditCampaignForm({ campaign }: { campaign: CampaignView }) {
     const limited = {
       purpose,
       coverUrl: coverUrl.trim() || null,
+      ...mediaPayload(media),
       ...(travel ? { eventUrl: eventUrl.trim() || null, evidenceUrl: evidenceUrl.trim() || null } : {}),
     };
     const full = travel
@@ -75,6 +78,7 @@ export function EditCampaignForm({ campaign }: { campaign: CampaignView }) {
           builderName,
           sponsorSurface: surface,
           eventName: title,
+          ...mediaPayload(media),
           eventUrl,
           location,
           purpose,
@@ -92,6 +96,7 @@ export function EditCampaignForm({ campaign }: { campaign: CampaignView }) {
           sponsorSurface: surface,
           builderName,
           title,
+          ...mediaPayload(media),
           purpose,
           location: location.trim() || undefined,
           deadline: deadline ? new Date(deadline).toISOString() : undefined,
@@ -139,7 +144,8 @@ export function EditCampaignForm({ campaign }: { campaign: CampaignView }) {
       )}
       <label>
         {m.purpose}
-        <textarea value={purpose} maxLength={2000} onChange={(event) => setPurpose(event.target.value)} />
+        <textarea value={purpose} maxLength={5000} rows={8} onChange={(event) => setPurpose(event.target.value)} />
+        <span className="count">{purpose.length}/5000</span>
       </label>
       {locked ? null : (
         <>
@@ -167,6 +173,7 @@ export function EditCampaignForm({ campaign }: { campaign: CampaignView }) {
       ) : null}
       {/* The current cover is previewed here for every campaign type and only changes if it is replaced or removed. */}
       <ImageUploadField kind="cover" label={m.coverUrl} value={coverUrl} onChange={setCoverUrl} />
+      <CampaignMediaFields value={media} onChange={setMedia} />
       {locked ? null : <SurfacePicker type={campaign.campaignType} value={surface} onChange={setSurface} />}
       {locked ? null : (
         <>
