@@ -65,11 +65,17 @@ describe("resolve dispute payloads", () => {
     });
   });
 
-  it("pays 100% to the sponsor on refund and to the creator on release, net of the platform fee", () => {
+  it("pays 100% of the gross balance to the sponsor on refund and to the creator on release", () => {
     const parties = { sponsorAddress, receiverAddress };
     expect(resolutionDistributions("refund", parties, "100", 0)).toEqual([{ address: sponsorAddress, amount: "100.00" }]);
     expect(resolutionDistributions("release", parties, "250.50", 0)).toEqual([{ address: receiverAddress, amount: "250.50" }]);
-    expect(resolutionDistributions("release", parties, "100", 10)).toEqual([{ address: receiverAddress, amount: "90.00" }]);
+  });
+
+  it("never subtracts the platform fee, because Trustless Work deducts fees on-chain", () => {
+    const parties = { sponsorAddress, receiverAddress };
+    expect(resolutionDistributions("release", parties, "100", 10)).toEqual([{ address: receiverAddress, amount: "100.00" }]);
+    expect(resolutionDistributions("refund", parties, "250.50", 2.5)).toEqual([{ address: sponsorAddress, amount: "250.50" }]);
+    expect(resolutionDistributions("refund", parties, "0.07", 100)).toEqual([{ address: sponsorAddress, amount: "0.07" }]);
   });
 });
 

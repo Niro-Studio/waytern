@@ -27,22 +27,22 @@ export function assertResolution(value: unknown): DisputeResolution {
 }
 
 /**
- * The single distribution a resolution pays: 100% of what is left in the escrow (after the platform fee) to one side.
+ * The single distribution a resolution pays: 100% of the gross escrow balance to one side.
  * Refund goes to the sponsor, release goes to the creator.
+ * Trustless Work requires the distributions to add up to the escrow's current on-chain balance and deducts the
+ * protocol and platform fees itself, so the fee percent is accepted for callers but never subtracted here.
  */
 export function resolutionDistributions(
   resolution: DisputeResolution,
   sponsorship: Pick<Sponsorship, "sponsorAddress" | "receiverAddress">,
   amount: string,
-  platformFeePercent: number,
+  _platformFeePercent?: number,
 ): Distribution[] {
-  const gross = toCents(amount);
-  const fee = BigInt(Math.round((Number(gross) * platformFeePercent) / 100));
-  const net = gross - fee;
+  void _platformFeePercent;
   return [
     {
       address: resolution === "refund" ? sponsorship.sponsorAddress : sponsorship.receiverAddress,
-      amount: formatCents(net),
+      amount: formatCents(toCents(amount)),
     },
   ];
 }
