@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { fill, useI18n } from "@/components/I18n";
+import { ModalPortal, useModalLock, usePortalReady } from "@/components/Modal";
 import { attachmentKind, parseVideoUrl, type Attachment } from "@/lib/campaign-media";
 
 /** Pitch video. YouTube, Vimeo and Loom play in a sandboxed frame; any other https link is shown as a link. */
@@ -38,12 +39,14 @@ export function CampaignGallery({ images }: { images: string[] }) {
   const { t } = useI18n();
   const [open, setOpen] = useState<number | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  const portaled = usePortalReady();
+  useModalLock(open !== null);
   useEffect(() => {
     const el = dialog.current;
-    if (!el) return;
+    if (!el || !portaled) return;
     if (open !== null && !el.open) el.showModal();
     if (open === null && el.open) el.close();
-  }, [open]);
+  }, [open, portaled]);
   if (images.length === 0) return null;
   const alt = (index: number) => fill(t.media.photoAlt, { n: String(index + 1) });
   return (
@@ -58,10 +61,12 @@ export function CampaignGallery({ images }: { images: string[] }) {
           </li>
         ))}
       </ul>
-      <dialog ref={dialog} className="cs-dialog" onClose={() => setOpen(null)} onClick={(event) => { if (event.target === dialog.current) setOpen(null); }}>
-        {open !== null ? <img src={images[open]} alt={alt(open)} /> : null}
-        <button type="button" className="cs-dialog-x" aria-label="Close" onClick={() => setOpen(null)}>×</button>
-      </dialog>
+      <ModalPortal>
+        <dialog ref={dialog} className="cs-dialog" onClose={() => setOpen(null)} onClick={(event) => { if (event.target === dialog.current) setOpen(null); }}>
+          {open !== null ? <img src={images[open]} alt={alt(open)} /> : null}
+          <button type="button" className="cs-dialog-x" aria-label="Close" onClick={() => setOpen(null)}>×</button>
+        </dialog>
+      </ModalPortal>
     </section>
   );
 }

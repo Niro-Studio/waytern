@@ -431,8 +431,8 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 @keyframes intro-breathe { from { opacity: 0.45; transform: scale(0.92); } to { opacity: 1; transform: scale(1.05); } }
 @media (prefers-reduced-motion: reduce) { .intro-glow, .intro-mark { animation: none; } .intro-cover { transition-duration: 0.2s; } }
 
-.tf-modal { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: end center; padding: 18px 14px; background: rgba(10, 16, 71, 0.62); }
-.tf-modal-panel { width: min(1040px, 100%); max-height: min(88vh, 860px); overflow: auto; scrollbar-width: none; -ms-overflow-style: none; background: #fff; color: #0a1047; border-radius: 24px; padding: 22px 22px 18px; box-shadow: 0 32px 80px -28px rgba(10, 16, 71, 0.55); }
+.tf-modal { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 1200; display: grid; place-items: end center; padding: 18px 14px; overflow: auto; overscroll-behavior: contain; background: rgba(10, 16, 71, 0.62); }
+.tf-modal-panel { width: min(1040px, 100%); max-height: min(88dvh, 860px); overflow: auto; scrollbar-width: none; -ms-overflow-style: none; background: #fff; color: #0a1047; border-radius: 24px; padding: 22px 22px 18px; box-shadow: 0 32px 80px -28px rgba(10, 16, 71, 0.55); }
 .tf-modal-panel::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .tf-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; position: sticky; top: -22px; z-index: 1; margin: -22px -22px 0; padding: 18px 22px 12px; background: #fff; }
 .tf-modal-head h2 { margin: 0; font-size: clamp(1.6rem, 2.4vw, 2rem); font-weight: 500; letter-spacing: -0.03em; }
@@ -456,5 +456,5 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 .tf-modal-explore:hover { background: #151c63; }
 @media (max-width: 640px) {
   .tf-modal { padding: 0; place-items: end stretch; }
-  .tf-modal-panel { max-height: 92vh; border-radius: 22px 22px 0 0; }
+  .tf-modal-panel { max-height: 92dvh; border-radius: 22px 22px 0 0; }
 }
