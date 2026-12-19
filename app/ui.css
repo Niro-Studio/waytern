@@ -849,14 +849,16 @@ a.person:hover b { color: #FD7118; }
 
 /* ---- On-chain badges ---- */
 .oc { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
-.oc-badge, .oc-chip { position: relative; display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--surface-2); color: var(--tx-strong); border: 1px solid var(--line); cursor: default; }
+.oc-badge, .oc-chip { position: relative; display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--surface-2); color: var(--tx-strong); border: 1px solid var(--line); cursor: default; text-decoration: none; }
+a.oc-badge, a.oc-chip { cursor: pointer; color: var(--tx-strong); transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease; }
+a.oc-badge:hover, a.oc-chip:hover { background: var(--blue-tint); border-color: var(--blue); }
+a.oc-chip:hover { color: var(--tx-strong); }
 .oc-badge::before { content: ""; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: linear-gradient(135deg, var(--marian-blue), var(--pumpkin)); }
 .oc-chip { font-weight: 500; color: var(--tx-soft); }
-.oc-badge:focus-visible { outline: 3px solid var(--marian-blue); outline-offset: 2px; }
+.oc-badge:focus-visible, .oc-chip:focus-visible { outline: 3px solid var(--marian-blue); outline-offset: 2px; }
 .oc-tip { position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 20; width: max-content; max-width: min(280px, 80vw); padding: 8px 12px; border-radius: 12px; background: var(--navy-fill); color: var(--white); font-size: 12px; font-weight: 500; line-height: 1.45; opacity: 0; visibility: hidden; transform: translateY(4px); pointer-events: none; transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s; }
-.oc-badge:hover .oc-tip, .oc-badge:focus .oc-tip { opacity: 1; visibility: visible; transform: none; }
-@media (prefers-reduced-motion: reduce) { .oc-tip { transition: none; } }
-.oc-link { font-size: 12px; color: var(--tx-orange); font-weight: 600; text-underline-offset: 3px; }
+.oc-badge:hover .oc-tip, .oc-badge:focus .oc-tip, .oc-badge:focus-visible .oc-tip { opacity: 1; visibility: visible; transform: none; }
+@media (prefers-reduced-motion: reduce) { .oc-tip, a.oc-badge, a.oc-chip { transition: none; } }
 .oc-card { margin-top: 28px; }
 .oc-card h2 { margin: 0 0 8px; font-size: 22px; }
 .oc-card p { margin: 0 0 8px; line-height: 1.6; }
