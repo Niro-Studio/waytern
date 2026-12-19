@@ -13,6 +13,26 @@ export type ProofType = "link" | "photo" | "document";
 export const TRAVEL: Category = "travel_to_event";
 export const PROOF_TYPES: ProofType[] = ["link", "photo", "document"];
 
+/** Reads a stored proof value ("link" or "link,photo") into a clean list in the fixed order. Unknown parts are dropped. */
+export function parseProofTypes(value: string | null | undefined): ProofType[] {
+  if (!value) return [];
+  const wanted = new Set(value.split(",").map((part) => part.trim()));
+  return PROOF_TYPES.filter((type) => wanted.has(type));
+}
+
+/** The stored form: unique, in the fixed order, comma separated. Empty means no proof type. */
+export function serializeProofTypes(types: readonly string[]): string | null {
+  const wanted = new Set(types);
+  const list = PROOF_TYPES.filter((type) => wanted.has(type));
+  return list.length > 0 ? list.join(",") : null;
+}
+
+/** Adds or removes one proof type from a selection. The last remaining one cannot be removed: at least one is required. */
+export function toggleProofType(current: readonly ProofType[], type: ProofType): ProofType[] {
+  if (current.includes(type)) return current.length > 1 ? current.filter((item) => item !== type) : [...current];
+  return PROOF_TYPES.filter((item) => item === type || current.includes(item));
+}
+
 export const CATEGORIES_BY_TYPE: Record<CampaignType, Category[]> = {
   individual: ["travel_to_event", "education", "equipment", "founder_project"],
   community: ["impact_project", "community_organization", "education_program", "environment"],

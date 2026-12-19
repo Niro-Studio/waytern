@@ -6,7 +6,8 @@ import { loadPublicProfile } from "@/lib/domain/public-profile";
 import { DICT } from "@/lib/i18n";
 import { APP } from "@/lib/i18n-app";
 import { getLang } from "@/lib/i18n-server";
-import { initials } from "@/lib/present";
+import { Avatar, SocialPills } from "@/components/Person";
+import { socialLinks } from "@/lib/profile-links";
 import { shortAddress } from "@/lib/stellar/addresses";
 
 export const dynamic = "force-dynamic";
@@ -34,20 +35,22 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
   return (
     <main className="ap pub">
       <section className="card pub-head">
-        <span className="avatar lg">
-          {profile?.avatarUrl ? <img src={profile.avatarUrl} alt="" /> : initials(name)}
-        </span>
+        <Avatar name={name} src={profile?.avatarUrl} size="lg" />
         <div>
           <h1 className="ap-title">{profile ? name : p.notFound}</h1>
           {profile ? <span className="chip">{p.roles[profile.role]}</span> : <p className="muted">{p.notFoundBody}</p>}
-          {profile?.bio ? <p>{profile.bio}</p> : null}
+          {profile?.bio ? <p className="pub-bio">{profile.bio}</p> : null}
+          {profile ? <SocialPills links={socialLinks(profile)} hint={p.visit} /> : null}
           <p className="small">
             <a className="hash" href={explorerAccountUrl(address)} target="_blank" rel="noopener noreferrer" title={address}>{shortAddress(address)}</a>
-            {profile?.websiteUrl ? <> · <a href={profile.websiteUrl} target="_blank" rel="noopener noreferrer">{profile.websiteUrl.replace(/^https:\/\//, "")}</a></> : null}
-            {profile?.xHandle ? <> · <a href={`https://x.com/${profile.xHandle}`} target="_blank" rel="noopener noreferrer">@{profile.xHandle}</a></> : null}
           </p>
         </div>
       </section>
+      {profile?.storyImageUrl ? (
+        <figure className="pub-story">
+          <img src={profile.storyImageUrl} alt={p.memberOf.replace("{name}", name)} loading="lazy" />
+        </figure>
+      ) : null}
 
       <section className="acc-section" aria-labelledby="pub-created">
         <h2 id="pub-created">{p.created}</h2>

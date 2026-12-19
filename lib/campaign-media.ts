@@ -98,7 +98,8 @@ export function isSafeDataPdf(value: string): boolean {
   const padding = payload.endsWith("==") ? 2 : payload.endsWith("=") ? 1 : 0;
   const bytes = (payload.length / 4) * 3 - padding;
   if (bytes <= 0 || bytes > MAX_PDF_BYTES) return false;
-  return Buffer.from(payload.slice(0, 8), "base64").subarray(0, 5).toString("latin1") === "%PDF-";
+  // atob exists in both Node and browsers, so this module is safe to import from client components.
+  return atob(payload.slice(0, 8)).slice(0, 5) === "%PDF-";
 }
 
 /** Supporting documents: a label plus an https link, an uploaded PDF or an uploaded image. */

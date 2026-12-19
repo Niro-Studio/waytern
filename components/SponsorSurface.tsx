@@ -54,7 +54,7 @@ function hasWebGL(): boolean {
   }
 }
 
-export function SponsorSurface({ slug, surface, spots }: { slug: string; surface: Surface; spots: SurfaceSpot[] }) {
+export function SponsorSurface({ surface, spots }: { slug?: string; surface: Surface; spots: SurfaceSpot[] }) {
   const { t } = useI18n();
   const s = t.surface;
   const { selectedId, select: choose } = useSpotSelection();
@@ -76,7 +76,7 @@ export function SponsorSurface({ slug, surface, spots }: { slug: string; surface
         <p className="muted">{s.lead}</p>
       </div>
       {webgl === false ? (
-        <FlatSurface slug={slug} surface={surface} spots={spots} selectedId={selectedId} preview={preview} />
+        <FlatSurface surface={surface} spots={spots} selectedId={selectedId} preview={preview} />
       ) : (
         <div className="ss3d">
           <div className="ss3d-stage">

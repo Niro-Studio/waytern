@@ -9,7 +9,8 @@ import type { Database } from "@/lib/db/client";
 import { campaignProgress, type Progress } from "@/lib/domain/progress";
 import { reconcileSpot, type ChainProbe } from "@/lib/domain/reserve";
 import { formatCampaignUsdc, formatCents, formatUsdc, sumCents } from "@/lib/money";
-import { normalizeKind, type CampaignType, type Category } from "@/lib/categories";
+import { normalizeKind, parseProofTypes, type CampaignType, type Category, type ProofType } from "@/lib/categories";
+import { socialLinks, type SocialLink } from "@/lib/profile-links";
 import {
   buildSponsorWall,
   canFundWholeCampaign,
@@ -67,6 +68,8 @@ export type SpotView = {
   sponsorGets: string;
   releaseCondition: string | null;
   proofType: string | null;
+  /** The same value as `proofType`, as a list: one or more of link, photo, document. */
+  proofTypes: ProofType[];
   priceUsdc: string;
   status: string;
   milestone: MilestoneStatus;
@@ -125,6 +128,10 @@ export type CampaignView = {
   /** Same lock rule the edit and cancel endpoints use, so the UI can explain why a button is off. */
   locked: boolean;
   builderHasProfile: boolean;
+  /** The creator as a person: name, photo, story and public links. Null when they have no profile yet. */
+  builder: { displayName: string; avatarUrl: string | null; bio: string | null; links: SocialLink[] } | null;
+  /** Names and photos of every wallet on this campaign that has a profile, so screens show people and not G... keys. */
+  people: Record<string, { displayName: string; avatarUrl: string | null }>;
 };
 
 const OPEN = ["pending", "funded", "approved", "disbursed"];
@@ -378,6 +385,7 @@ async function buildCampaignView(db: Database, campaign: Campaign, warning: stri
       sponsorGets: spot.sponsorGets,
       releaseCondition: spot.releaseCondition,
       proofType: spot.proofType,
+      proofTypes: parseProofTypes(spot.proofType),
       priceUsdc: formatCampaignUsdc(spot.priceUsdc),
       status: spot.status,
       milestone: milestoneStatus(spot.status, open),
@@ -419,7 +427,20 @@ async function buildCampaignView(db: Database, campaign: Campaign, warning: stri
     });
   }
 
-  const profileMap = await getProfiles(db, [campaign.builderAddress, ...spotViews.map((spot) => spot.sponsorship?.sponsorAddress ?? "").filter(Boolean)]);
+  const profileMap = await getProfiles(db, [
+    campaign.builderAddress,
+    ...spotViews.flatMap((spot) =>
+      spot.sponsorship
+        ? [
+            spot.sponsorship.sponsorAddress,
+            spot.sponsorship.approverAddress,
+            spot.sponsorship.releaseSignerAddress,
+            spot.sponsorship.receiverAddress,
+            spot.sponsorship.disputeResolverAddress,
+          ]
+        : [],
+    ),
+  ]);
   const profileSet = new Set(profileMap.keys());
   // A sponsor who did not upload a logo for this spot still shows the avatar of their profile, on the sticker and the wall.
   for (const spot of spotViews) {
@@ -485,6 +506,11 @@ async function buildCampaignView(db: Database, campaign: Campaign, warning: stri
     status: campaign.status === "cancelled" ? "cancelled" : "active",
     locked: (await campaignLock(db, campaign.id)).locked,
     builderHasProfile: profileSet.has(campaign.builderAddress),
+    builder: (() => {
+      const profile = profileMap.get(campaign.builderAddress);
+      return profile ? { displayName: profile.displayName, avatarUrl: profile.avatarUrl, bio: profile.bio, links: socialLinks(profile) } : null;
+    })(),
+    people: Object.fromEntries([...profileMap].map(([address, profile]) => [address, { displayName: profile.displayName, avatarUrl: profile.avatarUrl }])),
   };
 }
 

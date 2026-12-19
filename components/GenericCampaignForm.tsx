@@ -1,7 +1,9 @@
 "use client";
 
 import { CampaignMediaFields, emptyMedia, mediaPayload, type CampaignMedia } from "@/components/CampaignMediaFields";
+import { DatePicker } from "@/components/DatePicker";
 import { ImageUploadField } from "@/components/ImageUploadField";
+import { ProofTypePicker } from "@/components/ProofTypePicker";
 import { SurfacePicker } from "@/components/SurfacePicker";
 import type { SponsorSurface } from "@/lib/sponsor-surface";
 import { useMemo, useState } from "react";
@@ -14,10 +16,9 @@ import { StaggerList } from "@/components/landing/motion";
 import { StepPanel, scrollToTop, useFocusField } from "@/components/StepPanel";
 import { SuccessCheck } from "@/components/SuccessCheck";
 import { useToast } from "@/components/Toast";
-import { ProofIcon } from "@/components/Icons2";
 import { connectFreighter, signOwnershipMessage } from "@/components/wallet";
-import { PROOF_TYPES, typeOfCategory, type Category } from "@/lib/categories";
-import { firstGenericIssue, locateGenericError, type GenericDraft, type GenericIssue, type MilestoneDraft } from "@/lib/create-draft";
+import { typeOfCategory, type Category } from "@/lib/categories";
+import { duplicateAt, firstGenericIssue, locateGenericError, type GenericDraft, type GenericIssue, type MilestoneDraft } from "@/lib/create-draft";
 import { DICT, LOCALE } from "@/lib/i18n";
 import { formatCents, readCents } from "@/lib/money";
 
@@ -51,7 +52,7 @@ export function GenericCampaignForm({
   const [media, setMedia] = useState<CampaignMedia>(emptyMedia);
   const [surface, setSurface] = useState<SponsorSurface | null>(null);
   const [milestones, setMilestones] = useState<MilestoneDraft[]>(() =>
-    app.presets[category].map((preset) => ({ name: preset.name, priceUsdc: preset.amount, releaseCondition: preset.condition, proofType: preset.proof })),
+    app.presets[category].map((preset) => ({ name: preset.name, priceUsdc: preset.amount, releaseCondition: preset.condition, proofTypes: [preset.proof] })),
   );
   const [address, setAddress] = useActingAddress();
   const [error, setError] = useState<string | null>(null);
@@ -144,7 +145,7 @@ export function GenericCampaignForm({
           name: item.name,
           priceUsdc: item.priceUsdc,
           releaseCondition: item.releaseCondition,
-          proofType: item.proofType || undefined,
+          proofTypes: item.proofTypes,
         })),
         ownership: { message: challenge.message, signature, token: challenge.token },
       };
@@ -244,11 +245,11 @@ export function GenericCampaignForm({
           <input data-field="location" name="location" maxLength={80} placeholder={t.cityPlaceholder} value={location} aria-invalid={invalid("location")} onChange={(event) => setLocation(event.target.value)} />
           {fieldError("location")}
         </label>
-        <label>
-          {t.deadlineOptional}
-          <input data-field="deadline" name="deadline" type="datetime-local" value={deadline} aria-invalid={invalid("deadline")} onChange={(event) => setDeadline(event.target.value)} />
+<div className="dp-row">
+          <span className="dp-label" id="gf-deadline">{t.deadlineOptional}</span>
+          <DatePicker fieldName="deadline" name="deadline" labelledBy="gf-deadline" value={deadline} invalid={invalid("deadline")} onChange={setDeadline} />
           {fieldError("deadline")}
-        </label>
+        </div>
         <ImageUploadField kind="cover" label={t.cover} fieldName="coverUrl" value={coverUrl} onChange={setCoverUrl} invalid={invalid("coverUrl")} error={fieldError("coverUrl")} />
         <CampaignMediaFields value={media} onChange={setMedia} />
         <SurfacePicker type={typeOfCategory(category)} value={surface} onChange={setSurface} />
@@ -276,33 +277,22 @@ export function GenericCampaignForm({
             <label>
               {t.releaseCondition}
               <input data-field={`ms-${index}-condition`} value={item.releaseCondition} maxLength={500} required placeholder={t.releasePlaceholder} aria-invalid={invalid(`ms-${index}-condition`)} onChange={(event) => update(index, { releaseCondition: event.target.value })} />
+              <span className="fine rc-help">{t.releaseHelp}</span>
               {fieldError(`ms-${index}-condition`)}
             </label>
-            <fieldset className="proof-set">
-              <legend>{t.proofType}</legend>
-              <div className="proof-opts" role="radiogroup" aria-label={t.proofType}>
-                {PROOF_TYPES.map((proof) => (
-                  <button
-                    key={proof}
-                    type="button"
-                    role="radio"
-                    aria-checked={item.proofType === proof}
-                    data-field={proof === (item.proofType || "link") ? `ms-${index}-proof` : undefined}
-                    onClick={() => update(index, { proofType: proof })}
-                  >
-                    <ProofIcon proof={proof} size={16} /> {t.proofs[proof]}
-                  </button>
-                ))}
-              </div>
-              {fieldError(`ms-${index}-proof`)}
-            </fieldset>
-            {milestones.length > 1 ? (
-              <button type="button" className="btn secondary sm" onClick={() => setMilestones((current) => current.filter((_, i) => i !== index))}>{t.removeMilestone}</button>
-            ) : null}
+            <ProofTypePicker value={item.proofTypes} fieldName={`ms-${index}-proof`} onChange={(next) => update(index, { proofTypes: next })} error={fieldError(`ms-${index}-proof`)} />
+            <div className="ms-tools">
+              {milestones.length < 10 ? (
+                <button type="button" className="btn secondary sm" onClick={() => setMilestones((current) => duplicateAt(current, index))}>{t.duplicateMilestone}</button>
+              ) : null}
+              {milestones.length > 1 ? (
+                <button type="button" className="btn secondary sm" onClick={() => setMilestones((current) => current.filter((_, i) => i !== index))}>{t.removeMilestone}</button>
+              ) : null}
+            </div>
           </div>
         ))}
         {milestones.length < 10 ? (
-          <button type="button" className="btn secondary" onClick={() => setMilestones((current) => [...current, { name: "", priceUsdc: "", releaseCondition: "", proofType: "" }])}>{t.addMilestone}</button>
+          <button type="button" className="btn secondary" onClick={() => setMilestones((current) => [...current, { name: "", priceUsdc: "", releaseCondition: "", proofTypes: ["link"] }])}>{t.addMilestone}</button>
         ) : null}
         {fieldError("milestones")}
         <div className="row">
@@ -331,7 +321,7 @@ export function GenericCampaignForm({
           {milestones.map((item, index) => (
             <li key={index}>
               <b>{item.name.trim() || t.previewSpot} · ${formatCents(readCents(item.priceUsdc) ?? 0n)}</b>
-              <span>{t.releaseLabel}: {item.releaseCondition.trim() || "-"}{item.proofType ? ` · ${t.proofs[item.proofType]}` : ""}</span>
+              <span>{t.releaseLabel}: {item.releaseCondition.trim() || "-"}{item.proofTypes.length > 0 ? ` · ${item.proofTypes.map((proof) => t.proofs[proof]).join(", ")}` : ""}</span>
             </li>
           ))}
         </ul>

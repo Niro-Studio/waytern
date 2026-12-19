@@ -2,7 +2,8 @@
 
 import { ImageUploadField } from "@/components/ImageUploadField";
 import { useSurfacePreviewSetter } from "@/components/SponsorSurface";
-import { useSponsorPrefill, useActingAddress } from "@/components/Session";
+import { useSponsorPrefill, useActingAddress, useSession } from "@/components/Session";
+import { Avatar } from "@/components/Person";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SpotIcon } from "@/components/icons";
@@ -191,8 +192,31 @@ export function SpotDesk({
     address && sponsorship && sponsorship.disputedAt && spot.milestone === "disputed" && address === sponsorship.disputeResolverAddress,
   );
   const tone = milestoneTone(spot.milestone);
-  const proofKind = ((spot.proofType ?? "link") as ProofType);
+  const proofKinds: ProofType[] = spot.proofTypes.length > 0 ? spot.proofTypes : ["link"];
+  const proofKind = proofKinds[0]!;
+  const proofNames = proofKinds.map((kind) => t.create.proofs[kind]).join(", ");
   const role = isSponsor ? "sponsor" : isBuilder ? "builder" : null;
+  // People, not keys: a profile name wins, then the platform team, and only then a short key.
+  const { profile: myProfile } = useSession();
+  const people = campaign.people;
+  const nameOf = (wallet: string): string | null =>
+    people[wallet]?.displayName ?? (wallet === sponsorship?.platformAddress || wallet === sponsorship?.disputeResolverAddress ? d.waternTeam : null);
+  const creator = campaign.builder?.displayName ?? campaign.builderName;
+  const sponsorPerson = sponsorship ? (people[sponsorship.sponsorAddress]?.displayName ?? sponsorship.sponsorName) : null;
+  const myName = address ? (people[address]?.displayName ?? (myProfile?.address === address ? myProfile.displayName : null)) : null;
+  const Wallet = ({ label, wallet, fallback }: { label: string; wallet: string; fallback?: string | null }) => {
+    const name = nameOf(wallet) ?? fallback ?? null;
+    return (
+      <>
+        <dt>{label}</dt>
+        <dd>
+          {name ? (people[wallet] ? <a href={`/u/${wallet}`}>{name}</a> : <span>{name}</span>) : null}
+          {name ? " " : null}
+          <span className="mono">{wallet}</span>
+        </dd>
+      </>
+    );
+  };
   const nextAction = nextActionFor(spot.milestone, role);
   const inWholeCampaign = sponsorship?.escrowMode === "multi";
   // Where this spot is, so the stepper is right for anyone looking at it: wallet, funding, release.
@@ -202,6 +226,24 @@ export function SpotDesk({
     <section className="box stack">
       <h3>{open ? (travel ? d.title : d.titleMilestone) : travel ? d.statusTitle : d.statusTitleMilestone}</h3>
       {open ? <p className="small muted" style={{ margin: 0 }}>{travel ? d.sub : d.subOther}</p> : null}
+      <div className="sp-people">
+        <p className="sp-person">
+          <Avatar name={creator} src={campaign.builder?.avatarUrl} size="sm" />
+          <span>
+            <span className="small muted">{d.createdBy}</span>{" "}
+            {campaign.builderHasProfile ? <a href={`/u/${campaign.builderAddress}`}><b>{creator}</b></a> : <b>{creator}</b>}
+          </span>
+        </p>
+        {sponsorship && !open && sponsorPerson ? (
+          <p className="sp-person">
+            <Avatar name={sponsorPerson} src={people[sponsorship.sponsorAddress]?.avatarUrl ?? sponsorship.sponsorLogoUrl} size="sm" />
+            <span>
+              <span className="small muted">{d.sponsoredBy}</span>{" "}
+              {people[sponsorship.sponsorAddress] ? <a href={`/u/${sponsorship.sponsorAddress}`}><b>{sponsorPerson}</b></a> : <b>{sponsorPerson}</b>}
+            </span>
+          </p>
+        ) : null}
+      </div>
       <div className="pills">
         <span className={`chip ${tone}`}>{t.campaign.ms[spot.milestone] ?? spot.status}</span>
         {inWholeCampaign ? <span className="chip example">{t.campaign.fullCampaign}</span> : null}
@@ -217,7 +259,9 @@ export function SpotDesk({
       </div>
       <XlmEquivalent usdc={spot.priceUsdc} className="xlm-row" />
       {travel ? <p className="gets">{d.sponsorGets} {spot.sponsorGets}</p> : <p className="gets">{conditionText}</p>}
+      {open ? <p className="sp-plain">{fill(d.plainFlow, { name: creator })}</p> : null}
       {open ? <p className="fine" style={{ marginTop: 0 }}>{travel ? d.recognition : d.recognitionOther}</p> : null}
+      {!travel && spot.proofTypes.length > 0 ? <p className="small muted" style={{ margin: 0 }}>{d.proofAccepted}: {proofNames}</p> : null}
       {open ? (
         <StepsCompact
           aria={d.stepsAria}
@@ -253,7 +297,7 @@ export function SpotDesk({
           <button type="button" className="btn primary lg block" onClick={connect}>{d.connectSponsor}</button>
           <InstallFreighter />
         </div>
-      ) : address ? <p className="mono">{d.connected} {shortAddress(address)}</p> : null}
+      ) : address ? <p className="mono">{d.connected} {myName ?? shortAddress(address)}</p> : null}
 
       {address && spot.status === "available" ? (
         <div className="form-grid">
@@ -351,9 +395,9 @@ export function SpotDesk({
         >
           <h4 className="block-title">{d.proofTitle}</h4>
           <label>
-            {d.proofLabels[proofKind] ?? d.evidenceUrl}
+            {proofKinds.length > 1 ? d.evidenceUrl : (d.proofLabels[proofKind] ?? d.evidenceUrl)}
             <input value={evidenceUrl} onChange={(event) => setEvidenceUrl(event.target.value)} type="url" inputMode="url" placeholder="https://" required />
-            <span className="fine">{d.proofHints[proofKind]}</span>
+            <span className="fine">{proofKinds.map((kind) => d.proofHints[kind]).join(" ")}</span>
           </label>
           <label>
             {d.noteLabel}
@@ -412,42 +456,48 @@ export function SpotDesk({
       {notice ? <p className="ok">{noticeOk ? <SuccessCheck size={22} /> : null}<span>{notice}</span></p> : null}
 
       <details className="tech sp-more" open={transactionRows.length > 0 ? true : undefined}>
-        <summary>{d.detailsMore}</summary>
-      <dl>
-        <dt>{d.amount}</dt>
-        <dd className="amount">{spot.priceUsdc} {network.usdcCode}</dd>
-        <dt>{d.network}</dt>
-        <dd>{network.name}</dd>
-        <dt>{d.condition}</dt>
-        <dd>{conditionText}</dd>
-        <dt>{d.destination}</dt>
-        <dd>{campaign.builderName} · <span className="mono">{shortAddress(campaign.builderAddress)}</span></dd>
-        {sponsorship ? (
-          <>
-            <dt>{d.reservedUntil}</dt>
-            <dd><LocalDate iso={new Date(sponsorship.reservedUntil).toISOString()} locale={locale} time /></dd>
-          </>
-        ) : null}
-      </dl>
-
-      <div className="tech-in">
+        <summary>
+          {d.detailsMore}
+          <span className="small muted"> · {d.detailsMoreHint}</span>
+        </summary>
         <dl>
+          <dt>{d.amount}</dt>
+          <dd className="amount">{spot.priceUsdc} {network.usdcCode}</dd>
+          <dt>{d.network}</dt>
+          <dd>{network.name}</dd>
+          <dt>{d.condition}</dt>
+          <dd>{conditionText}</dd>
+          {sponsorship ? (
+            <>
+              <dt>{d.reservedUntil}</dt>
+              <dd><LocalDate iso={new Date(sponsorship.reservedUntil).toISOString()} locale={locale} time /></dd>
+            </>
+          ) : null}
           <dt>{d.passphrase}</dt>
           <dd className="mono">{network.passphrase}</dd>
           <dt>{d.issuer}</dt>
           <dd className="mono">{network.usdcIssuer}</dd>
-          <dt>{d.destination}</dt>
-          <dd className="mono">{campaign.builderAddress}</dd>
-          <dt>{d.approver}</dt>
-          <dd>{sponsorship ? <span className="mono">{shortAddress(sponsorship.approverAddress)}</span> : d.approverDefault}</dd>
-          <dt>{d.releaseSigner}</dt>
-          <dd>{sponsorship ? <span className="mono">{shortAddress(sponsorship.releaseSignerAddress)}</span> : d.releaseSignerDefault}</dd>
-          <dt>{d.resolver}</dt>
-          <dd className="mono">{sponsorship ? shortAddress(sponsorship.disputeResolverAddress) : d.resolverDefault}</dd>
+          <Wallet label={d.destination} wallet={campaign.builderAddress} fallback={campaign.builderName} />
+          {sponsorship ? <Wallet label={d.sponsorWallet} wallet={sponsorship.sponsorAddress} fallback={sponsorship.sponsorName} /> : null}
+          {sponsorship ? (
+            <>
+              <Wallet label={d.approver} wallet={sponsorship.approverAddress} />
+              <Wallet label={d.releaseSigner} wallet={sponsorship.releaseSignerAddress} />
+              <Wallet label={d.resolver} wallet={sponsorship.disputeResolverAddress} />
+            </>
+          ) : (
+            <>
+              <dt>{d.approver}</dt>
+              <dd>{d.approverDefault}</dd>
+              <dt>{d.releaseSigner}</dt>
+              <dd>{d.releaseSignerDefault}</dd>
+              <dt>{d.resolver}</dt>
+              <dd>{d.resolverDefault}</dd>
+            </>
+          )}
           <dt>{d.escrowLabel}</dt>
           <dd className="mono">{sponsorship?.escrowContractId ?? d.escrowDefault}</dd>
         </dl>
-      </div>
 
       <h4 className="block-title">{d.transactions}</h4>
       {transactionRows.length === 0 ? (

@@ -72,12 +72,12 @@ describe("categories", () => {
     const draft: GenericDraft = {
       builderName: "Ana", title: "River cleanup", purpose: "Clean the river with neighbours.",
       location: "", deadline: "", coverUrl: "",
-      milestones: [{ name: "Equipment", priceUsdc: "100", releaseCondition: "Receipts shared", proofType: "document" }],
+      milestones: [{ name: "Equipment", priceUsdc: "100", releaseCondition: "Receipts shared", proofTypes: ["document"] }],
     };
     expect(firstGenericIssue(draft)).toBeNull();
     expect(firstGenericIssue({ ...draft, title: "" })?.field).toBe("title");
     expect(firstGenericIssue({ ...draft, milestones: [] })?.field).toBe("milestones");
-    expect(firstGenericIssue({ ...draft, milestones: [{ ...draft.milestones[0], proofType: "" }] })?.field).toBe("ms-0-proof");
+    expect(firstGenericIssue({ ...draft, milestones: [{ ...draft.milestones[0], proofTypes: [] }] })?.field).toBe("ms-0-proof");
   });
 });
 

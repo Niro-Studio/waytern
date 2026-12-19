@@ -13,7 +13,7 @@ import { shortAddress } from "@/lib/stellar/addresses";
 /** Fallback for browsers without WebGL: a CSS-only 3D pose of the same object. */
 const FUNDED = ["funded", "approved", "disbursed"];
 
-export function FlatSurface({ slug, surface, spots, selectedId, preview }: { slug: string; surface: Surface; spots: SurfaceSpot[]; selectedId: string | null; preview: Preview }) {
+export function FlatSurface({ surface, spots, selectedId, preview }: { surface: Surface; spots: SurfaceSpot[]; selectedId: string | null; preview: Preview }) {
   const { t } = useI18n();
   const s = t.surface;
   const { select: choose } = useSpotSelection();

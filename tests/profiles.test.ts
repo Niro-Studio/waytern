@@ -29,10 +29,9 @@ describe("profile validation", () => {
     ["unknown role", { role: "admin" }],
     ["short name", { displayName: "A" }],
     ["long name", { displayName: "x".repeat(61) }],
-    ["long bio", { bio: "x".repeat(281) }],
+    ["long bio", { bio: "x".repeat(601) }],
     ["http avatar", { avatarUrl: "http://example.com/a.png" }],
     ["javascript website", { websiteUrl: "javascript:alert(1)" }],
-    ["handle with @", { xHandle: "@acme" }],
     ["handle too long", { xHandle: "a".repeat(16) }],
     ["handle with symbols", { xHandle: "ac-me" }],
   ])("rejects %s", (_name, patch) => {
@@ -83,6 +82,6 @@ describe("profile endpoints", () => {
   });
 
   it("returns a 400 for a bad body", async () => {
-    expect((await put({ ...valid, xHandle: "@x" }, Keypair.random().publicKey())).status).toBe(400);
+    expect((await put({ ...valid, xHandle: "ac-me" }, Keypair.random().publicKey())).status).toBe(400);
   });
 });

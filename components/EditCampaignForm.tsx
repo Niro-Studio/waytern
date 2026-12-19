@@ -1,17 +1,20 @@
 "use client";
 
-import { CampaignMediaFields, emptyMedia, mediaFromCampaign, mediaPayload, type CampaignMedia } from "@/components/CampaignMediaFields";
+import { CampaignMediaFields, mediaFromCampaign, mediaPayload, type CampaignMedia } from "@/components/CampaignMediaFields";
+import { DatePicker } from "@/components/DatePicker";
 import { ImageUploadField } from "@/components/ImageUploadField";
+import { ProofTypePicker } from "@/components/ProofTypePicker";
 import { SurfacePicker } from "@/components/SurfacePicker";
 import type { SponsorSurface } from "@/lib/sponsor-surface";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/components/I18n";
 import { useToast } from "@/components/Toast";
-import { isTravel, PROOF_TYPES, type ProofType } from "@/lib/categories";
+import { isTravel, type ProofType } from "@/lib/categories";
+import { duplicateAt } from "@/lib/create-draft";
 import type { CampaignView } from "@/lib/domain/queries";
 
-type Row = { name: string; priceUsdc: string; covers: string; sponsorGets: string; releaseCondition: string; proofType: string };
+type Row = { name: string; priceUsdc: string; covers: string; sponsorGets: string; releaseCondition: string; proofTypes: ProofType[] };
 
 /** ISO instant to the value a datetime-local input expects, in the viewer's time zone. */
 function localInput(iso: string | null): string {
@@ -52,7 +55,7 @@ export function EditCampaignForm({ campaign }: { campaign: CampaignView }) {
       covers: spot.covers,
       sponsorGets: spot.sponsorGets,
       releaseCondition: spot.releaseCondition ?? "",
-      proofType: spot.proofType ?? "",
+      proofTypes: spot.proofTypes.length > 0 ? spot.proofTypes : ["link"],
     })),
   );
   const [error, setError] = useState<string | null>(null);
@@ -81,6 +84,8 @@ export function EditCampaignForm({ campaign }: { campaign: CampaignView }) {
           purpose,
           budgetUsdc,
           deadline: deadline ? new Date(deadline).toISOString() : undefined,
+          // Keep the current cover unless it was removed: an empty value is an explicit removal.
+          coverUrl: coverUrl.trim() || null,
           evidenceUrl,
           releaseCondition,
           spots: rows.map((row) => ({ name: row.name, priceUsdc: row.priceUsdc, covers: row.covers, sponsorGets: row.sponsorGets })),
@@ -95,12 +100,13 @@ export function EditCampaignForm({ campaign }: { campaign: CampaignView }) {
           purpose,
           location: location.trim() || undefined,
           deadline: deadline ? new Date(deadline).toISOString() : undefined,
-          coverUrl: coverUrl.trim() || undefined,
+          // The current cover stays unless it was removed: an empty value is an explicit removal.
+          coverUrl: coverUrl.trim() || null,
           spots: rows.map((row) => ({
             name: row.name,
             priceUsdc: row.priceUsdc,
             releaseCondition: row.releaseCondition,
-            proofType: row.proofType || undefined,
+            proofTypes: row.proofTypes,
           })),
         };
     try {
@@ -147,10 +153,10 @@ export function EditCampaignForm({ campaign }: { campaign: CampaignView }) {
             {t.location}
             <input value={location} maxLength={80} onChange={(event) => setLocation(event.target.value)} />
           </label>
-          <label>
-            {t.deadline}
-            <input type="datetime-local" value={deadline} onChange={(event) => setDeadline(event.target.value)} />
-          </label>
+          <div className="dp-row">
+            <span className="dp-label" id="ef-deadline">{t.deadline}</span>
+            <DatePicker labelledBy="ef-deadline" value={deadline} onChange={setDeadline} />
+          </div>
         </>
       )}
       {travel ? (
@@ -164,9 +170,9 @@ export function EditCampaignForm({ campaign }: { campaign: CampaignView }) {
             <input value={evidenceUrl} inputMode="url" onChange={(event) => setEvidenceUrl(event.target.value)} />
           </label>
         </>
-      ) : (
-        <ImageUploadField kind="cover" label={m.coverUrl} value={coverUrl} onChange={setCoverUrl} />
-      )}
+      ) : null}
+      {/* The current cover is previewed here for every campaign type and only changes if it is replaced or removed. */}
+      <ImageUploadField kind="cover" label={m.coverUrl} value={coverUrl} onChange={setCoverUrl} />
       <CampaignMediaFields value={media} onChange={setMedia} />
       {locked ? null : <SurfacePicker type={campaign.campaignType} value={surface} onChange={setSurface} />}
       {locked ? null : (
@@ -180,6 +186,7 @@ export function EditCampaignForm({ campaign }: { campaign: CampaignView }) {
               <label>
                 {t.releaseCondition}
                 <textarea value={releaseCondition} onChange={(event) => setReleaseCondition(event.target.value)} />
+                <span className="fine rc-help">{t.releaseHelp}</span>
               </label>
             </>
           ) : null}
@@ -210,28 +217,31 @@ export function EditCampaignForm({ campaign }: { campaign: CampaignView }) {
                   <>
                     <label>
                       {t.releaseCondition}
-                      <input value={row.releaseCondition} onChange={(event) => patchRow(index, { releaseCondition: event.target.value })} />
+                      <input value={row.releaseCondition} maxLength={500} onChange={(event) => patchRow(index, { releaseCondition: event.target.value })} />
+                      <span className="fine rc-help">{t.releaseHelp}</span>
                     </label>
-                    <label>
-                      {t.proofType}
-                      <select value={row.proofType} onChange={(event) => patchRow(index, { proofType: event.target.value })}>
-                        {PROOF_TYPES.map((proof: ProofType) => <option key={proof} value={proof}>{t.proofs[proof]}</option>)}
-                      </select>
-                    </label>
+                    <ProofTypePicker value={row.proofTypes} onChange={(next) => patchRow(index, { proofTypes: next })} />
                   </>
                 )}
-                {rows.length > 1 ? (
-                  <button type="button" className="btn secondary sm" onClick={() => setRows((current) => current.filter((_, i) => i !== index))}>
-                    {travel ? t.removeSpot : t.removeMilestone}
-                  </button>
-                ) : null}
+                <div className="ms-tools">
+                  {!travel && rows.length < 10 ? (
+                    <button type="button" className="btn secondary sm" onClick={() => setRows((current) => duplicateAt(current, index))}>
+                      {t.duplicateMilestone}
+                    </button>
+                  ) : null}
+                  {rows.length > 1 ? (
+                    <button type="button" className="btn secondary sm" onClick={() => setRows((current) => current.filter((_, i) => i !== index))}>
+                      {travel ? t.removeSpot : t.removeMilestone}
+                    </button>
+                  ) : null}
+                </div>
               </div>
             ))}
             {rows.length < (travel ? 12 : 10) ? (
               <button
                 type="button"
                 className="btn secondary sm"
-                onClick={() => setRows((current) => [...current, { name: "", priceUsdc: "", covers: "", sponsorGets: "", releaseCondition: "", proofType: "link" }])}
+                onClick={() => setRows((current) => [...current, { name: "", priceUsdc: "", covers: "", sponsorGets: "", releaseCondition: "", proofTypes: ["link"] }])}
               >
                 {travel ? t.addSpot : t.addMilestone}
               </button>

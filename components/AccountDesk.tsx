@@ -1,5 +1,7 @@
 "use client";
 
+import { SocialPills } from "@/components/Person";
+import { socialLinks } from "@/lib/profile-links";
 import { useCallback, useEffect, useState } from "react";
 import { fill, useI18n } from "@/components/I18n";
 import { CategoryIcon } from "@/components/Icons2";
@@ -151,6 +153,9 @@ export function AccountDesk({ networkName }: { networkName: "testnet" | "mainnet
             <div>
               <h2 id="acc-profile" className="block-title">{session.profile?.displayName ?? t.profile.sectionTitle}</h2>
               {session.profile ? <span className="chip">{t.profile.roles[session.profile.role]}</span> : <p className="muted small">{t.profile.empty}</p>}
+              {session.profile?.bio ? <p className="small acc-bio">{session.profile.bio}</p> : null}
+              {session.profile ? <SocialPills links={socialLinks(session.profile)} hint={t.profile.visit} /> : null}
+              {session.profile ? <a className="small" href={`/u/${owner}`}>{t.profile.publicPage}</a> : null}
             </div>
             <button type="button" className="btn secondary sm" onClick={() => setEditingProfile((open) => !open)} aria-expanded={editingProfile}>{t.profile.edit}</button>
           </div>

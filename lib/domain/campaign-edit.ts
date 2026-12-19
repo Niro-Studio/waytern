@@ -158,6 +158,8 @@ export async function updateCampaign(
       builderName: typeof body.builderName === "string" ? body.builderName : campaign.builderName,
       category: body.category ?? campaign.category,
       campaignType: body.campaignType ?? campaign.campaignType,
+      // null or "" means the builder removed the cover; the schema only takes text.
+      coverUrl: typeof body.coverUrl === "string" ? body.coverUrl : undefined,
     });
     if (!parsed.success) {
       throw new AppError("INVALID_CAMPAIGN", parsed.error.issues.map((issue) => issue.message).join(" ") || "Check the campaign form and try again.", 400);

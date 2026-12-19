@@ -107,7 +107,8 @@ export const spots = pgTable(
   },
   (table) => [
     index("spots_campaign_idx").on(table.campaignId),
-    check("spots_proof_type_check", sql`${table.proofType} is null or ${table.proofType} in ('link', 'photo', 'document')`),
+    // One or more of link, photo, document, comma separated in a fixed order, for example 'link,photo'.
+    check("spots_proof_type_check", sql`${table.proofType} is null or ${table.proofType} ~ '^(link|photo|document)(,(link|photo|document))*$'`),
     check(
       "spots_status_check",
       sql`${table.status} in ('available', 'pending', 'funded', 'approved', 'disbursed', 'failed', 'expired')`,
@@ -206,6 +207,11 @@ export const profiles = pgTable(
     avatarUrl: text("avatar_url"),
     websiteUrl: text("website_url"),
     xHandle: text("x_handle"),
+    /** Optional second photo that tells the story: the workshop, the team, the trip. */
+    storyImageUrl: text("story_image_url"),
+    instagramHandle: text("instagram_handle"),
+    linkedinUrl: text("linkedin_url"),
+    githubHandle: text("github_handle"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
