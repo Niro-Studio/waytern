@@ -5,6 +5,7 @@ import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } f
 import { useEffect, useRef, useState } from "react";
 import type { CaseGroup } from "@/lib/i18n";
 import { SplitText } from "@/components/landing/motion";
+import { ModalPortal, useModalLock, usePortalReady } from "@/components/Modal";
 import type { Dict } from "@/lib/i18n";
 
 const TernScene3D = dynamic(() => import("@/components/landing/TernScene3D"), { ssr: false });
@@ -63,59 +64,59 @@ function CasesModal({ catalog, onClose }: { catalog: Dict["hero"]["catalog"]; on
   const items = group === "all" ? catalog.items : catalog.items.filter((item) => item.group === group);
   const closeRefStable = useRef(onClose);
   closeRefStable.current = onClose;
+  const portaled = usePortalReady();
+  useModalLock(true);
   useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    if (!portaled) return;
     closeRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") closeRefStable.current();
     };
     window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = previous;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, []);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [portaled]);
   return (
-    <div className="tf-modal" role="presentation" onClick={onClose}>
-      <div
-        className="tf-modal-panel"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="tf-cases-title"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <header className="tf-modal-head">
-          <h2 id="tf-cases-title">{catalog.title}</h2>
-          <button ref={closeRef} type="button" className="tf-modal-x" onClick={onClose}>{catalog.close}</button>
-        </header>
-        <div className="tf-filters" role="group" aria-label={catalog.filters}>
-          <button type="button" aria-pressed={group === "all"} onClick={() => setGroup("all")}>{catalog.all}</button>
-          {GROUPS.map((key) => (
-            <button key={key} type="button" aria-pressed={group === key} onClick={() => setGroup(key)}>{catalog.groups[key]}</button>
-          ))}
+    <ModalPortal>
+      <div className="tf-modal" role="presentation" onClick={onClose}>
+        <div
+          className="tf-modal-panel"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="tf-cases-title"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <header className="tf-modal-head">
+            <h2 id="tf-cases-title">{catalog.title}</h2>
+            <button ref={closeRef} type="button" className="tf-modal-x" onClick={onClose}>{catalog.close}</button>
+          </header>
+          <div className="tf-filters" role="group" aria-label={catalog.filters}>
+            <button type="button" aria-pressed={group === "all"} onClick={() => setGroup("all")}>{catalog.all}</button>
+            {GROUPS.map((key) => (
+              <button key={key} type="button" aria-pressed={group === key} onClick={() => setGroup(key)}>{catalog.groups[key]}</button>
+            ))}
+          </div>
+          <ul className="tf-modal-grid">
+            {items.map((item) => (
+              <li key={item.url} className="tf-case">
+                <header>
+                  <span className="tf-avatar" aria-hidden="true">{item.handle.replace("@", "").slice(0, 2).toUpperCase()}</span>
+                  <span>
+                    <strong>{item.handle}</strong>
+                    <span>{[catalog.groups[item.group], item.place].filter(Boolean).join(" · ")}</span>
+                  </span>
+                </header>
+                <p>{item.body}</p>
+                <footer>
+                  <span>{item.stat}</span>
+                  <a href={item.url} target="_blank" rel="noopener noreferrer">{catalog.view}</a>
+                </footer>
+              </li>
+            ))}
+          </ul>
+          <a className="tf-modal-explore" href="/campaigns">{catalog.explore}</a>
         </div>
-        <ul className="tf-modal-grid">
-          {items.map((item) => (
-            <li key={item.url} className="tf-case">
-              <header>
-                <span className="tf-avatar" aria-hidden="true">{item.handle.replace("@", "").slice(0, 2).toUpperCase()}</span>
-                <span>
-                  <strong>{item.handle}</strong>
-                  <span>{[catalog.groups[item.group], item.place].filter(Boolean).join(" · ")}</span>
-                </span>
-              </header>
-              <p>{item.body}</p>
-              <footer>
-                <span>{item.stat}</span>
-                <a href={item.url} target="_blank" rel="noopener noreferrer">{catalog.view}</a>
-              </footer>
-            </li>
-          ))}
-        </ul>
-        <a className="tf-modal-explore" href="/campaigns">{catalog.explore}</a>
       </div>
-    </div>
+    </ModalPortal>
   );
 }
 

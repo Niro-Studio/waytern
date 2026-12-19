@@ -1,6 +1,7 @@
 "use client";
 
 import { useI18n } from "@/components/I18n";
+import { Modal } from "@/components/Modal";
 import { ProfileForm } from "@/components/ProfileForm";
 import { useSession } from "@/components/Session";
 
@@ -8,14 +9,11 @@ import { useSession } from "@/components/Session";
 export function Onboarding() {
   const { t } = useI18n();
   const { needsOnboarding, dismissOnboarding } = useSession();
-  if (!needsOnboarding) return null;
   return (
-    <div className="dm-back" role="dialog" aria-modal="true" aria-labelledby="ob-title">
-      <div className="dm">
-        <h2 id="ob-title" className="block-title">{t.profile.onboardTitle}</h2>
-        <p className="muted">{t.profile.onboardLead}</p>
-        <ProfileForm compact onDone={dismissOnboarding} onSkip={dismissOnboarding} />
-      </div>
-    </div>
+    <Modal open={needsOnboarding} labelledBy="ob-title" closeOnBackdrop={false}>
+      <h2 id="ob-title" className="block-title">{t.profile.onboardTitle}</h2>
+      <p className="muted">{t.profile.onboardLead}</p>
+      <ProfileForm compact onDone={dismissOnboarding} onSkip={dismissOnboarding} />
+    </Modal>
   );
 }

@@ -9,6 +9,7 @@ import { OnChainBadges } from "@/components/OnChainBadges";
 import { ProfileForm } from "@/components/ProfileForm";
 import { useSession } from "@/components/Session";
 import { CountUp } from "@/components/landing/motion";
+import { Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
 import type { Category } from "@/lib/categories";
 import { milestoneTone, nextActionFor, type MilestoneStatus } from "@/lib/domain/milestones";
@@ -376,18 +377,19 @@ export function AccountDesk({ networkName }: { networkName: "testnet" | "mainnet
         </>
       ) : null}
 
-      {cancelSlug ? (
-        <div className="dm-back" role="dialog" aria-modal="true" aria-labelledby="cancel-title">
-          <div className="dm">
-            <h2 id="cancel-title" className="block-title">{t.manage.cancelTitle}</h2>
-            <p className="muted">{t.manage.cancelBody}</p>
-            <div className="dm-actions">
-              <button type="button" className="btn secondary" onClick={() => setCancelSlug(null)}>{t.manage.keep}</button>
-              <button type="button" className="btn primary danger" onClick={() => void confirmCancel()} disabled={cancelling}>{t.manage.cancelConfirm}</button>
-            </div>
-          </div>
+      <Modal
+        open={Boolean(cancelSlug)}
+        labelledBy="cancel-title"
+        busy={cancelling}
+        onClose={() => { if (!cancelling) setCancelSlug(null); }}
+      >
+        <h2 id="cancel-title" className="block-title">{t.manage.cancelTitle}</h2>
+        <p className="muted">{t.manage.cancelBody}</p>
+        <div className="dm-actions">
+          <button type="button" className="btn secondary" onClick={() => setCancelSlug(null)} disabled={cancelling}>{t.manage.keep}</button>
+          <button type="button" className="btn primary danger" onClick={() => void confirmCancel()} disabled={cancelling}>{t.manage.cancelConfirm}</button>
         </div>
-      ) : null}
+      </Modal>
     </section>
   );
 }
