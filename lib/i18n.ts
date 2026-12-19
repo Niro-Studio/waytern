@@ -137,7 +137,7 @@ export const DICT: Record<Lang, Dict> = {
           title: "Real people, real destinations.",
           sub: "Publish a path. Someone backs the step they believe in.",
           missing: "",
-          more: "See more cases",
+          more: "See all cases",
           posts: [
             { name: "Sebastián Ceciliano", handle: "@Cbiux_04", initials: "SC", url: "https://x.com/Cbiux_04/status/2097382017813848559", body: "I'm selling ad space on my suitcase to help fund my trip. @spacexai Compile Amsterdam, Europe, Lisbon #Meridian with @StellarOrg @BuildOnStellar, and @EFDevcon India. 22 sponsor positions, spots start at $45.", replies: "5", reposts: "2", likes: "25", views: "1.5K" },
             { name: "Vincent", handle: "@VynseDev", initials: "V", url: "https://x.com/VynseDev/status/2092544016315306400", body: "I'm selling ad space on my MacBook. 10 sticker spots on the lid, live auction, 14 days. Except I don't own it yet, the auction buys it. Your logo travels with me and gets seen both online and IRL.", replies: "631", reposts: "211", likes: "8.1K", views: "10.4M" },
@@ -316,7 +316,7 @@ export const DICT: Record<Lang, Dict> = {
           title: "Personas reales, destinos reales.",
           sub: "Publica un camino. Alguien apoya el paso en el que cree.",
           missing: "",
-          more: "Ver más casos",
+          more: "Ver todos los casos",
           posts: [
             { name: "Sebastián Ceciliano", handle: "@Cbiux_04", initials: "SC", url: "https://x.com/Cbiux_04/status/2097382017813848559", body: "I'm selling ad space on my suitcase to help fund my trip. @spacexai Compile Amsterdam, Europe, Lisbon #Meridian with @StellarOrg @BuildOnStellar, and @EFDevcon India. 22 sponsor positions, spots start at $45.", replies: "5", reposts: "2", likes: "25", views: "1.5K" },
             { name: "Vincent", handle: "@VynseDev", initials: "V", url: "https://x.com/VynseDev/status/2092544016315306400", body: "I'm selling ad space on my MacBook. 10 sticker spots on the lid, live auction, 14 days. Except I don't own it yet, the auction buys it. Your logo travels with me and gets seen both online and IRL.", replies: "631", reposts: "211", likes: "8.1K", views: "10.4M" },

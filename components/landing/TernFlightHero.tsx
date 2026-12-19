@@ -4,14 +4,13 @@ import dynamic from "next/dynamic";
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import type { CaseGroup } from "@/lib/i18n";
-import { SplitText, TiltedCard } from "@/components/landing/motion";
+import { SplitText } from "@/components/landing/motion";
 import type { Dict } from "@/lib/i18n";
 
 const TernScene3D = dynamic(() => import("@/components/landing/TernScene3D"), { ssr: false });
 
 type Mode = "pending" | "3d" | "static";
-type Story = Dict["hero"]["story"];
-type PostData = Story["problem"]["posts"][number];
+type CatalogItem = Dict["hero"]["catalog"]["items"][number];
 
 /** 3D on every screen size. The static story is only for reduced motion or a WebGL context that fails to start. */
 function useFlightMode(): [Mode, () => void] {
@@ -55,22 +54,6 @@ function Beat({
   );
 }
 
-function Icon({ d }: { d: string }) {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={d} />
-    </svg>
-  );
-}
-
-const ICONS = {
-  replies: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z",
-  reposts: "m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4m14-1v2a3 3 0 0 1-3 3H3",
-  quotes: "M10 11H6a1 1 0 0 1-1-1V8a3 3 0 0 1 3-3m8 6h-4a1 1 0 0 1-1-1V8a3 3 0 0 1 3-3M5 11v2a4 4 0 0 0 4 4m5-6v2a4 4 0 0 0 4 4",
-  likes: "M20.8 5.6a5.2 5.2 0 0 0-7.4 0L12 7l-1.4-1.4a5.2 5.2 0 0 0-7.4 7.4L12 21.8l8.8-8.8a5.2 5.2 0 0 0 0-7.4Z",
-  views: "M3 20V10m6 10V4m6 16v-7m6 7V8",
-} as const;
-const METRICS = ["replies", "reposts", "quotes", "likes", "views"] as const;
 
 const GROUPS: CaseGroup[] = ["suitcase", "laptop", "apparel", "travel"];
 
@@ -136,41 +119,70 @@ function CasesModal({ catalog, onClose }: { catalog: Dict["hero"]["catalog"]; on
   );
 }
 
-/** A real public post beside the flight. The card links to the original post. */
-function PostCard({ post }: { post: PostData }) {
+/** One hub step. It eases in a little after the previous one as the stage scrolls into view. */
+function HubStep({ index, title, body, progress }: { index: number; title: string; body: string; progress: MotionValue<number> }) {
+  const reduce = useReducedMotion();
+  const start = 0.62 + index * 0.045;
+  const opacity = useTransform(progress, [start, start + 0.07], [0, 1]);
+  const y = useTransform(progress, [start, start + 0.07], [22, 0]);
+  const scale = useTransform(progress, [start, start + 0.07], [0.96, 1]);
   return (
-    <a className="tf-post" href={post.url} target="_blank" rel="noopener noreferrer" aria-label={`${post.name} ${post.handle}: ${post.body}`}>
-      <header>
-        <span className="tf-avatar" aria-hidden="true">{post.initials}</span>
-        <span className="tf-who">
-          <strong>{post.name}</strong>
-          <span>{post.handle}</span>
-        </span>
-      </header>
-      <p>{post.body}</p>
-      <footer aria-hidden="true">
-        {METRICS.filter((key) => post[key]).map((key) => (
-          <span key={key}>
-            <Icon d={ICONS[key]} />
-            {post[key]}
-          </span>
-        ))}
-      </footer>
-    </a>
+    <motion.li className="tf-step" style={reduce ? undefined : { opacity, y, scale }}>
+      <span className="tf-num" aria-hidden="true">0{index + 1}</span>
+      <span>
+        <strong>{title}</strong>
+        <span>{body}</span>
+      </span>
+    </motion.li>
   );
 }
 
-/** Two full-width rows that loop. The second copy makes the loop seamless. */
+/** A vertical loop of the verified posts. The second copy makes translateY(-50%) seamless. */
+function CaseReel({ items, view }: { items: CatalogItem[]; view: string }) {
+  const loop = [0, 1].flatMap((copy) => items.map((item) => ({ item, copy })));
+  return (
+    <div className="tf-reel">
+      <ul className="tf-reel-track">
+        {loop.map(({ item, copy }) => (
+          <li key={`${copy}-${item.url}`} className={copy === 1 ? "tf-reel-clone" : undefined}>
+            <a className="tf-post" href={item.url} target="_blank" rel="noopener noreferrer" aria-label={`${item.handle}: ${item.body}`}>
+              <header>
+                <span className="tf-avatar" aria-hidden="true">{item.handle.replace("@", "").slice(0, 2).toUpperCase()}</span>
+                <span className="tf-who">
+                  <strong>{item.handle}</strong>
+                  <span>{[item.place, item.stat].filter(Boolean).join(" · ")}</span>
+                </span>
+              </header>
+              <p>{item.body}</p>
+              <footer>
+                <span>{view}</span>
+              </footer>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Repeats one set until a half is wider than a desktop viewport, then mirrors that half so translateX(-50%) loops cleanly. */
+function marqueeCopies<T>(items: T[], times: number): Array<{ item: T; copy: number; repeat: number }> {
+  return [0, 1].flatMap((copy) => Array.from({ length: times }, (_, repeat) => items.map((item) => ({ item, copy, repeat }))).flat());
+}
+
+/** Two full-width rows. Each half is repeated so the track fills wide screens before it loops. */
 function Marquee({ trust }: { trust: Dict["hero"]["trust"] }) {
+  const live = marqueeCopies(trust.live, 4);
+  const soon = marqueeCopies(trust.next, 4);
   return (
     <section className="tf-marquee" aria-label={`${trust.powered}. ${trust.soon}.`}>
       <div className="tf-marquee-row">
         <p className="tf-marquee-label">{trust.powered}</p>
         <div className="tf-marquee-view">
           <ul className="tf-marquee-track">
-            {[0, 1].map((copy) => trust.live.map((name) => (
-              <li key={`${copy}-${name}`} className={copy === 1 ? "tf-marquee-clone" : undefined}>{name}</li>
-            )))}
+            {live.map(({ item, copy, repeat }) => (
+              <li key={`${copy}-${repeat}-${item}`} className={[copy === 1 ? "tf-marquee-clone" : "", repeat > 0 ? "tf-marquee-pad" : ""].filter(Boolean).join(" ") || undefined}>{item}</li>
+            ))}
           </ul>
         </div>
       </div>
@@ -178,13 +190,13 @@ function Marquee({ trust }: { trust: Dict["hero"]["trust"] }) {
         <p className="tf-marquee-label">{trust.soon}</p>
         <div className="tf-marquee-view">
           <ul className="tf-marquee-track tf-marquee-back">
-            {[0, 1].map((copy) => trust.next.map((item) => (
-              <li key={`${copy}-${item.name}`} className={copy === 1 ? "tf-marquee-clone" : undefined}>
+            {soon.map(({ item, copy, repeat }) => (
+              <li key={`${copy}-${repeat}-${item.name}`} className={[copy === 1 ? "tf-marquee-clone" : "", repeat > 0 ? "tf-marquee-pad" : ""].filter(Boolean).join(" ") || undefined}>
                 <strong>{item.name}</strong>
                 <span>{item.note}</span>
                 <em>{trust.soon}</em>
               </li>
-            )))}
+            ))}
           </ul>
         </div>
       </div>
@@ -251,16 +263,24 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
         <p className="tf-eyebrow">{story.problem.eyebrow}</p>
         <h2 className="tf-case-title">{story.problem.title}</h2>
         <p className="tf-lead">{story.problem.sub}</p>
-        <button ref={moreRef} type="button" className="tf-more" onClick={() => setCasesOpen(true)}>{story.problem.more}</button>
       </div>
-      <div className="tf-posts">
-        {story.problem.posts.map((post) => (
-          <div key={post.handle} className="tf-float">
-            <TiltedCard className="tf-tilt" max={6}>
-              <PostCard post={post} />
-            </TiltedCard>
-          </div>
-        ))}
+      <div className="tf-case-col">
+        <CaseReel items={t.catalog.items} view={t.catalog.view} />
+        <div className="tf-posts">
+          {story.problem.posts.map((post) => (
+            <a key={post.handle} className="tf-post" href={post.url} target="_blank" rel="noopener noreferrer" aria-label={`${post.name} ${post.handle}: ${post.body}`}>
+              <header>
+                <span className="tf-avatar" aria-hidden="true">{post.initials}</span>
+                <span className="tf-who">
+                  <strong>{post.name}</strong>
+                  <span>{post.handle}</span>
+                </span>
+              </header>
+              <p>{post.body}</p>
+            </a>
+          ))}
+        </div>
+        <button ref={moreRef} type="button" className="tf-more" onClick={() => setCasesOpen(true)}>{story.problem.more}</button>
       </div>
     </>
   );
@@ -275,13 +295,7 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
       </div>
       <ol className="tf-flow">
         {story.solution.items.map((item, index) => (
-          <li key={item.title}>
-            <span className="tf-num" aria-hidden="true">0{index + 1}</span>
-            <span>
-              <strong>{item.title}</strong>
-              <span>{item.body}</span>
-            </span>
-          </li>
+          <HubStep key={item.title} index={index} title={item.title} body={item.body} progress={scrollYProgress} />
         ))}
       </ol>
     </div>
