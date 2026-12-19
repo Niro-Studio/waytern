@@ -124,7 +124,8 @@ describe("viewer helpers and copy", () => {
   });
 });
 
-import { cellAt, cellRect, gridFor } from "@/lib/sponsor-surface";
+import { SAFE_AREA, cellAt, cellRect, clampSlot, defaultLayout, gridFor, parseSurfaceLayout, resolveLayout, snapSlot } from "@/lib/sponsor-surface";
+import { duplicateSpotAt, identicalFrom, numberedCopyName } from "@/lib/create-draft";
 
 describe("sticker grid", () => {
   it("covers every count with a sane grid", () => {
@@ -145,5 +146,70 @@ describe("sticker grid", () => {
       }
     }
     expect(cellAt(0.5, 0.5, 0)).toBeNull();
+  });
+});
+
+describe("studio photos and layout", () => {
+  it("keeps every safe area inside the photo box", () => {
+    for (const surface of SURFACES) {
+      const area = SAFE_AREA[surface];
+      expect(area.x).toBeGreaterThanOrEqual(0);
+      expect(area.y).toBeGreaterThanOrEqual(0);
+      expect(area.x + area.w).toBeLessThanOrEqual(100);
+      expect(area.y + area.h).toBeLessThanOrEqual(100);
+      expect(area.w).toBeGreaterThan(20);
+      expect(area.h).toBeGreaterThan(18);
+    }
+  });
+
+  it("falls back to the automatic grid when the layout is missing or the wrong length", () => {
+    expect(resolveLayout(null, 3)).toEqual(defaultLayout(3));
+    expect(parseSurfaceLayout([{ x: 0.1, y: 0.1, w: 0.2, h: 0.2 }], 3)).toBeNull();
+    const custom = defaultLayout(2).map((cell, index) => ({ ...cell, x: cell.x + index * 0.01 }));
+    expect(resolveLayout(custom, 2)).toHaveLength(2);
+  });
+
+  it("clamps slots inside the unit square and snaps toward the centre", () => {
+    const clamped = clampSlot({ x: -0.2, y: 0.9, w: 0.05, h: 0.4 });
+    expect(clamped.x).toBe(0);
+    expect(clamped.w).toBeGreaterThanOrEqual(0.16);
+    expect(clamped.y + clamped.h).toBeLessThanOrEqual(1);
+    const snapped = snapSlot({ x: 0.39, y: 0.1, w: 0.2, h: 0.2 }, []);
+    expect(Math.abs(snapped.slot.x + snapped.slot.w / 2 - 0.5)).toBeLessThan(0.001);
+  });
+
+  it("stores a custom layout and returns it from loadCampaign", async () => {
+    const owner = account();
+    const layout = [
+      { x: 0.08, y: 0.1, w: 0.38, h: 0.34 },
+      { x: 0.52, y: 0.48, w: 0.38, h: 0.34 },
+    ];
+    const { campaign } = await createCampaign(db, createCampaignSchema.parse(base(owner, { sponsorSurface: "laptop", surfaceLayout: layout })), { network: "testnet" });
+    expect((await loadCampaign(db, campaign.slug, zeroProbe))?.surfaceLayout).toEqual(layout);
+  });
+
+  it("rejects a layout that does not match the spots or has no surface", () => {
+    expect(createCampaignSchema.safeParse(base(account(), { sponsorSurface: "laptop", surfaceLayout: [{ x: 0.1, y: 0.1, w: 0.2, h: 0.2 }] })).success).toBe(false);
+    expect(createCampaignSchema.safeParse(base(account(), { surfaceLayout: defaultLayout(2) })).success).toBe(false);
+  });
+
+  it("saves a new layout on edit while the campaign is unlocked", async () => {
+    const owner = account();
+    const { campaign } = await createCampaign(db, createCampaignSchema.parse(base(owner, { sponsorSurface: "laptop" })), { network: "testnet" });
+    const layout = defaultLayout(2);
+    const full = base(owner, { sponsorSurface: "laptop", surfaceLayout: layout, eventName: campaign.title });
+    expect((await patchRoute(call(owner, full), ctx(campaign.slug))).status).toBe(200);
+    expect((await loadCampaign(db, campaign.slug, zeroProbe))?.surfaceLayout).toEqual(layout);
+  });
+});
+
+describe("identical spots", () => {
+  it("numbers copies and can fill a set of identical travel spots", () => {
+    expect(numberedCopyName("Flight", ["Flight"])).toBe("Flight #2");
+    expect(numberedCopyName("Flight #2", ["Flight", "Flight #2"])).toBe("Flight #3");
+    const spots = identicalFrom({ name: "Flight", priceUsdc: "100", covers: "Round trip", sponsorGets: "Logo" }, 4, 12);
+    expect(spots).toHaveLength(4);
+    expect(spots.map((spot) => spot.name)).toEqual(["Flight", "Flight #2", "Flight #3", "Flight #4"]);
+    expect(duplicateSpotAt(spots, 0, 12).map((spot) => spot.name)).toEqual(["Flight", "Flight #2", "Flight #3", "Flight #4", "Flight #5"]);
   });
 });

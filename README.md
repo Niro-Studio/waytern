@@ -65,9 +65,9 @@ Every campaign is either **Individual** (a person funds a concrete goal) or **Co
 
 Creators who do not find a fitting category can pick **Other** (`Otros` in Spanish) under either type and still get suggested milestones.
 
-### Interactive 3D sponsor surfaces
+### Photoreal sponsor surfaces
 
-A sponsor can see what their support looks like before paying. Waytern renders the sponsor surface in 3D with **Three.js**: a **laptop**, a **suitcase**, a **t-shirt**, a **jacket**, a **banner**, and a **lanyard**. Drag to rotate, pick a spot on the object, and your logo lands on it. A live 3D preview also runs while a creator builds the campaign, so they see the result before publishing. A flat fallback is used on devices that cannot run WebGL.
+A sponsor can see what their support looks like before paying. Waytern shows a studio photo of a **laptop**, **suitcase**, **t-shirt**, **jacket**, **banner**, or **lanyard**, with each spot as a sticker or patch on the printable area. Pick an open place on the object and the live logo preview lands on it. Creators can edit the layout, duplicate identical spots, and the saved arrangement appears on the public campaign page.
 
 ### Local-currency budgeting (Reflector Fiat FX)
 
@@ -75,7 +75,7 @@ On `/campaigns/new`, creators can budget in the money they actually think in. Ne
 
 ### Interactive 3D tern flight hero
 
-The landing page opens with a scroll-driven flight. A sculpted 3D **Waytern tern** glides along a 3D spline while a third-person chase camera follows it through volumetric clouds, with a luminous contrail, a sky that moves from deep blue to a sunrise, and soft film grain. Three beats tell the story as you scroll: the pitch, the problem (real public posts from builders selling sponsor space to fund a trip) and the solution. It is built with **Three.js** and **Framer Motion**, runs on phones with a lighter cloud and resolution budget, pauses when off screen, and falls back to a static layout when reduced motion is on or WebGL is not available. The closing banner reacts to mouse and touch.
+The landing page opens with a scroll-driven flight. A sculpted 3D **Waytern tern** glides along a 3D spline while a third-person chase camera follows it through volumetric clouds, with a luminous contrail, a sky that moves from deep blue to a sunrise, and soft film grain. Three beats tell the story as you scroll: the invitation, real cases from public posts, then Waytern as the hub with three short steps. It is built with **Three.js** and **Framer Motion**, runs on phones with a lighter cloud and resolution budget, pauses when off screen, and falls back to a static layout when reduced motion is on or WebGL is not available.
 
 ### Image uploads and share previews
 
@@ -108,7 +108,7 @@ Two fees are taken from the amount of each release, and both are visible on chai
 flowchart LR
   subgraph Browser["Browser"]
     UI["Next.js App Router"]
-    V3D["Three.js 3D viewer"]
+    V3D["Studio surface preview"]
     W["Stellar Wallets Kit / Freighter"]
   end
 

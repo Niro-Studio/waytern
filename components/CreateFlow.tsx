@@ -6,7 +6,7 @@ import { CreateCampaignForm } from "@/components/CreateCampaignForm";
 import { GenericCampaignForm } from "@/components/GenericCampaignForm";
 import { CategoryIcon } from "@/components/Icons2";
 import { StepPanel, scrollToTop } from "@/components/StepPanel";
-import { CommunityDiagram, IndividualDiagram } from "@/components/landing/Illustrations";
+import { CommunityDiagram, IndividualDiagram, ScholarshipDiagram } from "@/components/landing/Illustrations";
 import { CATEGORIES_BY_TYPE, TRAVEL, type CampaignType, type Category } from "@/lib/categories";
 
 type NetworkName = "testnet" | "mainnet";
@@ -55,6 +55,18 @@ export function CreateFlow({ networkName, networkPassphrase }: { networkName: Ne
               )}
             </button>
           ))}
+          <button
+            type="button"
+            className="cf-type cf-type-soon"
+            aria-disabled="true"
+            aria-label={`${t.typeCards.scholarship.title}. ${t.typeCards.scholarship.badge}`}
+            onClick={(event) => event.preventDefault()}
+          >
+            <span className="cf-soon">{t.typeCards.scholarship.badge}</span>
+            <strong>{t.typeCards.scholarship.title}</strong>
+            <span>{t.typeCards.scholarship.body}</span>
+            <ScholarshipDiagram who={t.typeCards.scholarship.diagramWho} chips={t.typeCards.scholarship.diagram} />
+          </button>
         </div>
       </section>
     );

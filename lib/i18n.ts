@@ -25,20 +25,40 @@ export const LOCALE: Record<Lang, string> = { en: "en-US", es: "es-ES" };
 type Card = { label: string; title: string; body: string };
 type ExampleText = { title: string; owner: string; place: string; milestones: string[]; closes: string };
 
-/** A real public X post, quoted verbatim and linked to its source. Metrics are the ones shown on X. */
+/** A real public post, quoted verbatim and linked to its source. Metrics are the ones shown on X. */
 type Post = { name: string; handle: string; initials: string; url: string; body: string; replies?: string; reposts?: string; quotes?: string; likes?: string; views?: string };
-/** Copy for the three beats of the pinned tern hero. */
+export type CaseGroup = "suitcase" | "laptop" | "apparel" | "travel";
+type CatalogCase = { handle: string; url: string; group: CaseGroup; place: string; body: string; stat: string };
+/** Copy for the three beats of the pinned tern hero. The sections below carry the full explanation. */
 export type HeroStory = {
   scrollHint: string;
   sceneLabel: string;
-  problem: { eyebrow: string; title: string; sub: string; missing: string; posts: Post[] };
+  problem: { eyebrow: string; title: string; sub: string; missing: string; more: string; posts: Post[] };
   solution: { eyebrow: string; title: string; sub: string; items: { title: string; body: string }[]; cta: string };
 };
 
 export type Dict = {
   meta: { title: string; description: string };
   nav: { how: string; campaigns: string; proof: string; faq: string; cta: string; menu: string; wallet: string; account: string; main: string; lang: string };
-  hero: { words: string[]; sub: string; start: string; explore: string; story: HeroStory };
+  hero: {
+    words: string[];
+    sub: string;
+    band: string;
+    start: string;
+    explore: string;
+    story: HeroStory;
+    trust: { powered: string; soon: string; live: string[]; next: { name: string; note: string }[] };
+    catalog: {
+      title: string;
+      close: string;
+      all: string;
+      view: string;
+      explore: string;
+      filters: string;
+      groups: Record<CaseGroup, string>;
+      items: CatalogCase[];
+    };
+  };
   cases: { eyebrow: string; titleA: string; titleB: string; titleC: string; sub: string; items: Card[]; individual: { who: string; chips: string[]; progress: string }; community: { who: string; stages: string[] }; sponsorsLead: string; sponsorsRest: string; fundAll: string };
   how: { eyebrow: string; titleA: string; titleB: string; sub: string; steps: Card[] };
   featured: { viewAll: string; eyebrow: string; titleA: string; titleB: string; sub: string; all: string; individual: string; community: string; filterLabel: string; example: string; closes: string; of: string; funded: string; milestones: string; fine: string; dbError: string };
@@ -57,34 +77,83 @@ export const DICT: Record<Lang, Dict> = {
     },
     nav: { how: "How it works", campaigns: "Campaigns", proof: "Mainnet Proof", faq: "FAQ", cta: "Start a campaign", menu: "Menu", wallet: "Connect wallet", account: "Account", main: "Main", lang: "Language" },
     hero: {
-      words: ["Sponsor", "real", "people,", "trips,", "and", "projects."],
-      sub: "Pick a spot, get your brand featured, and release funds only when proof is shown.",
+      words: ["Propose", "your", "journey.", "Or", "back", "one."],
+      sub: "The one place both sides already come to.",
+      band: "Back a journey you believe in.",
       start: "Start a campaign",
       explore: "Explore campaigns",
+      trust: {
+        powered: "Powered by",
+        soon: "Coming soon",
+        live: ["Stellar", "Soroban", "Trustless Work", "Reflector", "Circle USDC"],
+        next: [
+          { name: "Fiat on-ramps and off-ramps", note: "Card or bank to USDC and local currency" },
+          { name: "Stellar Anchors", note: "MoneyGram Access" },
+          { name: "Passkey smart wallets", note: "Sign in without a seed phrase" },
+        ],
+      },
+      catalog: {
+        title: "Real cases",
+        close: "Close",
+        all: "All",
+        view: "View on X",
+        explore: "Explore live campaigns",
+        filters: "Filter real cases",
+        groups: { suitcase: "Suitcases", laptop: "Laptops", apparel: "Apparel", travel: "Travel" },
+        items: [
+          { handle: "@Cbiux_04", url: "https://x.com/Cbiux_04/status/2097382017813848559", group: "suitcase", place: "Costa Rica", body: "I'm selling ad space on my suitcase to help fund my trip. @spacexai Compile Amsterdam, Europe, Lisbon #Meridian with @StellarOrg @BuildOnStellar, and @EFDevcon India. 22 sponsor positions, spots start at $45.", stat: "1.5K views, 25 likes" },
+          { handle: "@coinempress", url: "https://x.com/coinempress/status/2096943568208146499", group: "suitcase", place: "Singapore", body: "18 suitcase spots from $125 USDC for TOKEN2049 Singapore.", stat: "54K views, raised $3,000" },
+          { handle: "@priyansh0327", url: "https://x.com/priyansh0327/status/2099796673522483585", group: "suitcase", place: "India", body: "Auctioned 14 suitcase spots for a 10-country tour: Dubai, Singapore, Tokyo, Berlin, Lisbon, London.", stat: "Bidding from $150" },
+          { handle: "@nimsaraonline", url: "https://x.com/nimsaraonline/status/2100955502406512791", group: "suitcase", place: "Mumbai", body: "18 spots on a 3D suitcase from $75 USDC for Devcon Mumbai.", stat: "From $75 USDC" },
+          { handle: "@Mr_TuanHoang", url: "https://x.com/Mr_TuanHoang/status/2104538631134151001", group: "suitcase", place: "Japan", body: "8 suitcase spots for a 14-day trip to Japan.", stat: "8 spots" },
+          { handle: "@xgfa16", url: "https://x.com/xgfa16/status/2099334153141657824", group: "suitcase", place: "Indonesia", body: "Sold spots on clothes and a suitcase, a walking billboard, for Web3Week Asia in Jakarta.", stat: "Jakarta" },
+          { handle: "@jurree", url: "https://x.com/jurree/status/2100199822640783763", group: "suitcase", place: "", body: "21 stickers in a 14-day auction to travel while building apps.", stat: "22K views" },
+          { handle: "@VynseDev", url: "https://x.com/VynseDev/status/2092544016315306400", group: "laptop", place: "France", body: "10 MacBook stickers. Brands paid creators more than $20,000 through BrandMyLaptop.", stat: "10.4M views, 8K likes" },
+          { handle: "@Mike_demo", url: "https://x.com/Mike_demo/status/2124881345729962252", group: "laptop", place: "USA", body: "Sold 4 of 7 laptop spots for AWS re:Invent, CloudFest, and WordCamps.", stat: "Raised $4,595 of $8,090" },
+          { handle: "@arthur_gamby", url: "https://x.com/arthur_gamby/status/2112266783394496671", group: "laptop", place: "France", body: "11 MacBook spots starting at 295 EUR.", stat: "From 295 EUR" },
+          { handle: "@chandanmettu", url: "https://x.com/chandanmettu/status/2093576380730765312", group: "laptop", place: "India", body: "Spots on a MacBook lid, an iPhone, and a backpack. The first $100 spot sold.", stat: "First spot sold" },
+          { handle: "@creativelyange", url: "https://x.com/creativelyange/status/2101751258780758110", group: "laptop", place: "Canada / USA", body: "Built a custom site to sell a MacBook sticker grid.", stat: "MacBook grid" },
+          { handle: "@ThomasJeu39", url: "https://x.com/ThomasJeu39/status/2092853336513114126", group: "laptop", place: "New Zealand", body: "Selling spots on a MacBook and a backpack.", stat: "MacBook and backpack" },
+          { handle: "@xxByte", url: "https://x.com/xxByte/status/2098368974538903867", group: "apparel", place: "Netherlands", body: "Sold 6 logo spots on a hacking hoodie for One Conference and Hack The Hague.", stat: "6 spots sold" },
+          { handle: "@divvsaxena", url: "https://x.com/divvsaxena/status/2099511443439976765", group: "apparel", place: "", body: "14 clothing spots for 30 days across tech videos and events. 5 startups paid $534.", stat: "2.6M views" },
+          { handle: "@apurvajain24", url: "https://x.com/apurvajain24/status/2110000102966235632", group: "apparel", place: "", body: "13 outfit spots from $450 for Devcon.", stat: "46.4K views" },
+          { handle: "@meowmeowwwxD", url: "https://x.com/meowmeowwwxD/status/2099854693338153207", group: "apparel", place: "Malaysia", body: "25 spots on a tote bag and a jacket for TOKEN2049 Singapore.", stat: "14.8K views" },
+          { handle: "@soham_nayak04", url: "https://x.com/soham_nayak04/status/2093028359064436902", group: "apparel", place: "India", body: "8 logo and QR spots on a t-shirt from $50 for meetups and coworking spaces.", stat: "8.1K views" },
+          { handle: "@rahulmalik_ai", url: "https://x.com/rahulmalik_ai/status/2098332144703807977", group: "apparel", place: "", body: "10 spots on the back of a shirt, from $29 to $999, to fund a 6-city trip.", stat: "$29 to $999" },
+          { handle: "@shriyash_soni", url: "https://x.com/shriyash_soni/status/2099542804947251261", group: "apparel", place: "India", body: "Selling jacket logos for ETHGlobal Tokyo and KBW Korea.", stat: "Tokyo and Korea" },
+          { handle: "@RVAClassic", url: "https://x.com/RVAClassic/status/2118597407533617384", group: "travel", place: "Vietnam", body: "Won 20 hackathons. Sponsorship tiers of $1,500 to $2,000 to fly to Solana Breakpoint London.", stat: "11.7K views" },
+          { handle: "@Nadirrr", url: "https://x.com/Nadirrr/status/2099561920298934550", group: "travel", place: "Saudi Arabia", body: "Auctioned one brand per day at TOKEN2049 Singapore.", stat: "18.3K views" },
+          { handle: "@Zetetzone", url: "https://x.com/Zetetzone/status/2116530642477281335", group: "travel", place: "Armenia", body: "Got sponsored to attend Breakpoint London, then the UK visa was rejected. A clear reason milestone funding protects both sides.", stat: "15.8K views" },
+          { handle: "@jessyfries", url: "https://x.com/jessyfries/status/1847213097259270271", group: "travel", place: "", body: "Asked for $900 for a Devcon flight on X and received $500 the next day.", stat: "$500 the next day" },
+          { handle: "@OhJay_001", url: "https://x.com/OhJay_001/status/1988747061206880359", group: "travel", place: "", body: "Seeking travel sponsorship for Devcon Argentina in exchange for content.", stat: "41K views" },
+          { handle: "@iyanda2234", url: "https://x.com/iyanda2234/status/2102002113635069957", group: "travel", place: "Kenya", body: "GopherCon Africa reviewer seeking sponsorship to travel to Kenya.", stat: "GopherCon Africa" },
+        ],
+      },
       story: {
         scrollHint: "Scroll to fly",
         sceneLabel: "A Waytern tern flying through the clouds",
         problem: {
-          eyebrow: "[ The problem ]",
-          title: "Asking for support is easy. Trusting it is hard.",
-          sub: "Every week, people post a goal and a payment link. Sponsors cannot see proof, and creators have no safe place to hold the money.",
-          missing: "No proof. No safe place for the funds.",
+          eyebrow: "[ Real cases ]",
+          title: "Real people, real destinations.",
+          sub: "Publish a path. Someone backs the step they believe in.",
+          missing: "",
+          more: "See all cases",
           posts: [
+            { name: "Sebastián Ceciliano", handle: "@Cbiux_04", initials: "SC", url: "https://x.com/Cbiux_04/status/2097382017813848559", body: "I'm selling ad space on my suitcase to help fund my trip. @spacexai Compile Amsterdam, Europe, Lisbon #Meridian with @StellarOrg @BuildOnStellar, and @EFDevcon India. 22 sponsor positions, spots start at $45.", replies: "5", reposts: "2", likes: "25", views: "1.5K" },
             { name: "Vincent", handle: "@VynseDev", initials: "V", url: "https://x.com/VynseDev/status/2092544016315306400", body: "I'm selling ad space on my MacBook. 10 sticker spots on the lid, live auction, 14 days. Except I don't own it yet, the auction buys it. Your logo travels with me and gets seen both online and IRL.", replies: "631", reposts: "211", likes: "8.1K", views: "10.4M" },
             { name: "Priyansh Jain", handle: "@priyansh0327", initials: "PJ", url: "https://x.com/priyansh0327/status/2099796673522483585", body: "I'm selling my suitcase body. Starts a 10-country tour: Dubai, Singapore, Tokyo, Sydney, Berlin, Lisbon, London, Paris, Zurich. Advertise your startup/brand on 14 spots of my suitcase. Bidding starts at $150.", replies: "3", quotes: "4", likes: "5", views: "6.5K" },
-            { name: "xxByte", handle: "@xxByte", initials: "xB", url: "https://x.com/xxByte/status/2098368974538903867", body: "Started as a joke but sold quickly: Offering 6 places to sponsor your logo on my hacking hoodie. I will be in the biggest cyber security events during the cyber week in #Netherlands including One Conference and Hack The Hague.", quotes: "1", likes: "4", views: "352" },
           ],
         },
         solution: {
-          eyebrow: "[ The solution ]",
-          title: "One place to sponsor, hold, and verify.",
-          sub: "Waytern turns a hopeful post into a campaign with clear spots, fair prices, and money that moves only when proof is shown.",
+          eyebrow: "[ The hub ]",
+          title: "Publish here. Get found here.",
+          sub: "A post reaches a handful. This is the hub.",
           items: [
-            { title: "3D sponsor spots", body: "Pick a spot on a laptop, a suitcase, a jacket, or a banner and see your logo there before you pay." },
-            { title: "Local currency budgeting", body: "Plan in EUR, BRL, MXN, GBP, or CAD. Reflector FX converts it live to USDC." },
-            { title: "Milestone escrow on Stellar", body: "Trustless Work holds the USDC and releases it only when you approve the proof." },
+            { title: "Propose your journey", body: "One campaign is enough." },
+            { title: "Help because you believe", body: "A brand or a person can back you." },
+            { title: "Give a spot back", body: "Recognition on the journey." },
           ],
-          cta: "Explore campaigns",
+          cta: "Start a campaign",
         },
       },
     },
@@ -188,34 +257,83 @@ export const DICT: Record<Lang, Dict> = {
     },
     nav: { how: "Cómo funciona", campaigns: "Campañas", proof: "Prueba Mainnet", faq: "Preguntas", cta: "Crear campaña", menu: "Menú", wallet: "Conectar wallet", account: "Cuenta", main: "Principal", lang: "Idioma" },
     hero: {
-      words: ["Patrocina", "personas,", "viajes", "y", "proyectos", "reales."],
-      sub: "Elige un espacio, pon tu marca y libera el apoyo solo cuando se compruebe la meta.",
+      words: ["Propón", "tu", "viaje.", "O", "apoya", "uno."],
+      sub: "El punto céntrico al que ya llegan los dos lados.",
+      band: "Apoya un viaje en el que crees.",
       start: "Crear una campaña",
       explore: "Explorar campañas",
+      trust: {
+        powered: "Impulsado por",
+        soon: "Próximamente",
+        live: ["Stellar", "Soroban", "Trustless Work", "Reflector", "Circle USDC"],
+        next: [
+          { name: "Rampas fiat de entrada y salida", note: "Tarjeta o banco hacia USDC y moneda local" },
+          { name: "Anclas de Stellar", note: "MoneyGram Access" },
+          { name: "Wallets con passkey", note: "Entrar sin una frase semilla" },
+        ],
+      },
+      catalog: {
+        title: "Casos reales",
+        close: "Cerrar",
+        all: "Todos",
+        view: "Ver en X",
+        explore: "Explorar campañas en Waytern",
+        filters: "Filtrar casos reales",
+        groups: { suitcase: "Maletas", laptop: "Laptops", apparel: "Ropa", travel: "Viajes" },
+        items: [
+          { handle: "@Cbiux_04", url: "https://x.com/Cbiux_04/status/2097382017813848559", group: "suitcase", place: "Costa Rica", body: "I'm selling ad space on my suitcase to help fund my trip. @spacexai Compile Amsterdam, Europe, Lisbon #Meridian with @StellarOrg @BuildOnStellar, and @EFDevcon India. 22 sponsor positions, spots start at $45.", stat: "1.5 mil visitas, 25 me gusta" },
+          { handle: "@coinempress", url: "https://x.com/coinempress/status/2096943568208146499", group: "suitcase", place: "Singapur", body: "18 espacios en la maleta desde $125 USDC para TOKEN2049 Singapur.", stat: "54 mil visitas, reunió $3,000" },
+          { handle: "@priyansh0327", url: "https://x.com/priyansh0327/status/2099796673522483585", group: "suitcase", place: "India", body: "Subastó 14 espacios en la maleta para un tour de 10 países: Dubái, Singapur, Tokio, Berlín, Lisboa, Londres.", stat: "Puja desde $150" },
+          { handle: "@nimsaraonline", url: "https://x.com/nimsaraonline/status/2100955502406512791", group: "suitcase", place: "Bombay", body: "18 espacios en una maleta 3D desde $75 USDC para Devcon Bombay.", stat: "Desde $75 USDC" },
+          { handle: "@Mr_TuanHoang", url: "https://x.com/Mr_TuanHoang/status/2104538631134151001", group: "suitcase", place: "Japón", body: "8 espacios en la maleta para un viaje de 14 días a Japón.", stat: "8 espacios" },
+          { handle: "@xgfa16", url: "https://x.com/xgfa16/status/2099334153141657824", group: "suitcase", place: "Indonesia", body: "Vendió espacios en la ropa y la maleta, un anuncio andante, para Web3Week Asia en Yakarta.", stat: "Yakarta" },
+          { handle: "@jurree", url: "https://x.com/jurree/status/2100199822640783763", group: "suitcase", place: "", body: "21 stickers en una subasta de 14 días para viajar mientras crea apps.", stat: "22 mil visitas" },
+          { handle: "@VynseDev", url: "https://x.com/VynseDev/status/2092544016315306400", group: "laptop", place: "Francia", body: "10 stickers en un MacBook. Las marcas pagaron más de $20,000 a creadores a través de BrandMyLaptop.", stat: "10.4M visitas, 8 mil me gusta" },
+          { handle: "@Mike_demo", url: "https://x.com/Mike_demo/status/2124881345729962252", group: "laptop", place: "EE. UU.", body: "Vendió 4 de 7 espacios en la laptop para AWS re:Invent, CloudFest y WordCamps.", stat: "Reunió $4,595 de $8,090" },
+          { handle: "@arthur_gamby", url: "https://x.com/arthur_gamby/status/2112266783394496671", group: "laptop", place: "Francia", body: "11 espacios en un MacBook desde 295 EUR.", stat: "Desde 295 EUR" },
+          { handle: "@chandanmettu", url: "https://x.com/chandanmettu/status/2093576380730765312", group: "laptop", place: "India", body: "Espacios en la tapa del MacBook, el iPhone y la mochila. El primer espacio de $100 se vendió.", stat: "Primer espacio vendido" },
+          { handle: "@creativelyange", url: "https://x.com/creativelyange/status/2101751258780758110", group: "laptop", place: "Canadá y EE. UU.", body: "Armó un sitio propio para vender una grilla de stickers en un MacBook.", stat: "Grilla de MacBook" },
+          { handle: "@ThomasJeu39", url: "https://x.com/ThomasJeu39/status/2092853336513114126", group: "laptop", place: "Nueva Zelanda", body: "Vende espacios en un MacBook y una mochila.", stat: "MacBook y mochila" },
+          { handle: "@xxByte", url: "https://x.com/xxByte/status/2098368974538903867", group: "apparel", place: "Países Bajos", body: "Vendió 6 espacios para logos en una hoodie de hacking para One Conference y Hack The Hague.", stat: "6 espacios vendidos" },
+          { handle: "@divvsaxena", url: "https://x.com/divvsaxena/status/2099511443439976765", group: "apparel", place: "", body: "14 espacios en la ropa durante 30 días, en videos y eventos tech. 5 startups pagaron $534.", stat: "2.6M visitas" },
+          { handle: "@apurvajain24", url: "https://x.com/apurvajain24/status/2110000102966235632", group: "apparel", place: "", body: "13 espacios en el outfit desde $450 para Devcon.", stat: "46.4 mil visitas" },
+          { handle: "@meowmeowwwxD", url: "https://x.com/meowmeowwwxD/status/2099854693338153207", group: "apparel", place: "Malasia", body: "25 espacios en un tote bag y una chaqueta para TOKEN2049 Singapur.", stat: "14.8 mil visitas" },
+          { handle: "@soham_nayak04", url: "https://x.com/soham_nayak04/status/2093028359064436902", group: "apparel", place: "India", body: "8 espacios de logo y QR en una camiseta desde $50 para meetups y coworkings.", stat: "8.1 mil visitas" },
+          { handle: "@rahulmalik_ai", url: "https://x.com/rahulmalik_ai/status/2098332144703807977", group: "apparel", place: "", body: "10 espacios en la espalda de una camiseta, de $29 a $999, para financiar un viaje de 6 ciudades.", stat: "$29 a $999" },
+          { handle: "@shriyash_soni", url: "https://x.com/shriyash_soni/status/2099542804947251261", group: "apparel", place: "India", body: "Vende logos en la chaqueta para ETHGlobal Tokio y KBW Corea.", stat: "Tokio y Corea" },
+          { handle: "@RVAClassic", url: "https://x.com/RVAClassic/status/2118597407533617384", group: "travel", place: "Vietnam", body: "Ganó 20 hackathons. Niveles de patrocinio de $1,500 a $2,000 para volar a Solana Breakpoint Londres.", stat: "11.7 mil visitas" },
+          { handle: "@Nadirrr", url: "https://x.com/Nadirrr/status/2099561920298934550", group: "travel", place: "Arabia Saudita", body: "Subastó representar una marca por día en TOKEN2049 Singapur.", stat: "18.3 mil visitas" },
+          { handle: "@Zetetzone", url: "https://x.com/Zetetzone/status/2116530642477281335", group: "travel", place: "Armenia", body: "Consiguió patrocinio para Breakpoint Londres y luego le rechazaron la visa del Reino Unido. Un motivo claro para liberar el apoyo por hitos.", stat: "15.8 mil visitas" },
+          { handle: "@jessyfries", url: "https://x.com/jessyfries/status/1847213097259270271", group: "travel", place: "", body: "Pidió $900 para un vuelo a Devcon en X y al día siguiente había recibido $500.", stat: "$500 al día siguiente" },
+          { handle: "@OhJay_001", url: "https://x.com/OhJay_001/status/1988747061206880359", group: "travel", place: "", body: "Busca patrocinio de viaje para Devcon Argentina a cambio de contenido.", stat: "41 mil visitas" },
+          { handle: "@iyanda2234", url: "https://x.com/iyanda2234/status/2102002113635069957", group: "travel", place: "Kenia", body: "Revisor de GopherCon Africa que busca patrocinio para viajar a Kenia.", stat: "GopherCon Africa" },
+        ],
+      },
       story: {
         scrollHint: "Desliza para volar",
         sceneLabel: "Un charrán de Waytern volando entre las nubes",
         problem: {
-          eyebrow: "[ El problema ]",
-          title: "Pedir apoyo es fácil. Confiar es difícil.",
-          sub: "Cada semana alguien publica una meta y un enlace de pago. Quien patrocina no puede ver pruebas, y quien crea no tiene un lugar seguro donde guardar el dinero.",
-          missing: "Sin pruebas. Sin un lugar seguro para los fondos.",
+          eyebrow: "[ Casos reales ]",
+          title: "Personas reales, destinos reales.",
+          sub: "Publica un camino. Alguien apoya el paso en el que cree.",
+          missing: "",
+          more: "Ver todos los casos",
           posts: [
+            { name: "Sebastián Ceciliano", handle: "@Cbiux_04", initials: "SC", url: "https://x.com/Cbiux_04/status/2097382017813848559", body: "I'm selling ad space on my suitcase to help fund my trip. @spacexai Compile Amsterdam, Europe, Lisbon #Meridian with @StellarOrg @BuildOnStellar, and @EFDevcon India. 22 sponsor positions, spots start at $45.", replies: "5", reposts: "2", likes: "25", views: "1.5K" },
             { name: "Vincent", handle: "@VynseDev", initials: "V", url: "https://x.com/VynseDev/status/2092544016315306400", body: "I'm selling ad space on my MacBook. 10 sticker spots on the lid, live auction, 14 days. Except I don't own it yet, the auction buys it. Your logo travels with me and gets seen both online and IRL.", replies: "631", reposts: "211", likes: "8.1K", views: "10.4M" },
             { name: "Priyansh Jain", handle: "@priyansh0327", initials: "PJ", url: "https://x.com/priyansh0327/status/2099796673522483585", body: "I'm selling my suitcase body. Starts a 10-country tour: Dubai, Singapore, Tokyo, Sydney, Berlin, Lisbon, London, Paris, Zurich. Advertise your startup/brand on 14 spots of my suitcase. Bidding starts at $150.", replies: "3", quotes: "4", likes: "5", views: "6.5K" },
-            { name: "xxByte", handle: "@xxByte", initials: "xB", url: "https://x.com/xxByte/status/2098368974538903867", body: "Started as a joke but sold quickly: Offering 6 places to sponsor your logo on my hacking hoodie. I will be in the biggest cyber security events during the cyber week in #Netherlands including One Conference and Hack The Hague.", quotes: "1", likes: "4", views: "352" },
           ],
         },
         solution: {
-          eyebrow: "[ La solución ]",
-          title: "Un lugar para patrocinar, guardar y verificar.",
-          sub: "Waytern convierte una publicación con buenas intenciones en una campaña con espacios claros, precios justos y dinero que solo se mueve cuando hay pruebas.",
+          eyebrow: "[ El punto ]",
+          title: "Publica aquí. Te encuentran aquí.",
+          sub: "Una publicación llega a unos pocos. Este es el punto.",
           items: [
-            { title: "Espacios 3D para patrocinar", body: "Elige un espacio en una laptop, una maleta, una chaqueta o un banner y ve tu logo ahí antes de pagar." },
-            { title: "Presupuesto en moneda local", body: "Planifica en EUR, BRL, MXN, GBP o CAD. Reflector FX lo convierte en vivo a USDC." },
-            { title: "Escrow por hitos en Stellar", body: "Trustless Work guarda el USDC y lo libera solo cuando apruebas la prueba." },
+            { title: "Propón tu viaje", body: "Una campaña basta." },
+            { title: "Ayuda porque crees", body: "Una marca o una persona puede apoyarte." },
+            { title: "Ofrece un lugar", body: "Reconocimiento en el camino." },
           ],
-          cta: "Explorar campañas",
+          cta: "Crear una campaña",
         },
       },
     },
