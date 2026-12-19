@@ -143,5 +143,9 @@ describe("app dictionary", () => {
       expect(text).not.toMatch(/cartago/i);
       expect(text).not.toContain("\u2014");
     }
+    expect(APP.en.create.typeCards.scholarship.badge).toBe("Coming soon");
+    expect(APP.es.create.typeCards.scholarship.badge).toBe("Próximamente");
+    expect(APP.en.create.typeCards.scholarship.title).toBe("Scholarship & grant programs");
+    expect(APP.es.create.typeCards.scholarship.title).toBe("Programas de becas y grants");
   });
 });

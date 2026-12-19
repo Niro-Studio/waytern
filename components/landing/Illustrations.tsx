@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import { CheckCircleI, GroupI, LockI, PersonI, WalletI } from "@/components/Icons2";
+import { CheckCircleI, GlobeI, GroupI, LockI, PersonI, WalletI } from "@/components/Icons2";
 
 /** Small animated scenes. They use currentColor, so they turn white on the gradient. */
 
@@ -170,6 +170,36 @@ export function CommunityDiagram({ who, stages }: { who: string; stages: string[
             </motion.li>
           ))}
         </ol>
+      </div>
+    </div>
+  );
+}
+
+/** Scholarship and grant programs: globe to application, proof and payout chips. */
+export function ScholarshipDiagram({ who, chips }: { who: string; chips: string[] }) {
+  const reduce = useReducedMotion();
+  return (
+    <div className="lp2-dia" aria-hidden="true">
+      <div className="lp2-dia-row">
+        <div className="lp2-dia-node">
+          <span className="lp2-dia-avatar"><GlobeI size={20} /></span>
+          <span className="lp2-dia-cap">{who}</span>
+        </div>
+        <span className="lp2-dia-line" />
+        <div className="lp2-dia-chips">
+          {chips.map((chip, i) => (
+            <motion.span
+              key={chip}
+              className="lp2-dia-chip"
+              initial={reduce ? false : { opacity: 0, x: -10 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true, margin: "-40px" }}
+              transition={{ duration: 0.5, delay: 0.15 * i, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {chip}
+            </motion.span>
+          ))}
+        </div>
       </div>
     </div>
   );

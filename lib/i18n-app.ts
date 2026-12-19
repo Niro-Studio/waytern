@@ -43,6 +43,13 @@ const en = {
     typeCards: {
       individual: { title: "Individual", body: "A person funds a concrete goal.", diagram: ["Flight", "Lodging", "Ticket"] },
       community: { title: "Community", body: "A group funds a project with checkpoints.", diagram: ["Equipment", "Workshop", "Report"] },
+      scholarship: {
+        title: "Scholarship & grant programs",
+        body: "Fund community builders traveling to international events in exchange for representation and event content. Automated applications, milestone proof and payouts replace forms and wallet spreadsheets.",
+        badge: "Coming soon",
+        diagramWho: "Program",
+        diagram: ["Apply", "Proof", "Payout"],
+      },
     },
     categoryTitle: "Choose a category",
     categoryBody: "This sets the fields and the suggested milestones.",
@@ -949,6 +956,13 @@ const es: AppDict = {
     typeCards: {
       individual: { title: "Individual", body: "Una persona financia una meta concreta.", diagram: ["Vuelo", "Alojamiento", "Entrada"] },
       community: { title: "Comunitaria", body: "Un grupo financia un proyecto con etapas.", diagram: ["Equipos", "Taller", "Informe"] },
+      scholarship: {
+        title: "Programas de becas y grants",
+        body: "Financia a builders de tu comunidad que viajan a eventos internacionales a cambio de representación y contenido del evento. Postulaciones, pruebas de hitos y pagos automáticos reemplazan formularios y hojas de wallets.",
+        badge: "Próximamente",
+        diagramWho: "Programa",
+        diagram: ["Postular", "Prueba", "Pago"],
+      },
     },
     categoryTitle: "Elige una categoría",
     categoryBody: "Define los campos y los hitos sugeridos.",
