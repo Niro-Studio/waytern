@@ -55,10 +55,27 @@ function Beat({
   );
 }
 
-/** A journey card beside the flight. One line, a destination, and where that path stands. */
+function Icon({ d }: { d: string }) {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
+
+const ICONS = {
+  replies: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z",
+  reposts: "m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4m14-1v2a3 3 0 0 1-3 3H3",
+  quotes: "M10 11H6a1 1 0 0 1-1-1V8a3 3 0 0 1 3-3m8 6h-4a1 1 0 0 1-1-1V8a3 3 0 0 1 3-3M5 11v2a4 4 0 0 0 4 4m5-6v2a4 4 0 0 0 4 4",
+  likes: "M20.8 5.6a5.2 5.2 0 0 0-7.4 0L12 7l-1.4-1.4a5.2 5.2 0 0 0-7.4 7.4L12 21.8l8.8-8.8a5.2 5.2 0 0 0 0-7.4Z",
+  views: "M3 20V10m6 10V4m6 16v-7m6 7V8",
+} as const;
+const METRICS = ["replies", "reposts", "quotes", "likes", "views"] as const;
+
+/** A real public post beside the flight. The card links to the original post. */
 function PostCard({ post }: { post: PostData }) {
   return (
-    <a className="tf-post" href="#campaigns" aria-label={`${post.name}, ${post.handle}. ${post.body} ${post.detail}`}>
+    <a className="tf-post" href={post.url} target="_blank" rel="noopener noreferrer" aria-label={`${post.name} ${post.handle}: ${post.body}`}>
       <header>
         <span className="tf-avatar" aria-hidden="true">{post.initials}</span>
         <span className="tf-who">
@@ -67,8 +84,13 @@ function PostCard({ post }: { post: PostData }) {
         </span>
       </header>
       <p>{post.body}</p>
-      <footer>
-        <span>{post.detail}</span>
+      <footer aria-hidden="true">
+        {METRICS.filter((key) => post[key]).map((key) => (
+          <span key={key}>
+            <Icon d={ICONS[key]} />
+            {post[key]}
+          </span>
+        ))}
       </footer>
     </a>
   );

@@ -25,8 +25,8 @@ export const LOCALE: Record<Lang, string> = { en: "en-US", es: "es-ES" };
 type Card = { label: string; title: string; body: string };
 type ExampleText = { title: string; owner: string; place: string; milestones: string[]; closes: string };
 
-/** A short journey card along the tern's flight. Grounded in the landing examples, not a live post. */
-type Post = { name: string; handle: string; initials: string; body: string; detail: string };
+/** A real public post, quoted verbatim and linked to its source. Metrics are the ones shown on X. */
+type Post = { name: string; handle: string; initials: string; url: string; body: string; replies?: string; reposts?: string; quotes?: string; likes?: string; views?: string };
 /** Copy for the three beats of the pinned tern hero. The sections below carry the full explanation. */
 export type HeroStory = {
   scrollHint: string;
@@ -71,9 +71,9 @@ export const DICT: Record<Lang, Dict> = {
           sub: "Publish a path. Someone backs the step they believe in.",
           missing: "",
           posts: [
-            { name: "Lisbon", handle: "Flight, room, ticket", initials: "LX", body: "A trip, in three steps.", detail: "$100 of $450" },
-            { name: "Security course", handle: "Enrollment and exam", initials: "SC", body: "A skill, one fee at a time.", detail: "$300 goal" },
-            { name: "Coding club", handle: "Nairobi", initials: "NK", body: "A lab, workshop by workshop.", detail: "$600 of $1500" },
+            { name: "Vincent", handle: "@VynseDev", initials: "V", url: "https://x.com/VynseDev/status/2092544016315306400", body: "I'm selling ad space on my MacBook. 10 sticker spots on the lid, live auction, 14 days. Except I don't own it yet, the auction buys it. Your logo travels with me and gets seen both online and IRL.", replies: "631", reposts: "211", likes: "8.1K", views: "10.4M" },
+            { name: "Priyansh Jain", handle: "@priyansh0327", initials: "PJ", url: "https://x.com/priyansh0327/status/2099796673522483585", body: "I'm selling my suitcase body. Starts a 10-country tour: Dubai, Singapore, Tokyo, Sydney, Berlin, Lisbon, London, Paris, Zurich. Advertise your startup/brand on 14 spots of my suitcase. Bidding starts at $150.", replies: "3", quotes: "4", likes: "5", views: "6.5K" },
+            { name: "xxByte", handle: "@xxByte", initials: "xB", url: "https://x.com/xxByte/status/2098368974538903867", body: "Started as a joke but sold quickly: Offering 6 places to sponsor your logo on my hacking hoodie. I will be in the biggest cyber security events during the cyber week in #Netherlands including One Conference and Hack The Hague.", quotes: "1", likes: "4", views: "352" },
           ],
         },
         solution: {
@@ -202,9 +202,9 @@ export const DICT: Record<Lang, Dict> = {
           sub: "Publica un camino. Alguien apoya el paso en el que cree.",
           missing: "",
           posts: [
-            { name: "Lisboa", handle: "Vuelo, alojamiento, entrada", initials: "LX", body: "Un viaje, en tres pasos.", detail: "$100 de $450" },
-            { name: "Curso de seguridad", handle: "Inscripción y examen", initials: "CS", body: "Una habilidad, cuota a cuota.", detail: "Meta de $300" },
-            { name: "Club de código", handle: "Nairobi", initials: "CN", body: "Un laboratorio, taller a taller.", detail: "$600 de $1500" },
+            { name: "Vincent", handle: "@VynseDev", initials: "V", url: "https://x.com/VynseDev/status/2092544016315306400", body: "I'm selling ad space on my MacBook. 10 sticker spots on the lid, live auction, 14 days. Except I don't own it yet, the auction buys it. Your logo travels with me and gets seen both online and IRL.", replies: "631", reposts: "211", likes: "8.1K", views: "10.4M" },
+            { name: "Priyansh Jain", handle: "@priyansh0327", initials: "PJ", url: "https://x.com/priyansh0327/status/2099796673522483585", body: "I'm selling my suitcase body. Starts a 10-country tour: Dubai, Singapore, Tokyo, Sydney, Berlin, Lisbon, London, Paris, Zurich. Advertise your startup/brand on 14 spots of my suitcase. Bidding starts at $150.", replies: "3", quotes: "4", likes: "5", views: "6.5K" },
+            { name: "xxByte", handle: "@xxByte", initials: "xB", url: "https://x.com/xxByte/status/2098368974538903867", body: "Started as a joke but sold quickly: Offering 6 places to sponsor your logo on my hacking hoodie. I will be in the biggest cyber security events during the cyber week in #Netherlands including One Conference and Hack The Hague.", quotes: "1", likes: "4", views: "352" },
           ],
         },
         solution: {
