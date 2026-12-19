@@ -1,5 +1,6 @@
 "use client";
 
+import { DatePicker } from "@/components/DatePicker";
 import { ImageUploadField } from "@/components/ImageUploadField";
 import { SurfacePicker } from "@/components/SurfacePicker";
 import { SurfaceViewer } from "@/components/SponsorSurface";
@@ -281,11 +282,11 @@ export function CreateCampaignForm({
           <input data-field="location" name="location" required maxLength={80} placeholder={t.cityPlaceholder} value={location} aria-invalid={invalid("location")} onChange={(event) => setLocation(event.target.value)} />
           {fieldError("location")}
         </label>
-        <label>
-          {t.dates}
-          <input data-field="deadline" name="deadline" required type="datetime-local" value={deadline} aria-invalid={invalid("deadline")} onChange={(event) => setDeadline(event.target.value)} />
+<div className="dp-row">
+          <span className="dp-label" id="cf-deadline">{t.dates}</span>
+          <DatePicker fieldName="deadline" name="deadline" required labelledBy="cf-deadline" value={deadline} invalid={invalid("deadline")} onChange={setDeadline} />
           {fieldError("deadline")}
-        </label>
+        </div>
         <ImageUploadField kind="cover" label={t.cover} fieldName="coverUrl" value={coverUrl} onChange={setCoverUrl} invalid={invalid("coverUrl")} error={fieldError("coverUrl")} />
         <label>
           {t.whyTrip}
@@ -394,6 +395,7 @@ export function CreateCampaignForm({
         <label>
           {t.releaseLabel}
           <textarea data-field="releaseCondition" name="releaseCondition" required value={releaseCondition} aria-invalid={invalid("releaseCondition")} onChange={(event) => setReleaseCondition(event.target.value)} />
+          <span className="fine rc-help">{t.releaseHelp}</span>
           {fieldError("releaseCondition")}
         </label>
         <div className="row">

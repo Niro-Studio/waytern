@@ -151,6 +151,8 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
   const track = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
   const hintOpacity = useTransform(scrollYProgress, [0, 0.08], [1, 0]);
+  // The last stretch of the flight dissolves into the white page: no hard edge where the stage ends.
+  const whiteout = useTransform(scrollYProgress, [0.86, 1], [0, 1]);
   const story = t.story;
   // The intro cover (IntroCover) hides the page while the scene loads. The copy waits for its "reveal"
   // so the headline animation plays when the cover lifts. A cap keeps the page usable without the cover.
@@ -249,6 +251,7 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
         <div className="tf-sky" aria-hidden="true" />
         <TernScene3D progress={scrollYProgress} onFail={() => { markReady(); fallback(); }} onReady={markReady} ariaLabel={story.sceneLabel} />
         <div className="tf-grain" aria-hidden="true" />
+        <motion.div className="tf-whiteout" style={{ opacity: whiteout }} aria-hidden="true" />
 
         <Beat key={ready ? "in" : "wait"} progress={scrollYProgress} range={[0, 0, 0.12, 0.24]} startVisible className="tf-stop tf-stop-pitch" label={t.words.join(" ")}>
           {pitch}

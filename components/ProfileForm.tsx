@@ -19,6 +19,10 @@ export function ProfileForm({ compact = false, onDone, onSkip }: { compact?: boo
   const [avatarUrl, setAvatarUrl] = useState(profile?.avatarUrl ?? "");
   const [websiteUrl, setWebsiteUrl] = useState(profile?.websiteUrl ?? "");
   const [xHandle, setXHandle] = useState(profile?.xHandle ?? "");
+  const [storyImageUrl, setStoryImageUrl] = useState(profile?.storyImageUrl ?? "");
+  const [instagramHandle, setInstagramHandle] = useState(profile?.instagramHandle ?? "");
+  const [linkedinUrl, setLinkedinUrl] = useState(profile?.linkedinUrl ?? "");
+  const [githubHandle, setGithubHandle] = useState(profile?.githubHandle ?? "");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -30,7 +34,7 @@ export function ProfileForm({ compact = false, onDone, onSkip }: { compact?: boo
       const response = await fetch("/api/profiles/me", {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(compact ? { role, displayName } : { role, displayName, bio, avatarUrl, websiteUrl, xHandle }),
+        body: JSON.stringify(compact ? { role, displayName } : { role, displayName, bio, avatarUrl, storyImageUrl, websiteUrl, xHandle, instagramHandle, linkedinUrl, githubHandle }),
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error?.message ?? "The request failed.");
@@ -62,18 +66,33 @@ export function ProfileForm({ compact = false, onDone, onSkip }: { compact?: boo
       </label>
       {compact ? null : (
         <>
+          <ImageUploadField kind="avatar" label={p.avatar} value={avatarUrl} onChange={setAvatarUrl} />
           <label>
             {p.bio}
-            <textarea value={bio} maxLength={280} onChange={(event) => setBio(event.target.value)} />
+            <textarea rows={5} value={bio} maxLength={600} onChange={(event) => setBio(event.target.value)} />
+            <span className="small muted">{p.bioHint} {bio.length}/600</span>
           </label>
-          <ImageUploadField kind="avatar" label={p.avatar} value={avatarUrl} onChange={setAvatarUrl} />
+          <ImageUploadField kind="cover" label={p.storyImage} value={storyImageUrl} onChange={setStoryImageUrl} />
+          <span className="small muted">{p.storyHint}</span>
           <label>
             {p.website}
             <input value={websiteUrl} inputMode="url" placeholder="https://" onChange={(event) => setWebsiteUrl(event.target.value)} />
           </label>
           <label>
             {p.xHandle}
-            <input value={xHandle} maxLength={15} onChange={(event) => setXHandle(event.target.value.replace(/^@/, ""))} />
+            <input value={xHandle} maxLength={60} onChange={(event) => setXHandle(event.target.value)} autoCapitalize="none" />
+          </label>
+          <label>
+            {p.instagram}
+            <input value={instagramHandle} maxLength={80} onChange={(event) => setInstagramHandle(event.target.value)} autoCapitalize="none" />
+          </label>
+          <label>
+            {p.linkedin}
+            <input value={linkedinUrl} inputMode="url" placeholder="https://linkedin.com/in/" onChange={(event) => setLinkedinUrl(event.target.value)} />
+          </label>
+          <label>
+            {p.github}
+            <input value={githubHandle} maxLength={80} onChange={(event) => setGithubHandle(event.target.value)} autoCapitalize="none" />
           </label>
         </>
       )}

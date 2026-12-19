@@ -1,5 +1,6 @@
 import { campaignUsdcIssue, toCents } from "@/lib/money";
 import { isDataUrl, isSafeDataImage } from "@/lib/image-url";
+import type { ProofType } from "@/lib/categories";
 
 export type SpotDraft = {
   name: string;
@@ -138,8 +139,16 @@ export type MilestoneDraft = {
   name: string;
   priceUsdc: string;
   releaseCondition: string;
-  proofType: "" | "link" | "photo" | "document";
+  /** One or more of link, photo, document. At least one is required. */
+  proofTypes: ProofType[];
 };
+
+/** Inserts a copy of the milestone right below it: same name, amount, release condition and proof types. Max 10 milestones. */
+export function duplicateAt<T extends { proofTypes: ProofType[] }>(items: T[], index: number, max = 10): T[] {
+  const source = items[index];
+  if (!source || items.length >= max) return items;
+  return [...items.slice(0, index + 1), { ...source, proofTypes: [...source.proofTypes] }, ...items.slice(index + 1)];
+}
 
 export type GenericDraft = {
   builderName: string;
@@ -181,7 +190,7 @@ export function firstGenericIssue(draft: GenericDraft, through: 1 | 2 = 2, now =
       const priceIssue = campaignUsdcIssue(item.priceUsdc, "price");
       if (priceIssue) return { step: 2, field: `ms-${index}-price`, message: priceIssue };
       if (item.releaseCondition.trim().length < 4) return { step: 2, field: `ms-${index}-condition`, message: "Describe when this milestone is released." };
-      if (!item.proofType) return { step: 2, field: `ms-${index}-proof`, message: "Choose the type of proof." };
+      if (item.proofTypes.length === 0) return { step: 2, field: `ms-${index}-proof`, message: "Choose at least one type of proof." };
     }
   }
   return null;

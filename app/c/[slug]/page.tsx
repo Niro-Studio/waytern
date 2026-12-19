@@ -7,9 +7,10 @@ import { CurrencyProvider, CurrencySwitcher, Price } from "@/components/Currency
 import { SponsorSurface, SurfacePreviewProvider } from "@/components/SponsorSurface";
 import { SponsorsWall } from "@/components/SponsorsWall";
 import { SpotDesk } from "@/components/SpotDesk";
+import { Avatar, SocialPills } from "@/components/Person";
 import { CategoryIcon, DocI, LinkI, LockI, PinI, ProofIcon, ShieldI, CalendarI } from "@/components/Icons2";
 import { SpotIcon } from "@/components/icons";
-import { explorerAccountUrl, explorerContractUrl, getNetwork, isEscrowConfigured, networkPreset } from "@/lib/config";
+import { explorerContractUrl, getNetwork, isEscrowConfigured, networkPreset } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
 import { campaigns } from "@/lib/db/schema";
 import { getCampaignFxSnapshot } from "@/lib/domain/fx-snapshots";
@@ -84,7 +85,7 @@ export default async function CampaignPage({
       {campaign.spots.map((spot, index) => {
         const tone = milestoneTone(spot.milestone);
         const tx = spot.transactions.find((item) => item.status === "verified") ?? spot.transactions[0];
-        const proof = (spot.proofType ?? null) as ProofType | null;
+        const proof = (spot.proofTypes[0] ?? null) as ProofType | null;
         return (
           <article className={`slot ${tone}${selected?.id === spot.id ? " sel" : ""}`} key={spot.id}>
             <div className="top">
@@ -100,7 +101,7 @@ export default async function CampaignPage({
               ) : (
                 <p className="gets">
                   {spot.releaseCondition}
-                  {proof ? <span className="proof-tag"> · {proofs[proof]}</span> : null}
+                  {spot.proofTypes.length > 0 ? <span className="proof-tag"> · {spot.proofTypes.map((item) => proofs[item]).join(", ")}</span> : null}
                 </p>
               )}
               {tone === "funded" ? <span className="small">{travel ? t.heldUntilProof : t.heldUntilProofOther}</span> : null}
@@ -297,12 +298,22 @@ export default async function CampaignPage({
             <span className="cp-chip">{campaign.deadline ? `${t.closes} ${closesOn(campaign.deadline, locale)}` : t.open}</span>
           </div>
           <div className="cp-who">
-            <span className="avatar">{initials(campaign.builderName)}</span>
+            {campaign.builderHasProfile ? (
+              <a className="cp-who-av" href={`/u/${campaign.builderAddress}`} aria-label={`${t.createdBy}: ${campaign.builder?.displayName ?? campaign.builderName}`}>
+                <Avatar name={campaign.builder?.displayName ?? campaign.builderName} src={campaign.builder?.avatarUrl} />
+              </a>
+            ) : (
+              <Avatar name={campaign.builderName} />
+            )}
             <div>
-              {campaign.builderHasProfile ? <a href={`/u/${campaign.builderAddress}`}><b>{campaign.builderName}</b></a> : <b>{campaign.builderName}</b>}
-              {" · "}{campaign.location ? `${campaign.location} · ` : ""}<a className="hash" href={explorerAccountUrl(campaign.builderAddress)} target="_blank" rel="noopener noreferrer" title={campaign.builderAddress}>{shortAddress(campaign.builderAddress)}</a>
+              <span className="small muted">{t.createdBy}</span>{" "}
+              {campaign.builderHasProfile ? <a href={`/u/${campaign.builderAddress}`}><b>{campaign.builder?.displayName ?? campaign.builderName}</b></a> : <b>{campaign.builderName}</b>}
+              {campaign.location ? ` · ${campaign.location}` : ""}
+              {campaign.builderHasProfile ? <> · <a className="small" href={`/u/${campaign.builderAddress}`}>{t.viewProfile}</a></> : null}
             </div>
           </div>
+          {campaign.builder?.bio ? <p className="cp-bio">{campaign.builder.bio.length > 220 ? `${campaign.builder.bio.slice(0, 217).trimEnd()}...` : campaign.builder.bio}</p> : null}
+          {campaign.builder ? <SocialPills links={campaign.builder.links} hint={t.opensNewTab} /> : null}
           <ShareButton url={shareUrl} title={campaign.title} />
         </div>
       </section>

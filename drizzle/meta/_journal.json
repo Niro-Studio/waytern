@@ -64,6 +64,13 @@
       "when": 1798086400000,
       "tag": "0008_campaign_fx_snapshots",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798172800000,
+      "tag": "0009_profile_story_multi_proof",
+      "breakpoints": true
     }
   ]
 }

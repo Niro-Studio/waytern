@@ -151,6 +151,8 @@ export async function updateCampaign(
       builderName: typeof body.builderName === "string" ? body.builderName : campaign.builderName,
       category: body.category ?? campaign.category,
       campaignType: body.campaignType ?? campaign.campaignType,
+      // null or "" means the builder removed the cover; the schema only takes text.
+      coverUrl: typeof body.coverUrl === "string" ? body.coverUrl : undefined,
     });
     if (!parsed.success) {
       throw new AppError("INVALID_CAMPAIGN", parsed.error.issues.map((issue) => issue.message).join(" ") || "Check the campaign form and try again.", 400);
@@ -164,7 +166,8 @@ export async function updateCampaign(
       .set({
         builderName: parsed.data.builderName.trim(),
         title: values.title,
-        coverUrl: values.coverUrl,
+        // A full edit that does not mention the cover keeps the current one. Only an explicit empty value clears it.
+        coverUrl: "coverUrl" in body ? values.coverUrl : campaign.coverUrl,
         sponsorSurface: values.sponsorSurface,
         eventName: values.travel ? values.title : null,
         eventUrl: values.eventUrl,
