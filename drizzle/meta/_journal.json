@@ -71,6 +71,13 @@
       "when": 1798172800000,
       "tag": "0009_profile_story_multi_proof",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798259200000,
+      "tag": "0010_rich_campaigns",
+      "breakpoints": true
     }
   ]
 }
