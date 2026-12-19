@@ -5,6 +5,7 @@ import { socialLinks } from "@/lib/profile-links";
 import { useCallback, useEffect, useState } from "react";
 import { fill, useI18n } from "@/components/I18n";
 import { CategoryIcon } from "@/components/Icons2";
+import { OnChainBadges } from "@/components/OnChainBadges";
 import { ProfileForm } from "@/components/ProfileForm";
 import { useSession } from "@/components/Session";
 import { CountUp } from "@/components/landing/motion";
@@ -12,6 +13,7 @@ import { useToast } from "@/components/Toast";
 import type { Category } from "@/lib/categories";
 import { milestoneTone, nextActionFor, type MilestoneStatus } from "@/lib/domain/milestones";
 import { shortAddress } from "@/lib/stellar/addresses";
+import type { RegistryReputation } from "@/lib/stellar/waytern-registry";
 
 type AccountPayload = {
   campaigns: {
@@ -77,6 +79,26 @@ export function AccountDesk({ networkName }: { networkName: "testnet" | "mainnet
   const [cancelling, setCancelling] = useState(false);
 
   const owner = session.address;
+  const [reputation, setReputation] = useState<RegistryReputation | null>(null);
+
+  useEffect(() => {
+    if (!owner) {
+      setReputation(null);
+      return;
+    }
+    let live = true;
+    fetch(`/api/registry/${encodeURIComponent(owner)}`)
+      .then((response) => (response.ok ? (response.json() as Promise<RegistryReputation>) : null))
+      .then((payload) => {
+        if (live) setReputation(payload);
+      })
+      .catch(() => {
+        if (live) setReputation(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [owner]);
   const target = viewing ?? owner;
   const mine = Boolean(owner) && target === owner;
 
@@ -155,6 +177,7 @@ export function AccountDesk({ networkName }: { networkName: "testnet" | "mainnet
               {session.profile ? <span className="chip">{t.profile.roles[session.profile.role]}</span> : <p className="muted small">{t.profile.empty}</p>}
               {session.profile?.bio ? <p className="small acc-bio">{session.profile.bio}</p> : null}
               {session.profile ? <SocialPills links={socialLinks(session.profile)} hint={t.profile.visit} /> : null}
+              <OnChainBadges data={reputation} t={t.onchain} />
               {session.profile ? <a className="small" href={`/u/${owner}`}>{t.profile.publicPage}</a> : null}
             </div>
             <button type="button" className="btn secondary sm" onClick={() => setEditingProfile((open) => !open)} aria-expanded={editingProfile}>{t.profile.edit}</button>

@@ -7,6 +7,8 @@ import { DICT } from "@/lib/i18n";
 import { APP } from "@/lib/i18n-app";
 import { getLang } from "@/lib/i18n-server";
 import { Avatar, SocialPills } from "@/components/Person";
+import { OnChainBadges } from "@/components/OnChainBadges";
+import { getRegistryReputation } from "@/lib/stellar/waytern-registry";
 import { socialLinks } from "@/lib/profile-links";
 import { shortAddress } from "@/lib/stellar/addresses";
 
@@ -29,7 +31,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
   const t = APP[lang];
   const p = t.profile;
   const common = DICT[lang].common;
-  const data = await loadPublicProfile(getDb(), address);
+  const [data, reputation] = await Promise.all([loadPublicProfile(getDb(), address), getRegistryReputation(address)]);
   const { profile } = data;
   const name = profile?.displayName ?? shortAddress(address);
   return (
@@ -41,6 +43,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
           {profile ? <span className="chip">{p.roles[profile.role]}</span> : <p className="muted">{p.notFoundBody}</p>}
           {profile?.bio ? <p className="pub-bio">{profile.bio}</p> : null}
           {profile ? <SocialPills links={socialLinks(profile)} hint={p.visit} /> : null}
+          <OnChainBadges data={reputation} t={t.onchain} />
           <p className="small">
             <a className="hash" href={explorerAccountUrl(address)} target="_blank" rel="noopener noreferrer" title={address}>{shortAddress(address)}</a>
           </p>

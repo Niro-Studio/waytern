@@ -4,6 +4,7 @@ import { MAINNET_PROOF } from "@/lib/mainnet-proof";
 import { APP } from "@/lib/i18n-app";
 import { getLang } from "@/lib/i18n-server";
 import { reflectorContracts } from "@/lib/stellar/reflector-math";
+import { RegistryCard } from "@/components/RegistryCard";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ProofPage() {
-  const t = APP[await getLang()].proof;
+  const lang = await getLang();
+  const t = APP[lang].proof;
   const main = networkPreset("mainnet");
   const oracles = reflectorContracts("mainnet");
   const explorer = main.explorerUrl;
@@ -82,6 +84,8 @@ export default async function ProofPage() {
           </div>
         </dl>
       </section>
+
+      <RegistryCard t={APP[lang].onchain} />
 
       <section className="pf-notes">
         <h2>{t.feesTitle}</h2>
