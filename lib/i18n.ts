@@ -101,6 +101,7 @@ export const DICT: Record<Lang, Dict> = {
         filters: "Filter real cases",
         groups: { suitcase: "Suitcases", laptop: "Laptops", apparel: "Apparel", travel: "Travel" },
         items: [
+          { handle: "@Cbiux_04", url: "https://x.com/Cbiux_04/status/2097382017813848559", group: "suitcase", place: "Costa Rica", body: "I'm selling ad space on my suitcase to help fund my trip. @spacexai Compile Amsterdam, Europe, Lisbon #Meridian with @StellarOrg @BuildOnStellar, and @EFDevcon India. 22 sponsor positions, spots start at $45.", stat: "1.5K views, 25 likes" },
           { handle: "@coinempress", url: "https://x.com/coinempress/status/2096943568208146499", group: "suitcase", place: "Singapore", body: "18 suitcase spots from $125 USDC for TOKEN2049 Singapore.", stat: "54K views, raised $3,000" },
           { handle: "@priyansh0327", url: "https://x.com/priyansh0327/status/2099796673522483585", group: "suitcase", place: "India", body: "Auctioned 14 suitcase spots for a 10-country tour: Dubai, Singapore, Tokyo, Berlin, Lisbon, London.", stat: "Bidding from $150" },
           { handle: "@nimsaraonline", url: "https://x.com/nimsaraonline/status/2100955502406512791", group: "suitcase", place: "Mumbai", body: "18 spots on a 3D suitcase from $75 USDC for Devcon Mumbai.", stat: "From $75 USDC" },
@@ -138,9 +139,9 @@ export const DICT: Record<Lang, Dict> = {
           missing: "",
           more: "See more cases",
           posts: [
+            { name: "Sebastián Ceciliano", handle: "@Cbiux_04", initials: "SC", url: "https://x.com/Cbiux_04/status/2097382017813848559", body: "I'm selling ad space on my suitcase to help fund my trip. @spacexai Compile Amsterdam, Europe, Lisbon #Meridian with @StellarOrg @BuildOnStellar, and @EFDevcon India. 22 sponsor positions, spots start at $45.", replies: "5", reposts: "2", likes: "25", views: "1.5K" },
             { name: "Vincent", handle: "@VynseDev", initials: "V", url: "https://x.com/VynseDev/status/2092544016315306400", body: "I'm selling ad space on my MacBook. 10 sticker spots on the lid, live auction, 14 days. Except I don't own it yet, the auction buys it. Your logo travels with me and gets seen both online and IRL.", replies: "631", reposts: "211", likes: "8.1K", views: "10.4M" },
             { name: "Priyansh Jain", handle: "@priyansh0327", initials: "PJ", url: "https://x.com/priyansh0327/status/2099796673522483585", body: "I'm selling my suitcase body. Starts a 10-country tour: Dubai, Singapore, Tokyo, Sydney, Berlin, Lisbon, London, Paris, Zurich. Advertise your startup/brand on 14 spots of my suitcase. Bidding starts at $150.", replies: "3", quotes: "4", likes: "5", views: "6.5K" },
-            { name: "xxByte", handle: "@xxByte", initials: "xB", url: "https://x.com/xxByte/status/2098368974538903867", body: "Started as a joke but sold quickly: Offering 6 places to sponsor your logo on my hacking hoodie. I will be in the biggest cyber security events during the cyber week in #Netherlands including One Conference and Hack The Hague.", quotes: "1", likes: "4", views: "352" },
           ],
         },
         solution: {
@@ -279,6 +280,7 @@ export const DICT: Record<Lang, Dict> = {
         filters: "Filtrar casos reales",
         groups: { suitcase: "Maletas", laptop: "Laptops", apparel: "Ropa", travel: "Viajes" },
         items: [
+          { handle: "@Cbiux_04", url: "https://x.com/Cbiux_04/status/2097382017813848559", group: "suitcase", place: "Costa Rica", body: "I'm selling ad space on my suitcase to help fund my trip. @spacexai Compile Amsterdam, Europe, Lisbon #Meridian with @StellarOrg @BuildOnStellar, and @EFDevcon India. 22 sponsor positions, spots start at $45.", stat: "1.5 mil visitas, 25 me gusta" },
           { handle: "@coinempress", url: "https://x.com/coinempress/status/2096943568208146499", group: "suitcase", place: "Singapur", body: "18 espacios en la maleta desde $125 USDC para TOKEN2049 Singapur.", stat: "54 mil visitas, reunió $3,000" },
           { handle: "@priyansh0327", url: "https://x.com/priyansh0327/status/2099796673522483585", group: "suitcase", place: "India", body: "Subastó 14 espacios en la maleta para un tour de 10 países: Dubái, Singapur, Tokio, Berlín, Lisboa, Londres.", stat: "Puja desde $150" },
           { handle: "@nimsaraonline", url: "https://x.com/nimsaraonline/status/2100955502406512791", group: "suitcase", place: "Bombay", body: "18 espacios en una maleta 3D desde $75 USDC para Devcon Bombay.", stat: "Desde $75 USDC" },
@@ -316,9 +318,9 @@ export const DICT: Record<Lang, Dict> = {
           missing: "",
           more: "Ver más casos",
           posts: [
+            { name: "Sebastián Ceciliano", handle: "@Cbiux_04", initials: "SC", url: "https://x.com/Cbiux_04/status/2097382017813848559", body: "I'm selling ad space on my suitcase to help fund my trip. @spacexai Compile Amsterdam, Europe, Lisbon #Meridian with @StellarOrg @BuildOnStellar, and @EFDevcon India. 22 sponsor positions, spots start at $45.", replies: "5", reposts: "2", likes: "25", views: "1.5K" },
             { name: "Vincent", handle: "@VynseDev", initials: "V", url: "https://x.com/VynseDev/status/2092544016315306400", body: "I'm selling ad space on my MacBook. 10 sticker spots on the lid, live auction, 14 days. Except I don't own it yet, the auction buys it. Your logo travels with me and gets seen both online and IRL.", replies: "631", reposts: "211", likes: "8.1K", views: "10.4M" },
             { name: "Priyansh Jain", handle: "@priyansh0327", initials: "PJ", url: "https://x.com/priyansh0327/status/2099796673522483585", body: "I'm selling my suitcase body. Starts a 10-country tour: Dubai, Singapore, Tokyo, Sydney, Berlin, Lisbon, London, Paris, Zurich. Advertise your startup/brand on 14 spots of my suitcase. Bidding starts at $150.", replies: "3", quotes: "4", likes: "5", views: "6.5K" },
-            { name: "xxByte", handle: "@xxByte", initials: "xB", url: "https://x.com/xxByte/status/2098368974538903867", body: "Started as a joke but sold quickly: Offering 6 places to sponsor your logo on my hacking hoodie. I will be in the biggest cyber security events during the cyber week in #Netherlands including One Conference and Hack The Hague.", quotes: "1", likes: "4", views: "352" },
           ],
         },
         solution: {

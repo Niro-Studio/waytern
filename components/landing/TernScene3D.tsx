@@ -605,9 +605,9 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
       const portrait = width < height;
       camera.fov = portrait ? 62 : 48;
       rig.portrait = portrait;
-      rig.back = portrait ? 12.4 : 9.4;
-      rig.up = portrait ? 3.4 : 2.6;
-      rig.drop = portrait ? 3.2 : 2.2;
+      rig.back = portrait ? 11 : 8.6;
+      rig.up = portrait ? 2.5 : 2.05;
+      rig.drop = portrait ? 1.35 : 0.85;
       camera.updateProjectionMatrix();
     };
     resize();
@@ -744,17 +744,19 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
       tern.tailPivot.rotation.y = tailYaw;
       tern.tailPivot.rotation.x = tailPitch;
 
-      // First beat keeps the tern low in the open sky. The closing beat slides it into the right lane, clear of the type.
-      const slide = THREE.MathUtils.smoothstep(smooth, 0.4, 0.66);
-      const lane = rig.portrait ? 0.2 : 4.6;
-      const openShift = (1 - slide) * (rig.portrait ? 0 : 0.35);
-      arcPoint(u - (rig.back + (1 - slide) * 2.6) / pathLength, camTarget);
+      // Stage 1 keeps the tern in the open center. Stage 2 slides it into the gap beside the cards. Stage 3 lowers it under the hub type.
+      const heroW = 1 - THREE.MathUtils.smoothstep(smooth, 0.16, 0.34);
+      const casesW = THREE.MathUtils.smoothstep(smooth, 0.28, 0.42) * (1 - THREE.MathUtils.smoothstep(smooth, 0.56, 0.7));
+      const hubW = THREE.MathUtils.smoothstep(smooth, 0.62, 0.78);
+      const shift = casesW * (rig.portrait ? 0.45 : 2.3);
+      const drop = heroW * (rig.portrait ? 1.1 : 1.85) + casesW * 0.45 + hubW * (rig.portrait ? 0.7 : 1.2);
+      arcPoint(u - (rig.back + casesW * 0.8) / pathLength, camTarget);
       side.crossVectors(heading, up).normalize();
       camTarget.y += rig.up;
-      camTarget.addScaledVector(side, mouse.x * 0.8 - lane * slide - openShift);
+      camTarget.addScaledVector(side, mouse.x * 0.8 + shift);
       camTarget.y -= mouse.y * 0.4;
       lookGoal.copy(tern.root.position).addScaledVector(heading, 2.2);
-      lookGoal.y += rig.drop + (1 - slide) * (rig.portrait ? 0.35 : 3.6);
+      lookGoal.y += rig.drop + drop;
       if (!initialised) {
         camera.position.copy(camTarget);
         camGoal.copy(camTarget);

@@ -1,10 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import type { CaseGroup } from "@/lib/i18n";
-import { HeroCanvas } from "@/components/landing/HeroCanvas";
 import { SplitText, TiltedCard } from "@/components/landing/motion";
 import type { Dict } from "@/lib/i18n";
 
@@ -161,83 +160,41 @@ function PostCard({ post }: { post: PostData }) {
   );
 }
 
-/**
- * The compact halftone banner that closes the hero. It keeps the original hero behaviour:
- * a mouse parallax on the illustration and the pointer reactive halftone canvas (touch too).
- */
-function TechStrip({ trust }: { trust: Dict["hero"]["trust"] }) {
+/** Two full-width rows that loop. The second copy makes the loop seamless. */
+function Marquee({ trust }: { trust: Dict["hero"]["trust"] }) {
   return (
-    <section className="tf-trust" aria-label={`${trust.powered}. ${trust.soon}.`}>
-      <div className="tf-trust-row">
-        <p className="tf-trust-label">{trust.powered}</p>
-        <ul className="tf-trust-list">
-          {trust.live.map((name) => <li key={name}>{name}</li>)}
-        </ul>
+    <section className="tf-marquee" aria-label={`${trust.powered}. ${trust.soon}.`}>
+      <div className="tf-marquee-row">
+        <p className="tf-marquee-label">{trust.powered}</p>
+        <div className="tf-marquee-view">
+          <ul className="tf-marquee-track">
+            {[0, 1].map((copy) => trust.live.map((name) => (
+              <li key={`${copy}-${name}`} className={copy === 1 ? "tf-marquee-clone" : undefined}>{name}</li>
+            )))}
+          </ul>
+        </div>
       </div>
-      <div className="tf-trust-row">
-        <p className="tf-trust-label">{trust.soon}</p>
-        <ul className="tf-trust-list tf-trust-soon">
-          {trust.next.map((item) => (
-            <li key={item.name}>
-              <strong>{item.name}</strong>
-              <span>{item.note}</span>
-            </li>
-          ))}
-        </ul>
+      <div className="tf-marquee-row">
+        <p className="tf-marquee-label">{trust.soon}</p>
+        <div className="tf-marquee-view">
+          <ul className="tf-marquee-track tf-marquee-back">
+            {[0, 1].map((copy) => trust.next.map((item) => (
+              <li key={`${copy}-${item.name}`} className={copy === 1 ? "tf-marquee-clone" : undefined}>
+                <strong>{item.name}</strong>
+                <span>{item.note}</span>
+                <em>{trust.soon}</em>
+              </li>
+            )))}
+          </ul>
+        </div>
       </div>
     </section>
   );
 }
 
-function HeroBand({ sub, explore, trust }: { sub: string; explore: string; trust: Dict["hero"]["trust"] }) {
-  const reduce = useReducedMotion();
-  const host = useRef<HTMLElement>(null);
-  const mx = useMotionValue(0);
-  const my = useMotionValue(0);
-  const x = useSpring(mx, { stiffness: 70, damping: 18, mass: 0.6 });
-  const y = useSpring(my, { stiffness: 70, damping: 18, mass: 0.6 });
-
-  useEffect(() => {
-    const el = host.current;
-    if (!el || reduce) return;
-    const move = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse") return;
-      const rect = el.getBoundingClientRect();
-      mx.set(((event.clientX - rect.left) / rect.width - 0.5) * -16);
-      my.set(((event.clientY - rect.top) / rect.height - 0.5) * -16);
-    };
-    const leave = () => {
-      mx.set(0);
-      my.set(0);
-    };
-    el.addEventListener("pointermove", move, { passive: true });
-    el.addEventListener("pointerleave", leave);
-    return () => {
-      el.removeEventListener("pointermove", move);
-      el.removeEventListener("pointerleave", leave);
-    };
-  }, [reduce, mx, my]);
-
-  return (
-    <div className="tf-band-wrap">
-    <TechStrip trust={trust} />
-    <aside className="tf-band" ref={host} aria-label={sub}>
-      <div className="tf-band-art" aria-hidden="true">
-        <motion.img src="/brand/hero-halftone.jpg" alt="" width={1280} height={720} loading="lazy" draggable={false} style={{ x, y }} />
-      </div>
-      <HeroCanvas />
-      <div className="tf-band-in">
-        <p>{sub}</p>
-        <a className="lp2-btn white" href="#campaigns">{explore}</a>
-      </div>
-    </aside>
-    </div>
-  );
-}
-
 /**
  * The landing hero. In 3D mode a tall track pins a full viewport stage while a tern flies a spline into the clouds.
- * Scroll drives two beats: the invitation with real journeys and the short flow, then the hub.
+ * Scroll drives three beats: the invitation, the real cases, then the hub and its three steps.
  * On narrow screens, with reduced motion, or without WebGL, the same copy is stacked over a plain gradient sky.
  */
 export function TernFlightHero({ t }: { t: Dict["hero"] }) {
@@ -246,7 +203,7 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
   const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
   const hintOpacity = useTransform(scrollYProgress, [0, 0.08], [1, 0]);
   // The last stretch of the flight dissolves into the white page: no hard edge where the stage ends.
-  const whiteout = useTransform(scrollYProgress, [0.92, 1], [0, 1]);
+  const whiteout = useTransform(scrollYProgress, [0.9, 1], [0, 1]);
   const story = t.story;
   // The intro cover (IntroCover) hides the page while the scene loads. The copy waits for its "reveal"
   // so the headline animation plays when the cover lifts. A cap keeps the page usable without the cover.
@@ -277,55 +234,60 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
     window.dispatchEvent(new Event("tf:scene"));
   };
 
-  const opening = (
-    <>
-      <div className="tf-copy tf-open-copy">
-        <SplitText as="h1" className="tf-title" words={t.words} />
-        <p className="tf-sub">{t.sub}</p>
-        <ol className="tf-flow">
-          {story.solution.items.map((item, index) => (
-            <li key={item.title}>
-              <span className="tf-num" aria-hidden="true">0{index + 1}</span>
-              <span>
-                <strong>{item.title}</strong>
-                <span>{item.body}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
-        <div className="tf-cta">
-          <a className="lp2-btn white" href="/campaigns/new">{t.start}</a>
-          <a className="lp2-btn outline" href="#campaigns">{t.explore}</a>
-        </div>
+  const hero = (
+    <div className="tf-copy tf-hero-copy">
+      <SplitText as="h1" className="tf-title" words={t.words} />
+      <p className="tf-sub">{t.sub}</p>
+      <div className="tf-cta">
+        <a className="lp2-btn white" href="/campaigns/new">{t.start}</a>
+        <a className="lp2-btn outline" href="#campaigns">{t.explore}</a>
       </div>
-      <div className="tf-case-col">
+    </div>
+  );
+
+  const cases = (
+    <>
+      <div className="tf-copy tf-case-intro">
         <p className="tf-eyebrow">{story.problem.eyebrow}</p>
         <h2 className="tf-case-title">{story.problem.title}</h2>
         <p className="tf-lead">{story.problem.sub}</p>
-        <div className="tf-posts">
-          {story.problem.posts.map((post, index) => (
-            <div key={post.handle} className={`tf-float tf-float-${index + 1}`}>
-              <TiltedCard className="tf-tilt" max={6}>
-                <PostCard post={post} />
-              </TiltedCard>
-            </div>
-          ))}
-        </div>
         <button ref={moreRef} type="button" className="tf-more" onClick={() => setCasesOpen(true)}>{story.problem.more}</button>
+      </div>
+      <div className="tf-posts">
+        {story.problem.posts.map((post) => (
+          <div key={post.handle} className="tf-float">
+            <TiltedCard className="tf-tilt" max={6}>
+              <PostCard post={post} />
+            </TiltedCard>
+          </div>
+        ))}
       </div>
     </>
   );
 
-  const close = (
-    <div className="tf-copy tf-close-copy">
-      <p className="tf-eyebrow">{story.solution.eyebrow}</p>
-      <h2>{story.solution.title}</h2>
-      <p className="tf-lead">{story.solution.sub}</p>
-      <a className="lp2-btn white" href="/campaigns/new">{story.solution.cta}</a>
+  const hub = (
+    <div className="tf-hub">
+      <div className="tf-copy tf-hub-copy">
+        <p className="tf-eyebrow">{story.solution.eyebrow}</p>
+        <h2>{story.solution.title}</h2>
+        <p className="tf-lead">{story.solution.sub}</p>
+        <a className="lp2-btn white" href="/campaigns/new">{story.solution.cta}</a>
+      </div>
+      <ol className="tf-flow">
+        {story.solution.items.map((item, index) => (
+          <li key={item.title}>
+            <span className="tf-num" aria-hidden="true">0{index + 1}</span>
+            <span>
+              <strong>{item.title}</strong>
+              <span>{item.body}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 
-  const band = <HeroBand sub={t.band} explore={t.explore} trust={t.trust} />;
+  const marquee = <Marquee trust={t.trust} />;
 
   if (mode !== "3d") {
     return (
@@ -334,11 +296,12 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
         <div className="tf-sky" aria-hidden="true" />
         <div className="tf-grain" aria-hidden="true" />
         <div className="tf-stack">
-          <div className="tf-stop tf-stop-open">{opening}</div>
-          <div className="tf-stop tf-stop-close">{close}</div>
+          <div className="tf-stop tf-stop-hero">{hero}</div>
+          <div className="tf-stop tf-stop-cases">{cases}</div>
+          <div className="tf-stop tf-stop-hub">{hub}</div>
         </div>
       </section>
-      {band}
+      {marquee}
       {casesOpen ? <CasesModal catalog={t.catalog} onClose={() => setCasesOpen(false)} /> : null}
       </>
     );
@@ -353,11 +316,14 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
         <div className="tf-grain" aria-hidden="true" />
         <motion.div className="tf-whiteout" style={{ opacity: whiteout }} aria-hidden="true" />
 
-        <Beat key={ready ? "in" : "wait"} progress={scrollYProgress} range={[0, 0, 0.4, 0.52]} startVisible className="tf-stop tf-stop-open" label={t.words.join(" ")}>
-          {opening}
+        <Beat key={ready ? "in" : "wait"} progress={scrollYProgress} range={[0, 0, 0.18, 0.3]} startVisible className="tf-stop tf-stop-hero" label={t.words.join(" ")}>
+          {hero}
         </Beat>
-        <Beat progress={scrollYProgress} range={[0.48, 0.6, 0.92, 1]} className="tf-stop tf-stop-close" label={story.solution.title}>
-          {close}
+        <Beat progress={scrollYProgress} range={[0.26, 0.36, 0.52, 0.64]} className="tf-stop tf-stop-cases" label={story.problem.title}>
+          {cases}
+        </Beat>
+        <Beat progress={scrollYProgress} range={[0.6, 0.72, 0.9, 0.98]} className="tf-stop tf-stop-hub" label={story.solution.title}>
+          {hub}
         </Beat>
 
         <motion.div className="tf-hint" style={{ opacity: hintOpacity }} aria-hidden="true">
@@ -366,7 +332,7 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
         </motion.div>
       </div>
     </section>
-    {band}
+    {marquee}
     {casesOpen ? <CasesModal catalog={t.catalog} onClose={() => setCasesOpen(false)} /> : null}
     </>
   );

@@ -1,7 +1,6 @@
 "use client";
 
-import { motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
-import { useEffect } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { HeroCanvas } from "@/components/landing/HeroCanvas";
 
 import type { Dict } from "@/lib/i18n";
@@ -9,48 +8,9 @@ import type { Dict } from "@/lib/i18n";
 export function Hero({ t }: { t: Dict["hero"] }) {
   const TITLE = t.words;
   const reduce = useReducedMotion();
-  const mx = useMotionValue(0);
-  const my = useMotionValue(0);
-  const x = useSpring(mx, { stiffness: 70, damping: 18, mass: 0.6 });
-  const y = useSpring(my, { stiffness: 70, damping: 18, mass: 0.6 });
-
-  // Subtle parallax (max 8px) that follows a real mouse. Off for reduced motion and for touch.
-  useEffect(() => {
-    if (reduce) return;
-    const host = document.querySelector(".lp2-hero");
-    if (!host) return;
-    const move = (event: Event) => {
-      const e = event as PointerEvent;
-      if (e.pointerType !== "mouse") return;
-      const rect = host.getBoundingClientRect();
-      mx.set(((e.clientX - rect.left) / rect.width - 0.5) * -16);
-      my.set(((e.clientY - rect.top) / rect.height - 0.5) * -16);
-    };
-    const leave = () => {
-      mx.set(0);
-      my.set(0);
-    };
-    host.addEventListener("pointermove", move, { passive: true });
-    host.addEventListener("pointerleave", leave);
-    return () => {
-      host.removeEventListener("pointermove", move);
-      host.removeEventListener("pointerleave", leave);
-    };
-  }, [reduce, mx, my]);
 
   return (
     <section className="lp2-hero" aria-labelledby="hero-title">
-      <motion.img
-        className="lp2-hero-bg"
-        src="/brand/hero-halftone.jpg"
-        alt=""
-        aria-hidden="true"
-        width={1280}
-        height={720}
-        style={{ x, y }}
-        fetchPriority="high"
-        draggable={false}
-      />
       <HeroCanvas />
       <div className="lp2-hero-in">
         <h1 id="hero-title" className="lp2-hero-title" aria-label={TITLE.join(" ")}>
