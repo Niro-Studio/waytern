@@ -840,7 +840,7 @@ function buildTern(quality: SceneQuality): TernRig {
     const streamer = new THREE.Mesh(track(streamerGeometry()), tailMaterial);
     streamer.position.set(side * 0.028, 0, 0);
     streamer.rotation.y = side * 0.34;
-    streamer.rotation.x = -0.16;
+    streamer.rotation.x = 0.1;
     tailPivot.add(streamer);
     streamers.push(streamer);
   }
@@ -1516,14 +1516,14 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
       tern.head.rotation.x = reduceMotion ? 0 : headPitch;
       tern.head.rotation.z = reduceMotion ? 0 : -shut * 0.08;
       tailYaw = follow(tailYaw, bankAngle * 0.5, 2.6, dt);
-      tailPitch = follow(tailPitch, pitchAngle * 0.35 + (reduceMotion ? 0 : Math.sin(wingPhase - 1.6) * 0.05 * flapEnergy), 2.2, dt);
+      tailPitch = follow(tailPitch, pitchAngle * 0.28 + (reduceMotion ? 0 : Math.sin(wingPhase - 1.6) * 0.04 * flapEnergy), 2.2, dt);
       tern.tailPivot.rotation.y = reduceMotion ? 0 : tailYaw;
-      tern.tailPivot.rotation.x = (reduceMotion ? 0 : tailPitch) - 0.08;
+      tern.tailPivot.rotation.x = reduceMotion ? 0 : tailPitch;
       const tailSpread = 0.28 + flapEnergy * 0.08 + Math.abs(bankAngle) * 0.07 + cruise * 0.04;
       tern.streamers[0]!.rotation.y = tailSpread;
       tern.streamers[1]!.rotation.y = -tailSpread;
-      tern.streamers[0]!.rotation.x = -0.16;
-      tern.streamers[1]!.rotation.x = -0.16;
+      tern.streamers[0]!.rotation.x = 0.1;
+      tern.streamers[1]!.rotation.x = 0.1;
 
       // Stage 1 keeps the tern in the open center. Stage 2 slides it into the gap beside the cards. Stage 3 lowers it under the hub type.
       const greet = 1 - THREE.MathUtils.smoothstep(smooth, 0, 0.16);
