@@ -145,6 +145,16 @@ export function explorerContractUrl(contractId: string, explorerUrl = getNetwork
   return `${explorerUrl}/contract/${contractId}`;
 }
 
+/**
+ * The waytern-registry contract, when one is deployed for this network. WAYTERN_REGISTRY_CONTRACT_ID is tried before
+ * NEXT_PUBLIC_WAYTERN_REGISTRY_CONTRACT_ID. Anything that is not a Soroban contract id counts as not configured,
+ * so a typo can never break a page.
+ */
+export function getRegistryContractId(): string | null {
+  const candidates = [override("WAYTERN_REGISTRY_CONTRACT_ID"), override("NEXT_PUBLIC_WAYTERN_REGISTRY_CONTRACT_ID")];
+  return candidates.find((value): value is string => Boolean(value && /^C[A-Z2-7]{55}$/.test(value))) ?? null;
+}
+
 /** True when the server can ask Trustless Work for an unsigned escrow transaction. The key itself stays on the server. */
 export function isEscrowConfigured(): boolean {
   return Boolean(process.env.TRUSTLESS_WORK_API_KEY?.trim());

@@ -1,9 +1,11 @@
+import { after } from "next/server";
 import { z } from "zod";
 import { ESCROW_ACTIONS } from "@/lib/trustless/payloads";
 import { jsonError, parseBody, readJson } from "@/lib/api";
 import { getDb } from "@/lib/db/client";
 import { submitSignedAction } from "@/lib/domain/escrow-flow";
 import { liveSubmitDeps } from "@/lib/domain/live";
+import { recordSettlement } from "@/lib/domain/registry-recording";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +24,15 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       { sponsorshipId: id, action: body.action, signer: body.signer, signedXdr: body.signedXdr },
       liveSubmitDeps(),
     );
+    if (!result.idempotent && (body.action === "release" || body.action === "resolve")) {
+      // Best effort on chain receipt. It runs after the response and can never change the outcome.
+      const record = () => recordSettlement(getDb(), id);
+      try {
+        after(record);
+      } catch {
+        void record();
+      }
+    }
     return Response.json({
       idempotent: result.idempotent,
       hash: result.hash,

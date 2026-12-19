@@ -21,6 +21,8 @@ import { LocalDate } from "@/components/LocalDate";
 import { CampaignTabs } from "@/components/CampaignTabs";
 import { CampaignAttachments, CampaignGallery, CampaignVideo } from "@/components/CampaignStory";
 import { SpotPickButton } from "@/components/SpotPickButton";
+import { OnChainBadges } from "@/components/OnChainBadges";
+import { getRegistryReputation } from "@/lib/stellar/waytern-registry";
 import { DICT, LOCALE } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n-server";
 import { APP } from "@/lib/i18n-app";
@@ -66,6 +68,7 @@ export default async function CampaignPage({
   const campaign = await loadCampaign(getDb(), slug, liveProbe());
   if (!campaign) notFound();
   const network = getNetwork();
+  const creatorReputation = await getRegistryReputation(campaign.builderAddress);
   const fxSnapshot = await getCampaignFxSnapshot(getDb(), campaign.id).catch(() => null);
   const o = APP[lang].oracle;
   const travel = isTravel(campaign.category);
@@ -316,6 +319,7 @@ export default async function CampaignPage({
               {campaign.builderHasProfile ? <> · <a className="small" href={`/u/${campaign.builderAddress}`}>{t.viewProfile}</a></> : null}
             </div>
           </div>
+          <OnChainBadges data={creatorReputation} t={APP[lang].onchain} />
           {campaign.builder?.bio ? <p className="cp-bio">{campaign.builder.bio.length > 220 ? `${campaign.builder.bio.slice(0, 217).trimEnd()}...` : campaign.builder.bio}</p> : null}
           {campaign.builder ? <SocialPills links={campaign.builder.links} hint={t.opensNewTab} /> : null}
           <ShareButton url={shareUrl} title={campaign.title} />

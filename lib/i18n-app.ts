@@ -3,6 +3,27 @@ import type { Category, ProofType } from "@/lib/categories";
 export type Preset = { name: string; amount: string; condition: string; proof: ProofType };
 
 const en = {
+  onchain: {
+    title: "On-chain badges",
+    contract: "waytern-registry on Stellar Expert",
+    active: "On-chain reputation active",
+    activeHint: "The registry is live. This address has no recorded milestones yet.",
+    proven: "{n} milestones proven",
+    sponsored: "{n} spots sponsored",
+    noDisputes: "0 disputes in {n} milestones proven",
+    verifiedUsdc: "${amount} USDC verified",
+    badges: {
+      verified_creator: "Verified Creator",
+      zero_disputes: "Zero Disputes",
+      proven_track_record: "Proven Track Record",
+      verified_sponsor: "Verified Sponsor",
+      community_backer: "Community Backer",
+    },
+    registryTitle: "On-chain registry",
+    registryBody: "The waytern-registry contract records settled milestones, evidence hashes and the reputation badges you see on profiles. It never holds funds.",
+    registryContract: "Registry contract",
+    registryReceipts: "Receipts recorded",
+  },
   sign: {
     review: "Review before you sign",
     action: "Wallet steps",
@@ -978,6 +999,27 @@ const en = {
 export type AppDict = typeof en;
 
 const es: AppDict = {
+  onchain: {
+    title: "Insignias on-chain",
+    contract: "waytern-registry en Stellar Expert",
+    active: "Reputación on-chain activa",
+    activeHint: "El registro está activo. Esta dirección aún no tiene hitos registrados.",
+    proven: "{n} hitos comprobados",
+    sponsored: "{n} espacios patrocinados",
+    noDisputes: "0 disputas en {n} hitos comprobados",
+    verifiedUsdc: "${amount} USDC verificados",
+    badges: {
+      verified_creator: "Creador verificado",
+      zero_disputes: "Cero disputas",
+      proven_track_record: "Trayectoria comprobada",
+      verified_sponsor: "Patrocinador verificado",
+      community_backer: "Apoyo de la comunidad",
+    },
+    registryTitle: "Registro on-chain",
+    registryBody: "El contrato waytern-registry guarda los hitos liquidados, los hashes de evidencia y las insignias de reputación que ves en los perfiles. Nunca custodia fondos.",
+    registryContract: "Contrato del registro",
+    registryReceipts: "Recibos registrados",
+  },
   sign: {
     review: "Revisa antes de firmar",
     action: "Pasos en la wallet",

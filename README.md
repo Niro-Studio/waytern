@@ -282,7 +282,7 @@ Mainnet contracts are listed in the Mainnet reference above. Testnet contracts b
 
 ## Soroban contract: `waytern-registry`
 
-[`contracts/waytern-registry`](contracts/waytern-registry) is a small Soroban contract for on-chain sponsorship receipts, evidence hash attestation and creator and sponsor reputation. It complements the Trustless Work escrows and never custodies USDC. It comes with 62 Rust unit tests and its own CI job.
+[`contracts/waytern-registry`](contracts/waytern-registry) is a small Soroban contract for on-chain sponsorship receipts, evidence hash attestation and creator and sponsor reputation. It complements the Trustless Work escrows and never custodies USDC. It comes with 62 Rust unit tests and its own CI job. When `WAYTERN_REGISTRY_CONTRACT_ID` is set, the app reads it to show **On-Chain Badges** (Verified Creator, Zero Disputes, Proven Track Record, Verified Sponsor, Community Backer) on profiles, campaign creator cards and `/proof`.
 
 ```bash
 cargo test --manifest-path contracts/waytern-registry/Cargo.toml
@@ -320,6 +320,8 @@ Set these in the Vercel project settings (or your `.env` locally). Values below 
 | `PLATFORM_ADDRESS` | Yes | Public Stellar key of the platform. Receives the platform fee and is the default dispute resolver |
 | `PLATFORM_FEE_PERCENT` | No | Waytern platform fee in percent. `1` in production. Default `0` |
 | `OWNERSHIP_CHALLENGE_SECRET` | Yes on Mainnet | Secret that signs the wallet ownership challenge. At least 32 characters on Mainnet |
+| `WAYTERN_REGISTRY_CONTRACT_ID` | No | Deployed `waytern-registry` contract. Shows on-chain badges on profiles and `/proof`. `NEXT_PUBLIC_WAYTERN_REGISTRY_CONTRACT_ID` is accepted too. Unset hides them |
+| `WAYTERN_REGISTRY_RECORDER_SECRET` | No | Secret. A dedicated recorder key authorized in the registry. With it, each release and resolved dispute is also recorded on chain, best effort and never blocking |
 | `ADMIN_DISPUTES_SECRET` | Only for `/admin/disputes` | Secret that unlocks the internal disputes backoffice. If unset, the backoffice stays closed |
 | `DISPUTE_RESOLVER_ADDRESS` | No | Public key of the `disputeResolver`, if different from the platform |
 | `RESERVATION_TTL_SECONDS` | No | How long a reservation holds a spot. Default `900` |
