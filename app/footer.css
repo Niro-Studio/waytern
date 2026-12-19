@@ -1,5 +1,5 @@
 /* Site footer: white, small gradient isotipo, link columns, legal line, official gradient strip on top. */
-.site-foot { margin-top: 96px; background: #fff; color: #5b5f7a; font: 13px/1.6 var(--font-geist), var(--font-inter), system-ui, sans-serif; }
+.site-foot { margin-top: 96px; background: var(--surface); color: #5b5f7a; font: 13px/1.6 var(--font-geist), var(--font-inter), system-ui, sans-serif; }
 .foot-bar { height: 4px; background: linear-gradient(90deg, #303880 0%, #6f8fe6 10%, #e9e4ee 20%, #f6ebe2 28%, #ffa364 39%, #fd7118 50%, #ffa364 61%, #f6ebe2 72%, #e9e4ee 80%, #6f8fe6 90%, #303880 100%); background-size: 200% 100%; background-repeat: repeat-x; animation: foot-flow 8s linear infinite; }
 @keyframes foot-flow { from { background-position: 0 0; } to { background-position: 200% 0; } }
 @media (prefers-reduced-motion: reduce) { .foot-bar { animation: none; } }
@@ -7,13 +7,13 @@
 .foot-cols { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 32px; }
 .foot-mark { height: 24px; width: auto; display: block; }
 .foot-about { margin: 14px 0 0; max-width: 300px; }
-.site-foot h4 { margin: 0 0 14px; font: 500 12px/1 var(--font-geist-mono), ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: #0a1047; }
+.site-foot h4 { margin: 0 0 14px; font: 500 12px/1 var(--font-geist-mono), ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); }
 .site-foot ul { list-style: none; margin: 0; padding: 0; }
 .site-foot li { margin-bottom: 8px; }
 .site-foot a { color: #5b5f7a; text-decoration: none; }
-.site-foot a:hover { color: #0a1047; text-decoration: underline; text-underline-offset: 3px; }
+.site-foot a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 .site-foot a:focus-visible { outline: 3px solid #303880; outline-offset: 3px; }
-.foot-legal { margin-top: 40px; padding-top: 20px; border-top: 1px solid #e9eaf0; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.foot-legal { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .foot-net { font: 11px/1.5 var(--font-geist-mono), ui-monospace, monospace; letter-spacing: 0.02em; }
 @media (max-width: 760px) {
   .foot-cols { grid-template-columns: 1fr 1fr; }
