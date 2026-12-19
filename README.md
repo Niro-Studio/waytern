@@ -14,11 +14,30 @@
   <img alt="Languages: EN and ES" src="https://img.shields.io/badge/i18n-EN%20%7C%20ES-0A1047?style=for-the-badge" />
 </p>
 
-Built for **Build Your Bridge** and **Stellar Hacks: Full Orbit**.
+**Sponsor real creators, teams, and events in 3D, with USDC released on Stellar Mainnet only when proof is verified.**
 
-Waytern is not a generic milestone escrow. A sponsor sees what their support will look like in **3D** (a laptop, a suitcase, a t-shirt, a banner, a lanyard), picks a spot, and pays in **Circle USDC**. The money waits in a Soroban escrow on Stellar through Trustless Work and is released only after the sponsor approves the proof. Waytern never holds the funds and never signs for anyone.
+Waytern is an interactive 3D sponsorship marketplace. A sponsor picks a spot on a laptop, a suitcase, a t-shirt, a jacket, a banner or a lanyard and pays in **Circle USDC**. The money waits in a non-custodial Trustless Work escrow on **Stellar Mainnet** and is released to the creator only after the sponsor approves the proof. Waytern never holds the funds. Try it: [live app](https://demo-waytern.vercel.app/) · [Mainnet proof](https://demo-waytern.vercel.app/proof) · [`waytern-registry` on Stellar Expert](https://stellar.expert/explorer/public/contract/CBHWVXPDAVVGGKWR76XZIHXFEXU7G2BQNIMI6555NHFNKCW2SQNAUSYD).
 
-Live app: https://demo-waytern.vercel.app (alternate: https://waytern-preview.vercel.app). See also [ARCHITECTURE.md](ARCHITECTURE.md) and [SECURITY.md](SECURITY.md).
+Built for **Build Your Bridge** and **Stellar Hacks: Full Orbit**. Alternate app URL: https://waytern-preview.vercel.app. See also [ARCHITECTURE.md](ARCHITECTURE.md) and [SECURITY.md](SECURITY.md).
+
+## The Problem
+
+Creators, teams and events ask for sponsorship through informal payment links. Viral threads selling space on a laptop, a suitcase or a hoodie are the clearest example (one of them reached 10.4M views on X). The sponsor pays up front with no verifiable proof of delivery, and if something goes wrong there is no escrow and no transparent refund.
+
+## Who It Is For
+
+- **Creators, students, teams, athletes and event organizers** who fund a real goal by selling physical or visual spots.
+- **Brands and communities** that want sponsorship they can measure and that stays protected until proof is approved.
+
+The app is bilingual (EN and ES) and lets creators budget in local currency (`EUR`, `BRL`, `MXN`, `GBP`, `CAD`), always settled in `USDC`.
+
+## The Solution
+
+An interactive 3D marketplace (laptop, suitcase, t-shirt, jacket, banner, lanyard) backed by non-custodial **Trustless Work** escrows on Stellar Mainnet. **Reflector** oracles (CEX/DEX and Fiat FX, with a TWAP guard) price local currencies, disputes resolve on chain, and creator and sponsor reputation is verifiable through our own Soroban contract, [`waytern-registry`](contracts/waytern-registry/README.md).
+
+## Business Model
+
+Waytern takes a **1.0%** fee and the Trustless Work protocol takes **0.3%**, so **1.3%** in total on each completed release. Both are collected on chain at release, and Waytern never holds the funds. This split was proven on Mainnet: a release of `$1.00 USDC` paid `$0.987` to the creator, `$0.010` to Waytern and `$0.003` to Trustless Work.
 
 ## Verify on Stellar Mainnet in 2 Minutes
 
