@@ -38,6 +38,8 @@ export const campaigns = pgTable(
   galleryImages: jsonb("gallery_images").$type<string[]>().default([]),
   attachments: jsonb("attachments").$type<{ label: string; url: string }[]>().default([]),
   sponsorSurface: text("sponsor_surface"),
+  /** Normalised slot rectangles (0 to 1) inside the surface safe area, one per spot. Null uses the automatic grid. */
+  surfaceLayout: jsonb("surface_layout").$type<{ x: number; y: number; w: number; h: number }[] | null>(),
   eventName: text("event_name"),
   eventUrl: text("event_url"),
   location: text("location"),

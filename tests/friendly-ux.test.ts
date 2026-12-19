@@ -111,11 +111,11 @@ describe("proof types: several at once", () => {
 describe("duplicate milestone", () => {
   const base: MilestoneDraft = { name: "Equipment", priceUsdc: "100", releaseCondition: "Receipts shared", proofTypes: ["link", "photo"] };
 
-  it("inserts a copy right below with the same name, amount, condition and proof types", () => {
+  it("inserts a numbered copy right below with the same amount, condition and proof types", () => {
     const list = duplicateAt([base, { ...base, name: "Other" }], 0);
-    expect(list.map((item) => item.name)).toEqual(["Equipment", "Equipment", "Other"]);
-    expect(list[1]).toEqual(base);
-    expect(list[1]!.proofTypes).not.toBe(base.proofTypes);
+    expect(list.map((item) => item.name)).toEqual(["Equipment", "Other", "Equipment #2"]);
+    expect(list[2]).toMatchObject({ priceUsdc: "100", releaseCondition: "Receipts shared", proofTypes: ["link", "photo"] });
+    expect(list[2]!.proofTypes).not.toBe(base.proofTypes);
   });
 
   it("stops at ten milestones", () => {

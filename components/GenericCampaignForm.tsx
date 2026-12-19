@@ -5,7 +5,8 @@ import { DatePicker } from "@/components/DatePicker";
 import { ImageUploadField } from "@/components/ImageUploadField";
 import { ProofTypePicker } from "@/components/ProofTypePicker";
 import { SurfacePicker } from "@/components/SurfacePicker";
-import type { SponsorSurface } from "@/lib/sponsor-surface";
+import { SurfaceViewer } from "@/components/SponsorSurface";
+import type { Cell, SponsorSurface } from "@/lib/sponsor-surface";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { fill, useI18n } from "@/components/I18n";
@@ -18,7 +19,7 @@ import { SuccessCheck } from "@/components/SuccessCheck";
 import { useToast } from "@/components/Toast";
 import { connectFreighter, signOwnershipMessage } from "@/components/wallet";
 import { typeOfCategory, type Category } from "@/lib/categories";
-import { duplicateAt, firstGenericIssue, locateGenericError, type GenericDraft, type GenericIssue, type MilestoneDraft } from "@/lib/create-draft";
+import { duplicateAt, firstGenericIssue, identicalFrom, locateGenericError, type GenericDraft, type GenericIssue, type MilestoneDraft } from "@/lib/create-draft";
 import { DICT, LOCALE } from "@/lib/i18n";
 import { formatCents, readCents } from "@/lib/money";
 
@@ -51,6 +52,7 @@ export function GenericCampaignForm({
   const [coverUrl, setCoverUrl] = useState("");
   const [media, setMedia] = useState<CampaignMedia>(emptyMedia);
   const [surface, setSurface] = useState<SponsorSurface | null>(null);
+  const [layout, setLayout] = useState<Cell[] | null>(null);
   const [milestones, setMilestones] = useState<MilestoneDraft[]>(() =>
     app.presets[category].map((preset) => ({ name: preset.name, priceUsdc: preset.amount, releaseCondition: preset.condition, proofTypes: [preset.proof] })),
   );
@@ -141,6 +143,7 @@ export function GenericCampaignForm({
         coverUrl: coverUrl.trim() || undefined,
         ...mediaPayload(media),
         sponsorSurface: surface ?? undefined,
+        surfaceLayout: surface ? layout : undefined,
         spots: milestones.map((item) => ({
           name: item.name,
           priceUsdc: item.priceUsdc,
@@ -252,7 +255,7 @@ export function GenericCampaignForm({
         </div>
         <ImageUploadField kind="cover" label={t.cover} fieldName="coverUrl" value={coverUrl} onChange={setCoverUrl} invalid={invalid("coverUrl")} error={fieldError("coverUrl")} />
         <CampaignMediaFields value={media} onChange={setMedia} />
-        <SurfacePicker type={typeOfCategory(category)} value={surface} onChange={setSurface} />
+        <SurfacePicker type={typeOfCategory(category)} value={surface} onChange={setSurface} spots={milestones.map((item) => ({ name: item.name, priceUsdc: item.priceUsdc }))} layout={layout} onLayoutChange={setLayout} editable />
         <button type="button" className="btn primary" onClick={() => go(2)}>{t.continue}</button>
       </div>
       ) : null}
@@ -261,6 +264,27 @@ export function GenericCampaignForm({
       <div className="form-grid">
         <p className="mono" style={{ margin: 0 }}>{t.total}: ${total} USDC</p>
         <p className="small muted" style={{ margin: 0 }}>{t.suggested} {t.milestoneRange}</p>
+        <div className="spot-bulk">
+          <p><b>{t.quickFill}</b></p>
+          <p className="small muted">{t.quickFillHint}</p>
+          <div className="spot-bulk-row">
+            {[2, 4, 6].map((count) => (
+              <button
+                key={count}
+                type="button"
+                className="btn secondary sm"
+                disabled={count > 10}
+                onClick={() => {
+                  const template = milestones.find((item) => item.name.trim() && item.priceUsdc.trim()) ?? milestones[0]!;
+                  setMilestones(identicalFrom(template, count, 10));
+                  setLayout(null);
+                }}
+              >
+                {fill(t.quickFillN, { n: count })}
+              </button>
+            ))}
+          </div>
+        </div>
         {milestones.map((item, index) => (
           <div className="spot-draft ms-draft" key={index}>
             <b className="ms-n">{t.milestone.replace("{n}", String(index + 1))}</b>
@@ -283,16 +307,16 @@ export function GenericCampaignForm({
             <ProofTypePicker value={item.proofTypes} fieldName={`ms-${index}-proof`} onChange={(next) => update(index, { proofTypes: next })} error={fieldError(`ms-${index}-proof`)} />
             <div className="ms-tools">
               {milestones.length < 10 ? (
-                <button type="button" className="btn secondary sm" onClick={() => setMilestones((current) => duplicateAt(current, index))}>{t.duplicateMilestone}</button>
+                <button type="button" className="btn secondary sm" onClick={() => { setMilestones((current) => duplicateAt(current, index)); setLayout(null); }}>{t.duplicateSpot}</button>
               ) : null}
               {milestones.length > 1 ? (
-                <button type="button" className="btn secondary sm" onClick={() => setMilestones((current) => current.filter((_, i) => i !== index))}>{t.removeMilestone}</button>
+                <button type="button" className="btn secondary sm" onClick={() => { setMilestones((current) => current.filter((_, i) => i !== index)); setLayout(null); }}>{t.removeMilestone}</button>
               ) : null}
             </div>
           </div>
         ))}
         {milestones.length < 10 ? (
-          <button type="button" className="btn secondary" onClick={() => setMilestones((current) => [...current, { name: "", priceUsdc: "", releaseCondition: "", proofTypes: ["link"] }])}>{t.addMilestone}</button>
+          <button type="button" className="btn secondary" onClick={() => { setMilestones((current) => [...current, { name: "", priceUsdc: "", releaseCondition: "", proofTypes: ["link"] }]); setLayout(null); }}>{t.addMilestone}</button>
         ) : null}
         {fieldError("milestones")}
         <div className="row">
@@ -305,6 +329,7 @@ export function GenericCampaignForm({
       {step === 3 ? (
       <div className="form-grid">
         <StaggerList className="lp2-grid cl-preview"><CampaignTile card={preview} text={{ common, featured: DICT[lang].featured, locale: LOCALE[lang], goal: fill(t.goalLine, { amount: total }) }} /></StaggerList>
+        {surface !== null ? <SurfaceViewer surface={surface} spots={milestones.map((item) => ({ name: item.name.trim() || t.previewSpot, priceUsdc: formatCents(readCents(item.priceUsdc) ?? 0n) }))} layout={layout} onLayoutChange={setLayout} editable /> : null}
         <section className="rv-break" aria-label={t.breakdownTitle}>
           <h3>{t.breakdownTitle}</h3>
           <ul>

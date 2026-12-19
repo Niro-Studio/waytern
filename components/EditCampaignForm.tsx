@@ -5,13 +5,13 @@ import { DatePicker } from "@/components/DatePicker";
 import { ImageUploadField } from "@/components/ImageUploadField";
 import { ProofTypePicker } from "@/components/ProofTypePicker";
 import { SurfacePicker } from "@/components/SurfacePicker";
-import type { SponsorSurface } from "@/lib/sponsor-surface";
+import type { Cell, SponsorSurface } from "@/lib/sponsor-surface";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/components/I18n";
 import { useToast } from "@/components/Toast";
 import { isTravel, type ProofType } from "@/lib/categories";
-import { duplicateAt } from "@/lib/create-draft";
+import { duplicateAt, duplicateSpotAt } from "@/lib/create-draft";
 import type { CampaignView } from "@/lib/domain/queries";
 
 type Row = { name: string; priceUsdc: string; covers: string; sponsorGets: string; releaseCondition: string; proofTypes: ProofType[] };
@@ -47,6 +47,7 @@ export function EditCampaignForm({ campaign }: { campaign: CampaignView }) {
   const [evidenceUrl, setEvidenceUrl] = useState(campaign.evidenceUrl ?? "");
   const [releaseCondition, setReleaseCondition] = useState(campaign.releaseCondition ?? "");
   const [surface, setSurface] = useState<SponsorSurface | null>(campaign.sponsorSurface);
+  const [layout, setLayout] = useState<Cell[] | null>(campaign.surfaceLayout);
   const [budgetUsdc, setBudgetUsdc] = useState(campaign.budgetUsdc);
   const [rows, setRows] = useState<Row[]>(
     campaign.spots.map((spot) => ({
@@ -77,6 +78,7 @@ export function EditCampaignForm({ campaign }: { campaign: CampaignView }) {
       ? {
           builderName,
           sponsorSurface: surface,
+          surfaceLayout: surface ? layout : null,
           eventName: title,
           ...mediaPayload(media),
           eventUrl,
@@ -94,6 +96,7 @@ export function EditCampaignForm({ campaign }: { campaign: CampaignView }) {
           campaignType: campaign.campaignType,
           category: campaign.category,
           sponsorSurface: surface,
+          surfaceLayout: surface ? layout : null,
           builderName,
           title,
           ...mediaPayload(media),
@@ -174,7 +177,7 @@ export function EditCampaignForm({ campaign }: { campaign: CampaignView }) {
       {/* The current cover is previewed here for every campaign type and only changes if it is replaced or removed. */}
       <ImageUploadField kind="cover" label={m.coverUrl} value={coverUrl} onChange={setCoverUrl} />
       <CampaignMediaFields value={media} onChange={setMedia} />
-      {locked ? null : <SurfacePicker type={campaign.campaignType} value={surface} onChange={setSurface} />}
+      {locked ? null : <SurfacePicker type={campaign.campaignType} value={surface} onChange={setSurface} spots={rows.map((row) => ({ name: row.name, priceUsdc: row.priceUsdc }))} layout={layout} onLayoutChange={setLayout} editable />}
       {locked ? null : (
         <>
           {travel ? (
@@ -224,13 +227,13 @@ export function EditCampaignForm({ campaign }: { campaign: CampaignView }) {
                   </>
                 )}
                 <div className="ms-tools">
-                  {!travel && rows.length < 10 ? (
-                    <button type="button" className="btn secondary sm" onClick={() => setRows((current) => duplicateAt(current, index))}>
-                      {t.duplicateMilestone}
+                  {rows.length < (travel ? 12 : 10) ? (
+                    <button type="button" className="btn secondary sm" onClick={() => { setRows((current) => (travel ? duplicateSpotAt(current, index, 12) : duplicateAt(current, index))); setLayout(null); }}>
+                      {t.duplicateSpot}
                     </button>
                   ) : null}
                   {rows.length > 1 ? (
-                    <button type="button" className="btn secondary sm" onClick={() => setRows((current) => current.filter((_, i) => i !== index))}>
+                    <button type="button" className="btn secondary sm" onClick={() => { setRows((current) => current.filter((_, i) => i !== index)); setLayout(null); }}>
                       {travel ? t.removeSpot : t.removeMilestone}
                     </button>
                   ) : null}
@@ -241,7 +244,7 @@ export function EditCampaignForm({ campaign }: { campaign: CampaignView }) {
               <button
                 type="button"
                 className="btn secondary sm"
-                onClick={() => setRows((current) => [...current, { name: "", priceUsdc: "", covers: "", sponsorGets: "", releaseCondition: "", proofTypes: ["link"] }])}
+                onClick={() => { setRows((current) => [...current, { name: "", priceUsdc: "", covers: "", sponsorGets: "", releaseCondition: "", proofTypes: ["link"] }]); setLayout(null); }}
               >
                 {travel ? t.addSpot : t.addMilestone}
               </button>

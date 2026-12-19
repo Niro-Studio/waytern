@@ -38,9 +38,9 @@ Every campaign is either **Individual** (a person funds a concrete goal) or **Co
 
 Creators who do not find a fitting category can pick **Other** (`Otros` in Spanish) under either type and still get suggested milestones.
 
-### Interactive 3D sponsor surfaces
+### Photoreal sponsor surfaces
 
-A sponsor can see what their support looks like before paying. Waytern renders the sponsor surface in 3D with **Three.js**: a **laptop**, a **suitcase**, a **t-shirt**, a **jacket**, a **banner**, and a **lanyard**. Drag to rotate, pick a spot on the object, and your logo lands on it. A live 3D preview also runs while a creator builds the campaign, so they see the result before publishing. A flat fallback is used on devices that cannot run WebGL.
+A sponsor can see what their support looks like before paying. Waytern shows a studio photo of a **laptop**, **suitcase**, **t-shirt**, **jacket**, **banner**, or **lanyard**, with each spot as a sticker or patch on the printable area. Pick an open place on the object and the live logo preview lands on it. Creators can edit the layout, duplicate identical spots, and the saved arrangement appears on the public campaign page.
 
 ### Local-currency budgeting (Reflector Fiat FX)
 
@@ -81,7 +81,7 @@ Two fees are taken from the amount of each release, and both are visible on chai
 flowchart LR
   subgraph Browser["Browser"]
     UI["Next.js App Router"]
-    V3D["Three.js 3D viewer"]
+    V3D["Studio surface preview"]
     W["Stellar Wallets Kit / Freighter"]
   end
 

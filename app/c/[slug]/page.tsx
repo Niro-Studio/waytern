@@ -348,6 +348,7 @@ export default async function CampaignPage({
             <SponsorSurface
               slug={campaign.slug}
               surface={campaign.sponsorSurface}
+              layout={campaign.surfaceLayout}
               spots={campaign.spots.map((spot) => ({
                 id: spot.id,
                 name: spot.name,
