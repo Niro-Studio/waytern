@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
+import type { CaseGroup } from "@/lib/i18n";
 import { HeroCanvas } from "@/components/landing/HeroCanvas";
 import { SplitText, TiltedCard } from "@/components/landing/motion";
 import type { Dict } from "@/lib/i18n";
@@ -71,6 +72,70 @@ const ICONS = {
   views: "M3 20V10m6 10V4m6 16v-7m6 7V8",
 } as const;
 const METRICS = ["replies", "reposts", "quotes", "likes", "views"] as const;
+
+const GROUPS: CaseGroup[] = ["suitcase", "laptop", "apparel", "travel"];
+
+function CasesModal({ catalog, onClose }: { catalog: Dict["hero"]["catalog"]; onClose: () => void }) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const [group, setGroup] = useState<CaseGroup | "all">("all");
+  const items = group === "all" ? catalog.items : catalog.items.filter((item) => item.group === group);
+  const closeRefStable = useRef(onClose);
+  closeRefStable.current = onClose;
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeRefStable.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, []);
+  return (
+    <div className="tf-modal" role="presentation" onClick={onClose}>
+      <div
+        className="tf-modal-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="tf-cases-title"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <header className="tf-modal-head">
+          <h2 id="tf-cases-title">{catalog.title}</h2>
+          <button ref={closeRef} type="button" className="tf-modal-x" onClick={onClose}>{catalog.close}</button>
+        </header>
+        <div className="tf-filters" role="group" aria-label={catalog.filters}>
+          <button type="button" aria-pressed={group === "all"} onClick={() => setGroup("all")}>{catalog.all}</button>
+          {GROUPS.map((key) => (
+            <button key={key} type="button" aria-pressed={group === key} onClick={() => setGroup(key)}>{catalog.groups[key]}</button>
+          ))}
+        </div>
+        <ul className="tf-modal-grid">
+          {items.map((item) => (
+            <li key={item.url} className="tf-case">
+              <header>
+                <span className="tf-avatar" aria-hidden="true">{item.handle.replace("@", "").slice(0, 2).toUpperCase()}</span>
+                <span>
+                  <strong>{item.handle}</strong>
+                  <span>{[catalog.groups[item.group], item.place].filter(Boolean).join(" · ")}</span>
+                </span>
+              </header>
+              <p>{item.body}</p>
+              <footer>
+                <span>{item.stat}</span>
+                <a href={item.url} target="_blank" rel="noopener noreferrer">{catalog.view}</a>
+              </footer>
+            </li>
+          ))}
+        </ul>
+        <a className="tf-modal-explore" href="/campaigns">{catalog.explore}</a>
+      </div>
+    </div>
+  );
+}
 
 /** A real public post beside the flight. The card links to the original post. */
 function PostCard({ post }: { post: PostData }) {
@@ -186,6 +251,16 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
   // The intro cover (IntroCover) hides the page while the scene loads. The copy waits for its "reveal"
   // so the headline animation plays when the cover lifts. A cap keeps the page usable without the cover.
   const [ready, setReady] = useState(false);
+  const [casesOpen, setCasesOpen] = useState(false);
+  const moreRef = useRef<HTMLButtonElement>(null);
+  const casesWereOpen = useRef(false);
+  useEffect(() => {
+    if (casesOpen) {
+      casesWereOpen.current = true;
+      return;
+    }
+    if (casesWereOpen.current) moreRef.current?.focus();
+  }, [casesOpen]);
   useEffect(() => {
     const w = window as unknown as { __tfReveal?: boolean };
     if (w.__tfReveal) setReady(true);
@@ -236,7 +311,7 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
             </div>
           ))}
         </div>
-        <a className="tf-more" href="/campaigns">{story.problem.more}</a>
+        <button ref={moreRef} type="button" className="tf-more" onClick={() => setCasesOpen(true)}>{story.problem.more}</button>
       </div>
     </>
   );
@@ -264,6 +339,7 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
         </div>
       </section>
       {band}
+      {casesOpen ? <CasesModal catalog={t.catalog} onClose={() => setCasesOpen(false)} /> : null}
       </>
     );
   }
@@ -291,6 +367,7 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
       </div>
     </section>
     {band}
+    {casesOpen ? <CasesModal catalog={t.catalog} onClose={() => setCasesOpen(false)} /> : null}
     </>
   );
 }

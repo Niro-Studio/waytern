@@ -330,7 +330,7 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 
 /* Real posts stacked in a clear lane, beside the flow and clear of the tern. */
 .tf-posts { display: grid; gap: 12px; margin-top: 4px; }
-.tf-more { justify-self: start; margin-top: 4px; color: #fff; font-size: 15px; font-weight: 600; text-decoration: none; border-bottom: 1px solid rgba(255, 255, 255, 0.75); padding-bottom: 1px; }
+.tf-more { justify-self: start; margin-top: 4px; color: #fff; font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; background: none; border: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.75); padding: 0 0 1px; cursor: pointer; }
 .tf-more:hover { border-bottom-color: var(--sandy-brown); }
 .tf-more:focus-visible { outline: 3px solid var(--sandy-brown); outline-offset: 4px; }
 .tf-float { width: 100%; animation: tf-bob 7s ease-in-out infinite; }
@@ -420,3 +420,30 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 @keyframes intro-float { to { transform: translateY(-6px); } }
 @keyframes intro-breathe { from { opacity: 0.45; transform: scale(0.92); } to { opacity: 1; transform: scale(1.05); } }
 @media (prefers-reduced-motion: reduce) { .intro-glow, .intro-mark { animation: none; } .intro-cover { transition-duration: 0.2s; } }
+
+.tf-modal { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: end center; padding: 18px 14px; background: rgba(10, 16, 71, 0.62); }
+.tf-modal-panel { width: min(1040px, 100%); max-height: min(88vh, 860px); overflow: auto; background: #fff; color: #0a1047; border-radius: 24px; padding: 22px 22px 18px; box-shadow: 0 32px 80px -28px rgba(10, 16, 71, 0.55); }
+.tf-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; position: sticky; top: -22px; z-index: 1; margin: -22px -22px 0; padding: 18px 22px 12px; background: #fff; }
+.tf-modal-head h2 { margin: 0; font-size: clamp(1.6rem, 2.4vw, 2rem); font-weight: 500; letter-spacing: -0.03em; }
+.tf-modal-x { border: 1px solid #e4e2ee; background: #fff; color: #0a1047; border-radius: 999px; min-height: 40px; padding: 0 16px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.tf-modal-x:hover { border-color: #303880; }
+.tf-modal-x:focus-visible, .tf-filters button:focus-visible, .tf-case a:focus-visible, .tf-modal-explore:focus-visible { outline: 3px solid #ffa364; outline-offset: 3px; }
+.tf-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 14px; }
+.tf-filters button { border: 1px solid #e4e2ee; background: #f6e9e0; color: #0a1047; border-radius: 999px; min-height: 36px; padding: 0 14px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.tf-filters button[aria-pressed="true"] { background: #0a1047; border-color: #0a1047; color: #fff; }
+.tf-modal-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.tf-case { display: grid; gap: 8px; align-content: start; padding: 14px; border-radius: 16px; border: 1px solid #e6e4ee; background: #fff; }
+.tf-case header { display: flex; gap: 10px; align-items: center; }
+.tf-case header span span { display: block; color: #5c6288; font-size: 12px; }
+.tf-case header strong { font-size: 15px; }
+.tf-case p { margin: 0; font-size: 14px; line-height: 1.45; }
+.tf-case footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: auto; }
+.tf-case footer span { color: #303880; font-size: 12px; font-weight: 600; }
+.tf-case footer a { color: #fd7118; font-size: 13px; font-weight: 600; text-decoration: none; }
+.tf-case footer a:hover { text-decoration: underline; }
+.tf-modal-explore { display: inline-flex; margin-top: 16px; min-height: 42px; align-items: center; padding: 0 16px; border-radius: 999px; background: #0a1047; color: #fff; text-decoration: none; font-size: 14px; font-weight: 600; }
+.tf-modal-explore:hover { background: #151c63; }
+@media (max-width: 640px) {
+  .tf-modal { padding: 0; place-items: end stretch; }
+  .tf-modal-panel { max-height: 92vh; border-radius: 22px 22px 0 0; }
+}
