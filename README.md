@@ -1,27 +1,54 @@
+[![CI](https://github.com/WayTern-Labs/waytern/actions/workflows/ci.yml/badge.svg)](https://github.com/WayTern-Labs/waytern/actions/workflows/ci.yml)
+
 <p align="center">
   <img src="docs/banner.png" alt="Waytern" width="100%" />
 </p>
 
 <p align="center">
-  <b>Sponsor real people, trips, and projects. Backed by milestone escrows and live FX conversion on Stellar.</b>
+  <b>The interactive 3D sponsorship marketplace for creators, teams, and events on Stellar Mainnet.</b>
 </p>
 
 <p align="center">
   <img alt="Network: Stellar Mainnet (USDC)" src="https://img.shields.io/badge/Stellar%20Mainnet-USDC-303880?style=for-the-badge&logo=stellar&logoColor=white" />
-  <img alt="Tests: 235 passing" src="https://img.shields.io/badge/tests-235%20passing-FD7118?style=for-the-badge" />
+  <img alt="Tests: 243 passing" src="https://img.shields.io/badge/tests-243%20passing-FD7118?style=for-the-badge" />
   <img alt="Languages: EN and ES" src="https://img.shields.io/badge/i18n-EN%20%7C%20ES-0A1047?style=for-the-badge" />
 </p>
 
 Built for **Build Your Bridge** and **Stellar Hacks: Full Orbit**.
 
-## Live demo
+Waytern is not a generic milestone escrow. A sponsor sees what their support will look like in **3D** (a laptop, a suitcase, a t-shirt, a banner, a lanyard), picks a spot, and pays in **Circle USDC**. The money waits in a Soroban escrow on Stellar through Trustless Work and is released only after the sponsor approves the proof. Waytern never holds the funds and never signs for anyone.
 
-| Environment | URL |
-| --- | --- |
-| Live Mainnet app | https://demo-waytern.vercel.app |
-| Live Mainnet app (alternate) | https://waytern-preview.vercel.app |
+Live app: https://demo-waytern.vercel.app (alternate: https://waytern-preview.vercel.app). See also [ARCHITECTURE.md](ARCHITECTURE.md) and [SECURITY.md](SECURITY.md).
 
-Both run on **Stellar Mainnet** (`Public Global Stellar Network ; September 2015`) with Circle USDC. The software is unaudited, so use small amounts. Testnet with test USDC is used for local development and for branch previews.
+## Verify on Stellar Mainnet in 2 Minutes
+
+Everything below is real and public. Open each link in Stellar Expert. The same list lives in the app at [`/proof`](https://demo-waytern.vercel.app/proof), in English and Spanish.
+
+1. **Full release lifecycle, with the 1% + 0.3% fee split.** Contract [`CCRQROZXK624B3BNX6TU7TXIIKH2LZTHT4UNYMPM3J66Y4QIMORDXXAS`](https://stellar.expert/explorer/public/contract/CCRQROZXK624B3BNX6TU7TXIIKH2LZTHT4UNYMPM3J66Y4QIMORDXXAS), release transaction [`d2f16a67...cae30c0`](https://stellar.expert/explorer/public/tx/d2f16a676ec237f063628d2724cc5ce7f23033a6f6e1434c352c74175cae30c0).
+2. **On-chain dispute resolution (refund to the sponsor).** Contract [`CCSU2V3C7HKYUMTU7JANECQ6HPWDWGMJVA6IMY2Y44D5AIXO66KQ46WA`](https://stellar.expert/explorer/public/contract/CCSU2V3C7HKYUMTU7JANECQ6HPWDWGMJVA6IMY2Y44D5AIXO66KQ46WA), resolution transaction [`17b39a2c...d470e3f7`](https://stellar.expert/explorer/public/tx/17b39a2c64c70bc7abf8850c5035015fc8795693d79d0d8d36da5f62d470e3f7).
+3. **Circle USDC (SAC).** [`CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75`](https://stellar.expert/explorer/public/contract/CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75).
+4. **Reflector Mainnet oracles.** External CEX/DEX [`CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN`](https://stellar.expert/explorer/public/contract/CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN) and Fiat FX [`CBKGPWGKSKZF52CFHMTRR23TBWTPMRDIYZ4O2P5VS65BMHYH4DXMCJZC`](https://stellar.expert/explorer/public/contract/CBKGPWGKSKZF52CFHMTRR23TBWTPMRDIYZ4O2P5VS65BMHYH4DXMCJZC).
+
+Fees on every release: a **1% platform fee** and a **0.3% Trustless Work protocol fee**. The software is unaudited, so use small amounts.
+
+## Run it locally
+
+Requirements: Node 22+, pnpm 10, Postgres 16 (or `docker compose up -d postgres`).
+
+```bash
+pnpm install --frozen-lockfile
+cp .env.example .env     # defaults to Testnet. Fill PLATFORM_ADDRESS (a public key) at least
+pnpm db:migrate
+pnpm dev                 # http://localhost:3000
+```
+
+Check your work with the same three commands CI runs:
+
+```bash
+pnpm typecheck && pnpm test && pnpm build
+```
+
+Environment variables are listed [below](#environment-variables).
 
 ## What Waytern is
 
@@ -265,16 +292,7 @@ Mainnet contracts are listed in the Mainnet reference above. Testnet contracts b
 - **Tests**: Vitest
 - **Hosting**: Vercel
 
-## Run it locally
-
-Requirements: Node 22+, pnpm 10, Postgres 16.
-
-```bash
-pnpm install
-cp .env.example .env        # then fill in the values below
-pnpm db:migrate
-pnpm dev                    # http://localhost:3000
-```
+## Local setup details
 
 Local development defaults to **Testnet** (`STELLAR_NETWORK=testnet`) with test USDC. Optional: `pnpm db:seed` inserts one labeled example campaign (testnet only).
 
@@ -304,7 +322,7 @@ See `.env.example` for the full list.
 
 ```bash
 pnpm typecheck
-pnpm test        # 235 passing Vitest tests
+pnpm test        # 243 passing Vitest tests
 pnpm build
 ```
 
@@ -312,7 +330,7 @@ pnpm build
 
 ## Security
 
-This code is not audited. Waytern does not custody funds and does not promise refunds beyond what a dispute resolver decides. The server never signs a user transaction and never stores a wallet secret.
+See [SECURITY.md](SECURITY.md) for the pre-mainnet checklist and how to report a vulnerability. This code is not audited. Waytern does not custody funds and does not promise refunds beyond what a dispute resolver decides. The server never signs a user transaction and never stores a wallet secret.
 
 ## Team
 

@@ -2,6 +2,7 @@ import type { Lang } from "@/lib/i18n";
 
 /** Spanish text for the validation and API messages the forms can show. Unknown messages stay as they are. */
 const ES: Record<string, string> = {
+  "Too many requests. Wait a moment and try again.": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
   "Sign in with your wallet to do this.": "Inicia sesión con tu wallet para hacer esto.",
   "Only the builder who created this campaign can change it.": "Solo quien creó esta campaña puede cambiarla.",
   "This campaign was cancelled, so it cannot be sponsored.": "Esta campaña fue cancelada, así que no se puede patrocinar.",
