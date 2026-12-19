@@ -19,7 +19,8 @@ Built for **Build Your Bridge** and **Stellar Hacks: Full Orbit**.
 | Environment | URL |
 | --- | --- |
 | Preview (active branch) | https://waytern-preview-git-claude-serene-sagan-6rtg0d-cbiuxs-projects.vercel.app/ |
-| Production | https://waytern-preview.vercel.app/ |
+| Production | https://demo-waytern.vercel.app/ |
+| Production (also live) | https://waytern-preview.vercel.app/ |
 
 Production runs on **Stellar Mainnet** with Circle USDC (unaudited software; use small amounts). Preview branches run on **Stellar Testnet** with test USDC.
 
