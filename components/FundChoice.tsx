@@ -1,7 +1,7 @@
 "use client";
 
 import { ImageUploadField } from "@/components/ImageUploadField";
-import { useSponsorPrefill } from "@/components/Session";
+import { useSponsorPrefill, useActingAddress } from "@/components/Session";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -108,7 +108,7 @@ function FundAllDesk({
   const d = t.desk;
   const toast = useToast();
   const full = campaign.fullFunding;
-  const [address, setAddress] = useState<string | null>(null);
+  const [address, setAddress] = useActingAddress();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ code?: string; message: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);

@@ -2,7 +2,7 @@
 
 import { ImageUploadField } from "@/components/ImageUploadField";
 import { useSurfacePreviewSetter } from "@/components/SponsorSurface";
-import { useSponsorPrefill } from "@/components/Session";
+import { useSponsorPrefill, useActingAddress } from "@/components/Session";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SpotIcon } from "@/components/icons";
@@ -47,7 +47,7 @@ export function SpotDesk({
   const toast = useToast();
   const travel = isTravel(campaign.category);
   const conditionText = spot.releaseCondition ?? campaign.releaseCondition ?? "";
-  const [address, setAddress] = useState<string | null>(null);
+  const [address, setAddress] = useActingAddress();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ code?: string; message: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -64,6 +64,8 @@ export function SpotDesk({
   const [hashes, setHashes] = useState<{ action: string; hash: string; explorerUrl: string }[]>([]);
 
   const sponsorship = spot.sponsorship;
+  // Only an open spot is a sponsoring offer. Once funded, approved, released or disputed it shows its status instead.
+  const open = spot.status === "available" || spot.status === "pending";
   const transactionRows = useMemo(() => {
     const rows = [
       ...hashes,
@@ -198,8 +200,8 @@ export function SpotDesk({
 
   return (
     <section className="box stack">
-      <h3>{travel ? d.title : d.titleMilestone}</h3>
-      <p className="small muted" style={{ margin: 0 }}>{travel ? d.sub : d.subOther}</p>
+      <h3>{open ? (travel ? d.title : d.titleMilestone) : travel ? d.statusTitle : d.statusTitleMilestone}</h3>
+      {open ? <p className="small muted" style={{ margin: 0 }}>{travel ? d.sub : d.subOther}</p> : null}
       <div className="pills">
         <span className={`chip ${tone}`}>{t.campaign.ms[spot.milestone] ?? spot.status}</span>
         {inWholeCampaign ? <span className="chip example">{t.campaign.fullCampaign}</span> : null}
@@ -215,25 +217,43 @@ export function SpotDesk({
       </div>
       <XlmEquivalent usdc={spot.priceUsdc} className="xlm-row" />
       {travel ? <p className="gets">{d.sponsorGets} {spot.sponsorGets}</p> : <p className="gets">{conditionText}</p>}
-      <p className="fine" style={{ marginTop: 0 }}>{travel ? d.recognition : d.recognitionOther}</p>
-      <StepsCompact
-        aria={d.stepsAria}
-        now={stepNow}
-        steps={[
-          [d.step1, fill(d.step1Sub, { network: network.name })],
-          [d.step2, fill(d.step2Sub, { amount: `$${spot.priceUsdc}`, asset: `${network.name === "testnet" ? d.step2Test : ""}${network.usdcCode}` })],
-          [d.step3, d.step3Sub],
-        ]}
-      />
+      {open ? <p className="fine" style={{ marginTop: 0 }}>{travel ? d.recognition : d.recognitionOther}</p> : null}
+      {open ? (
+        <StepsCompact
+          aria={d.stepsAria}
+          now={stepNow}
+          steps={[
+            [d.step1, fill(d.step1Sub, { network: network.name })],
+            [d.step2, fill(d.step2Sub, { amount: `$${spot.priceUsdc}`, asset: `${network.name === "testnet" ? d.step2Test : ""}${network.usdcCode}` })],
+            [d.step3, d.step3Sub],
+          ]}
+        />
+      ) : null}
 
-      {!escrowConfigured ? <p className="info">{d.previewClosed}</p> : null}
+      {spot.pastResolutions.length > 0 ? (
+        <div className="ms-history" role="note">
+          <h4 className="block-title">{d.pastTitle}</h4>
+          {spot.pastResolutions.map((past) => {
+            const [before, after] = (past.resolution === "refund" ? d.pastRefund : d.pastRelease).split("{date}");
+            return (
+              <p className="small" key={`${past.resolvedAt}-${past.resolution}`}>
+                {before}<LocalDate iso={past.resolvedAt} locale={locale} />{after}
+                {past.disputeReason ? <> {d.pastReason}: <i>{past.disputeReason}</i>.</> : null}
+                {past.txUrl ? <> <a href={past.txUrl} target="_blank" rel="noopener noreferrer">{d.pastTx}</a></> : null}
+              </p>
+            );
+          })}
+        </div>
+      ) : null}
 
-      {!address ? (
+      {open && !escrowConfigured ? <p className="info">{d.previewClosed}</p> : null}
+
+      {!address && open ? (
         <div className="stack">
           <button type="button" className="btn primary lg block" onClick={connect}>{d.connectSponsor}</button>
           <InstallFreighter />
         </div>
-      ) : <p className="mono">{d.connected} {shortAddress(address)}</p>}
+      ) : address ? <p className="mono">{d.connected} {shortAddress(address)}</p> : null}
 
       {address && spot.status === "available" ? (
         <div className="form-grid">
@@ -263,7 +283,7 @@ export function SpotDesk({
       ) : null}
 
       {address && (spot.status === "funded" || spot.status === "approved") ? (
-        <p className="small">{d.held}{transactionRows[0] ? <> · <a className="hash" href={transactionRows[0].explorerUrl}>{transactionRows[0].hash.slice(0, 4)}…{transactionRows[0].hash.slice(-4)}</a></> : null}</p>
+        <p className="small">{d.held}{transactionRows[0] ? <> · <a className="hash" href={transactionRows[0].explorerUrl} target="_blank" rel="noopener noreferrer">{transactionRows[0].hash.slice(0, 4)}…{transactionRows[0].hash.slice(-4)}</a></> : null}</p>
       ) : null}
 
       {address && isSponsor && !inWholeCampaign && spot.status === "pending" ? (
@@ -302,7 +322,7 @@ export function SpotDesk({
             <div>
               <div className="eyebrow">{t.campaign.proofFrom}</div>
               <p>
-                <a href={sponsorship.evidenceUrl} target="_blank" rel="noreferrer">{t.campaign.openProof}</a>
+                <a href={sponsorship.evidenceUrl} target="_blank" rel="noopener noreferrer">{t.campaign.openProof}</a>
                 <span className="small muted mono"> {sponsorship.evidenceUrl.replace(/^https?:\/\//, "").slice(0, 48)}</span>
               </p>
               {sponsorship.evidenceNote ? <p className="small"><b>{t.campaign.builderNote}:</b> {sponsorship.evidenceNote}</p> : null}
@@ -437,7 +457,7 @@ export function SpotDesk({
           {transactionRows.map((tx) => (
             <li key={tx.hash}>
               <span>{tx.action}</span>{" "}
-              <a className="hash" href={tx.explorerUrl} target="_blank" rel="noreferrer" title={d.explorerTx}>{tx.hash.slice(0, 10)}…{tx.hash.slice(-6)}</a>
+              <a className="hash" href={tx.explorerUrl} target="_blank" rel="noopener noreferrer" title={d.explorerTx}>{tx.hash.slice(0, 10)}…{tx.hash.slice(-6)}</a>
             </li>
           ))}
         </ul>

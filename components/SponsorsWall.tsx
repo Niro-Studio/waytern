@@ -34,7 +34,7 @@ export function SponsorsWall({ entries, explorerBase, isExample }: { entries: Wa
                 viewport={{ once: true, margin: "-40px" }}
                 transition={{ duration: 0.35, delay: Math.min(index, 4) * 0.06 }}
               >
-                <a className="bw-who" href={href} {...(profileHref ? {} : { target: "_blank", rel: "noreferrer" })}>
+                <a className="bw-who" href={href} {...(profileHref ? {} : { target: "_blank", rel: "noopener noreferrer" })}>
                   {entry.logoUrl ? <img src={entry.logoUrl} alt="" /> : <span className="avatar">{initials(name)}</span>}
                   <span>
                     <b className={entry.name ? undefined : "hash"}>{name}</b>

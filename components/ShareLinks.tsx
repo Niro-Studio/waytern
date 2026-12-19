@@ -27,6 +27,8 @@ export function ShareLinks({ url, text }: { url: string; text: string }) {
       <a
         className="btn secondary sm"
         href={xIntentUrl(link, text)}
+        target="_blank"
+        rel="noopener noreferrer"
       >
         {t.campaign.shareX}
       </a>

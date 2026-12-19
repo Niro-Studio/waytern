@@ -90,7 +90,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <div>
                 <h4>{t.footer.project}</h4>
                 <ul>
-                  <li><a href="https://github.com/WayTern-Labs/waytern">{t.footer.github}</a></li>
+                  <li><a href="https://github.com/WayTern-Labs/waytern" target="_blank" rel="noopener noreferrer">{t.footer.github}</a></li>
                 </ul>
               </div>
             </div>

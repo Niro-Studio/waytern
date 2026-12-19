@@ -114,7 +114,7 @@ export function CurrencySwitcher() {
           </span>
           {isFeedStale ? <span className="cur-warn" role="status">{o.stale}</span> : null}
           {feed.volatile ? <span className="cur-warn" role="status">{o.volatile}</span> : null}
-          {contractUrl ? <a className="cur-link" href={contractUrl} target="_blank" rel="noreferrer">{o.contractLink}</a> : null}
+          {contractUrl ? <a className="cur-link" href={contractUrl} target="_blank" rel="noopener noreferrer">{o.contractLink}</a> : null}
         </div>
       ) : null}
       {currency !== "USDC" ? <p className="fine cur-note">{o.settleNote}</p> : null}

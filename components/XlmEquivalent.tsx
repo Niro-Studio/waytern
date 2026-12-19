@@ -31,7 +31,7 @@ export function XlmEquivalent({ usdc, className }: { usdc: string; className?: s
         className="xlm-badge"
         href={prices.cexExplorerUrl}
         target="_blank"
-        rel="noreferrer"
+        rel="noopener noreferrer"
         title={t.oracle.title}
       >
         <i aria-hidden="true" />

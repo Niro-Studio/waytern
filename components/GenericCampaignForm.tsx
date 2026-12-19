@@ -6,6 +6,7 @@ import type { SponsorSurface } from "@/lib/sponsor-surface";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { fill, useI18n } from "@/components/I18n";
+import { useActingAddress } from "@/components/Session";
 import { InstallFreighter } from "@/components/InstallFreighter";
 import { CampaignTile } from "@/components/landing/CampaignTile";
 import { StaggerList } from "@/components/landing/motion";
@@ -50,7 +51,7 @@ export function GenericCampaignForm({
   const [milestones, setMilestones] = useState<MilestoneDraft[]>(() =>
     app.presets[category].map((preset) => ({ name: preset.name, priceUsdc: preset.amount, releaseCondition: preset.condition, proofType: preset.proof })),
   );
-  const [address, setAddress] = useState<string | null>(null);
+  const [address, setAddress] = useActingAddress();
   const [error, setError] = useState<string | null>(null);
   const [focusField, setFocusField] = useState<string | null>(null);
   const [focusTick, setFocusTick] = useState(0);

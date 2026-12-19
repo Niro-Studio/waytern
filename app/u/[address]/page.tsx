@@ -42,9 +42,9 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
           {profile ? <span className="chip">{p.roles[profile.role]}</span> : <p className="muted">{p.notFoundBody}</p>}
           {profile?.bio ? <p>{profile.bio}</p> : null}
           <p className="small">
-            <a className="hash" href={explorerAccountUrl(address)} target="_blank" rel="noreferrer" title={address}>{shortAddress(address)}</a>
-            {profile?.websiteUrl ? <> · <a href={profile.websiteUrl} target="_blank" rel="noreferrer noopener">{profile.websiteUrl.replace(/^https:\/\//, "")}</a></> : null}
-            {profile?.xHandle ? <> · <a href={`https://x.com/${profile.xHandle}`} target="_blank" rel="noreferrer noopener">@{profile.xHandle}</a></> : null}
+            <a className="hash" href={explorerAccountUrl(address)} target="_blank" rel="noopener noreferrer" title={address}>{shortAddress(address)}</a>
+            {profile?.websiteUrl ? <> · <a href={profile.websiteUrl} target="_blank" rel="noopener noreferrer">{profile.websiteUrl.replace(/^https:\/\//, "")}</a></> : null}
+            {profile?.xHandle ? <> · <a href={`https://x.com/${profile.xHandle}`} target="_blank" rel="noopener noreferrer">@{profile.xHandle}</a></> : null}
           </p>
         </div>
       </section>
@@ -74,7 +74,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
                 <div className="card acc-card" key={item.id}>
                   <a href={`/c/${item.campaignSlug}`}><b>{item.campaignTitle}</b></a>
                   <div className="small">{item.spotName} · <span className="mono">${item.priceUsdc} USDC</span></div>
-                  {item.txUrl ? <a className="small" href={item.txUrl} target="_blank" rel="noreferrer">{p.viewTx}</a> : null}
+                  {item.txUrl ? <a className="small" href={item.txUrl} target="_blank" rel="noopener noreferrer">{p.viewTx}</a> : null}
                 </div>
               ))}
             </div>

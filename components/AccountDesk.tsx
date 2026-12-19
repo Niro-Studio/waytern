@@ -34,6 +34,20 @@ type AccountPayload = {
     eventName: string;
     disputeReason: string | null;
   }[];
+  totalSponsoredUsdc: string;
+  disputes: {
+    id: string;
+    campaignSlug: string;
+    spotId: string;
+    eventName: string;
+    spotName: string;
+    priceUsdc: string;
+    disputeReason: string | null;
+    status: "open" | "refunded" | "released";
+    role: "sponsor" | "creator";
+    txUrl: string | null;
+    disputedAt: string | null;
+  }[];
   sponsorships: {
     id: string;
     status: string;
@@ -185,6 +199,12 @@ export function AccountDesk({ networkName }: { networkName: "testnet" | "mainnet
               <dt>{a.summarySponsored}</dt>
               <dd><CountUp value={data.sponsorships.length} locale={locale} /></dd>
             </div>
+            {data.sponsorships.length > 0 ? (
+              <div>
+                <dt>{a.summaryTotalSponsored}</dt>
+                <dd><CountUp value={Number(data.totalSponsoredUsdc)} prefix="$" decimals={2} locale={locale} /> <small>USDC</small></dd>
+              </div>
+            ) : null}
           </dl>
 
           <section className="acc-section" aria-labelledby="acc-campaigns">
@@ -264,6 +284,33 @@ export function AccountDesk({ networkName }: { networkName: "testnet" | "mainnet
                       <span className="chip funded acc-need-chip">{a.needsAction}: {a.actions.resolve}</span>
                     </div>
                   </a>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {data.disputes?.length ? (
+            <section className="acc-section" aria-labelledby="acc-disputes">
+              <h2 id="acc-disputes">{a.disputesTitle}</h2>
+              <p className="small muted">{a.disputesLead}</p>
+              <div className="acc-list">
+                {data.disputes.map((item) => (
+                  <div className="card acc-card" key={item.id}>
+                    <a className="acc-card-link" href={`/c/${item.campaignSlug}/spots/${item.spotId}`}>
+                      <b>{item.eventName}</b>
+                      <div className="small">{item.spotName} · <span className="mono">${item.priceUsdc} USDC</span></div>
+                      <div className="small muted">{a.disputeReasonLabel}: {item.disputeReason ?? a.disputeNoReason}</div>
+                      <div className="acc-badges">
+                        <span className={`chip ${item.status === "open" ? "funded" : "muted"}`}>{a.disputeStatus[item.status]}</span>
+                        <span className="chip example">{item.role === "sponsor" ? a.disputeAsSponsor : a.disputeAsCreator}</span>
+                      </div>
+                    </a>
+                    {item.txUrl ? (
+                      <div className="acc-actions">
+                        <a className="small" href={item.txUrl} target="_blank" rel="noopener noreferrer">{a.disputeTx}</a>
+                      </div>
+                    ) : null}
+                  </div>
                 ))}
               </div>
             </section>

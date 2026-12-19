@@ -105,7 +105,7 @@ export default async function CampaignPage({
               )}
               {tone === "funded" ? <span className="small">{travel ? t.heldUntilProof : t.heldUntilProofOther}</span> : null}
               {tone === "released" ? <span className="small">{t.released}</span> : null}
-              {tx ? <a className="tx hash" href={tx.explorerUrl} target="_blank" rel="noreferrer" title={t.explorerLink}>{tx.hash.slice(0, 4)}…{tx.hash.slice(-4)}</a> : null}
+              {tx ? <a className="tx hash" href={tx.explorerUrl} target="_blank" rel="noopener noreferrer" title={t.explorerLink}>{tx.hash.slice(0, 4)}…{tx.hash.slice(-4)}</a> : null}
               {cancelled ? null : spot.status === "available" || spot.status === "pending" ? (
                 <SpotPickButton slug={campaign.slug} spotId={spot.id} label={travel ? t.sponsorSpot : t.sponsorMilestone} />
               ) : (
@@ -135,14 +135,14 @@ export default async function CampaignPage({
             <div className="fact">
               <span className="fact-ic"><LinkI size={20} /></span>
               <div className="k">{t.eventSite}</div>
-              <div className="v"><a href={campaign.eventUrl}>{t.openEventSite}</a></div>
+              <div className="v"><a href={campaign.eventUrl} target="_blank" rel="noopener noreferrer">{t.openEventSite}</a></div>
             </div>
           ) : null}
           {travel && campaign.evidenceUrl ? (
             <div className="fact">
               <span className="fact-ic"><ShieldI size={20} /></span>
               <div className="k">{t.eligibility}</div>
-              <div className="v"><a href={campaign.evidenceUrl}>{t.publicEvidence}</a></div>
+              <div className="v"><a href={campaign.evidenceUrl} target="_blank" rel="noopener noreferrer">{t.publicEvidence}</a></div>
             </div>
           ) : null}
           {travel && campaign.releaseCondition ? (
@@ -209,7 +209,7 @@ export default async function CampaignPage({
                   {item.amountUsdc ? <> · ${item.amountUsdc}</> : null}
                   {" · "}{item.status}
                 </div>
-                <a className="hash" href={item.explorerUrl}>{item.hash.slice(0, 4)}…{item.hash.slice(-4)}</a>
+                <a className="hash" href={item.explorerUrl} target="_blank" rel="noopener noreferrer">{item.hash.slice(0, 4)}…{item.hash.slice(-4)}</a>
                 <span className="ago">{relativeTime(item.createdAt)}</span>
               </div>
             ))}
@@ -246,7 +246,7 @@ export default async function CampaignPage({
                 <dt>{o.snapshotTime}</dt>
                 <dd><LocalDate iso={new Date(fxSnapshot.oracleTimestamp * 1000).toISOString()} locale={locale} time /></dd>
                 <dt>{o.snapshotContract}</dt>
-                <dd><a className="hash" href={explorerContractUrl(fxSnapshot.contractId, networkPreset(fxSnapshot.network === "mainnet" ? "mainnet" : "testnet").explorerUrl)} target="_blank" rel="noreferrer">{shortAddress(fxSnapshot.contractId)}</a></dd>
+                <dd><a className="hash" href={explorerContractUrl(fxSnapshot.contractId, networkPreset(fxSnapshot.network === "mainnet" ? "mainnet" : "testnet").explorerUrl)} target="_blank" rel="noopener noreferrer">{shortAddress(fxSnapshot.contractId)}</a></dd>
               </dl>
             </>
           ) : null}
@@ -258,7 +258,7 @@ export default async function CampaignPage({
               {allTransactions.map(({ spot, tx }) => (
                 <li key={tx.hash}>
                   <span>{spot} · {tx.operation}</span>{" "}
-                  <a className="hash" href={tx.explorerUrl} target="_blank" rel="noreferrer" title={d.explorerTx}>{tx.hash.slice(0, 10)}…{tx.hash.slice(-6)}</a>
+                  <a className="hash" href={tx.explorerUrl} target="_blank" rel="noopener noreferrer" title={d.explorerTx}>{tx.hash.slice(0, 10)}…{tx.hash.slice(-6)}</a>
                 </li>
               ))}
             </ul>
@@ -300,7 +300,7 @@ export default async function CampaignPage({
             <span className="avatar">{initials(campaign.builderName)}</span>
             <div>
               {campaign.builderHasProfile ? <a href={`/u/${campaign.builderAddress}`}><b>{campaign.builderName}</b></a> : <b>{campaign.builderName}</b>}
-              {" · "}{campaign.location ? `${campaign.location} · ` : ""}<a className="hash" href={explorerAccountUrl(campaign.builderAddress)} title={campaign.builderAddress}>{shortAddress(campaign.builderAddress)}</a>
+              {" · "}{campaign.location ? `${campaign.location} · ` : ""}<a className="hash" href={explorerAccountUrl(campaign.builderAddress)} target="_blank" rel="noopener noreferrer" title={campaign.builderAddress}>{shortAddress(campaign.builderAddress)}</a>
             </div>
           </div>
           <ShareButton url={shareUrl} title={campaign.title} />
