@@ -49,6 +49,6 @@ describe("OnChainBadges", () => {
     expect(out).toContain("Creador verificado");
     expect(out).toContain("3 hitos comprobados");
     expect(out).toContain("$300 USDC verificados");
-    expect(out).not.toContain("—");
+    expect(out).not.toContain("\u2014");
   });
 });
