@@ -1,5 +1,6 @@
 "use client";
 
+import { CampaignMediaFields, emptyMedia, mediaPayload, type CampaignMedia } from "@/components/CampaignMediaFields";
 import { ImageUploadField } from "@/components/ImageUploadField";
 import { SurfacePicker } from "@/components/SurfacePicker";
 import { SurfaceViewer } from "@/components/SponsorSurface";
@@ -76,6 +77,7 @@ export function CreateCampaignForm({
   const [budgetUsdc, setBudgetUsdc] = useState("800");
   const [deadline, setDeadline] = useState("");
   const [coverUrl, setCoverUrl] = useState("");
+  const [media, setMedia] = useState<CampaignMedia>(emptyMedia);
   const [evidenceUrl, setEvidenceUrl] = useState("");
   const [surface, setSurface] = useState<SponsorSurface | null>(null);
   const [releaseCondition, setReleaseCondition] = useState(t.releaseDefault);
@@ -180,6 +182,7 @@ export function CreateCampaignForm({
         budgetCurrency: fx.find((item) => item.currency !== "USDC")?.currency,
         deadline: new Date(deadline).toISOString(),
         coverUrl: coverUrl.trim() || undefined,
+        ...mediaPayload(media),
         evidenceUrl,
         releaseCondition,
         spots,
@@ -289,10 +292,11 @@ export function CreateCampaignForm({
         <ImageUploadField kind="cover" label={t.cover} fieldName="coverUrl" value={coverUrl} onChange={setCoverUrl} invalid={invalid("coverUrl")} error={fieldError("coverUrl")} />
         <label>
           {t.whyTrip}
-          <textarea data-field="purpose" name="purpose" required minLength={10} maxLength={600} value={purpose} aria-invalid={invalid("purpose")} onChange={(event) => setPurpose(event.target.value)} />
-          <span className="count">{purpose.length}/600</span>
+          <textarea data-field="purpose" name="purpose" required minLength={10} maxLength={5000} rows={8} value={purpose} aria-invalid={invalid("purpose")} onChange={(event) => setPurpose(event.target.value)} />
+          <span className="count">{purpose.length}/5000</span>
           {fieldError("purpose")}
         </label>
+        <CampaignMediaFields value={media} onChange={setMedia} />
         <SurfacePicker type="individual" value={surface} onChange={setSurface} spots={spots.map((item) => ({ name: item.name, priceUsdc: item.priceUsdc }))} />
         <button type="button" className="btn primary" onClick={() => go(2)}>{t.continue}</button>
       </div>

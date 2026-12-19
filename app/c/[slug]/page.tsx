@@ -18,6 +18,7 @@ import { isTravel, type ProofType } from "@/lib/categories";
 import { CountUp } from "@/components/landing/motion";
 import { LocalDate } from "@/components/LocalDate";
 import { CampaignTabs } from "@/components/CampaignTabs";
+import { CampaignAttachments, CampaignGallery, CampaignVideo } from "@/components/CampaignStory";
 import { SpotPickButton } from "@/components/SpotPickButton";
 import { DICT, LOCALE } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n-server";
@@ -121,7 +122,10 @@ export default async function CampaignPage({
     <div className="cp-details">
       <div className="block">
         <h2>{travel ? t.why : t.aboutOther}</h2>
-        {purposeParagraphs(campaign.purpose).map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+        {purposeParagraphs(campaign.purpose).map((paragraph, index) => <p className="cs-p" key={index}>{paragraph}</p>)}
+        {campaign.videoUrl ? <CampaignVideo url={campaign.videoUrl} /> : null}
+        {campaign.galleryImages.length > 0 ? <CampaignGallery images={campaign.galleryImages} /> : null}
+        {campaign.attachments.length > 0 ? <CampaignAttachments items={campaign.attachments} /> : null}
         <div className="facts">
           {travel && campaign.eventName ? (
             <div className="fact">

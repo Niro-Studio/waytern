@@ -6,6 +6,9 @@ import type { Database } from "@/lib/db/client";
 import { AppError } from "@/lib/errors";
 import { assertHttpUrl, assertImageUrl } from "@/lib/http";
 import { MAX_IMAGE_FIELD_LENGTH } from "@/lib/image-url";
+import { assertAttachments, assertGallery, assertVideoUrl, MAX_ATTACHMENTS, MAX_GALLERY_IMAGES } from "@/lib/campaign-media";
+
+export const MAX_PURPOSE_LENGTH = 5000;
 import { campaignSlug } from "@/lib/ids";
 import { ALL_CATEGORIES, PROOF_TYPES, TRAVEL, isTravel, typeOfCategory, type Category } from "@/lib/categories";
 import { deadlineIssue } from "@/lib/create-draft";
@@ -39,12 +42,16 @@ export const createCampaignSchema = z
     eventName: optionalText(500, "Event name must be 80 characters or fewer."),
     eventUrl: optionalText(500, "Event URL must be 500 characters or fewer."),
     location: optionalText(80, "Location must be 80 characters or fewer."),
-    purpose: z.string().trim().max(2000, "The description must be 2000 characters or fewer."),
+    purpose: z.string().trim().max(MAX_PURPOSE_LENGTH, `The description must be ${MAX_PURPOSE_LENGTH} characters or fewer.`),
     budgetUsdc: optionalText(24, "Enter a budget in USDC."),
     /** Currency the builder typed the amounts in. Only used to store an audit snapshot; amounts are always USDC. */
     budgetCurrency: z.enum(BUDGET_CURRENCIES as [BudgetCurrency, ...BudgetCurrency[]]).optional(),
     deadline: optionalText(80, "The deadline is not a valid date."),
     coverUrl: optionalText(MAX_IMAGE_FIELD_LENGTH, "The cover image URL is too long."),
+    /** Optional media. Omitted means "unchanged" on edit; an empty value removes it. */
+    videoUrl: z.string().trim().max(500, "The video link must be 500 characters or fewer.").nullish(),
+    galleryImages: z.array(z.string(), { message: "The photo gallery must be a list of images." }).max(MAX_GALLERY_IMAGES, `A campaign can have at most ${MAX_GALLERY_IMAGES} gallery photos.`).optional(),
+    attachments: z.array(z.object({ label: z.string(), url: z.string() }), { message: "Supporting documents must be a list." }).max(MAX_ATTACHMENTS, `A campaign can have at most ${MAX_ATTACHMENTS} supporting documents.`).optional(),
     sponsorSurface: z.enum(SURFACES, { message: "Choose a valid item to carry your sponsors on." }).nullish(),
     evidenceUrl: optionalText(500, "The eligibility link must be 500 characters or fewer."),
     releaseCondition: optionalText(1000, "The release condition must be 1000 characters or fewer."),
@@ -124,6 +131,9 @@ export function buildCampaignValues(input: CreateCampaignInput, now: Date) {
   const eventUrl = travel ? assertHttpUrl(input.eventUrl ?? "", "Event URL") : null;
   const evidenceUrl = travel ? assertHttpUrl(input.evidenceUrl ?? "", "Eligibility evidence URL") : null;
   const coverUrl = input.coverUrl?.trim() ? assertImageUrl(input.coverUrl, "Cover image URL", "cover image") : null;
+  const videoUrl = input.videoUrl === undefined ? undefined : assertVideoUrl(input.videoUrl);
+  const galleryImages = input.galleryImages === undefined ? undefined : assertGallery(input.galleryImages);
+  const attachments = input.attachments === undefined ? undefined : assertAttachments(input.attachments);
   let deadline: Date | null = null;
   if (travel || input.deadline?.trim()) {
     const deadlineMessage = deadlineIssue(input.deadline ?? "", now.getTime());
@@ -169,6 +179,9 @@ export function buildCampaignValues(input: CreateCampaignInput, now: Date) {
     builderAddress,
     title,
     coverUrl,
+    videoUrl,
+    galleryImages,
+    attachments,
     eventUrl,
     evidenceUrl,
     deadline,
@@ -184,7 +197,7 @@ export async function createCampaign(
   options: { network: NetworkName; isExample?: boolean; now?: Date; slug?: string; readOracle?: () => Promise<OraclePrices> },
 ): Promise<{ campaign: Campaign; spots: Spot[] }> {
   const now = options.now ?? new Date();
-  const { category, campaignType, sponsorSurface, travel, builderAddress, title, coverUrl, eventUrl, evidenceUrl, deadline, priced, budget, missing } =
+  const { category, campaignType, sponsorSurface, travel, builderAddress, title, coverUrl, videoUrl, galleryImages, attachments, eventUrl, evidenceUrl, deadline, priced, budget, missing } =
     buildCampaignValues(input, now);
 
   const created = await db.transaction(async (tx) => {
@@ -198,6 +211,9 @@ export async function createCampaign(
         category,
         title,
         coverUrl,
+        videoUrl: videoUrl ?? null,
+        galleryImages: galleryImages ?? [],
+        attachments: attachments ?? [],
         sponsorSurface,
         eventName: travel ? title : null,
         eventUrl,

@@ -6,6 +6,11 @@
   --line: #e9eaf0;
   --navy-fill: #181b3b;
   --penn-fill: #0a1047;
+  --tx-soft: #3b3f58;
+  --tx-strong: #1f2766;
+  --tx-red: #8a1c10;
+  --tx-green: #14602d;
+  --tx-orange: #8a3208;
   --navy: #181b3b;
   --blue: #598ddc;
   --blue-deep: #2f5fae;
@@ -392,11 +397,11 @@ section.band { margin-top: 96px; }
 
 .cover.t2 {
   background: linear-gradient(135deg, #598ddc 0%, #d4e4fa 100%);
-  color: #181b3b;
+  color: var(--tx-strong);
 }
 
 .cover.t2 .cv-date,
-.cover.t2 .cv-ev { opacity: 1; color: #181b3b; }
+.cover.t2 .cv-ev { opacity: 1; color: var(--tx-strong); }
 
 .cover.t3 { background: var(--blue-tint); color: var(--navy); }
 
@@ -1153,6 +1158,11 @@ html[data-theme="dark"] {
   --navy: #f6e9e0;
   --navy-fill: #26308a;
   --penn-fill: #303880;
+  --tx-soft: #cfc8da;
+  --tx-strong: #f6e9e0;
+  --tx-red: #ff9b90;
+  --tx-green: #7fd99a;
+  --tx-orange: #ffb47f;
   --blue: #ffa364;
   --blue-deep: #ffa364;
   --blue-tint: #19225c;

@@ -4,10 +4,10 @@ import { useId, useRef, useState } from "react";
 import { useI18n } from "@/components/I18n";
 import { IMAGE_MIME_TYPES, isDisplayableImage } from "@/lib/image-url";
 
-export type ImageKind = "cover" | "avatar" | "logo";
+export type ImageKind = "cover" | "avatar" | "logo" | "gallery";
 
 /** Longest edge after the resize, and the size the compressor aims for. The server cap is 500 KB. */
-const MAX_EDGE: Record<ImageKind, number> = { cover: 1200, avatar: 512, logo: 512 };
+const MAX_EDGE: Record<ImageKind, number> = { cover: 1200, avatar: 512, logo: 512, gallery: 1400 };
 const TARGET_BYTES = 250 * 1024;
 
 const bytesOf = (dataUrl: string) => Math.round(((dataUrl.length - dataUrl.indexOf(",") - 1) * 3) / 4);
@@ -24,7 +24,8 @@ function loadImage(url: string): Promise<HTMLImageElement> {
 /** Draws the image to a canvas no larger than `edge` and encodes it, lowering quality and then size until it fits. */
 async function compress(source: CanvasImageSource, width: number, height: number, kind: ImageKind): Promise<string> {
   // Covers have no transparency to keep. Logos and photos try WebP first and fall back to PNG when WebP cannot be encoded.
-  const formats = kind === "cover" ? ["image/webp", "image/jpeg"] : ["image/webp", "image/png"];
+  const flat = kind === "cover" || kind === "gallery";
+  const formats = flat ? ["image/webp", "image/jpeg"] : ["image/webp", "image/png"];
   let scale = Math.min(1, MAX_EDGE[kind] / Math.max(width, height));
   let best: string | null = null;
   for (let attempt = 0; attempt < 6; attempt += 1) {
@@ -33,7 +34,7 @@ async function compress(source: CanvasImageSource, width: number, height: number
     canvas.height = Math.max(1, Math.round(height * scale));
     const context = canvas.getContext("2d");
     if (!context) throw new Error("canvas");
-    if (kind === "cover") {
+    if (flat) {
       context.fillStyle = "#fff";
       context.fillRect(0, 0, canvas.width, canvas.height);
     }

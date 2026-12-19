@@ -1,5 +1,6 @@
 "use client";
 
+import { CampaignMediaFields, emptyMedia, mediaPayload, type CampaignMedia } from "@/components/CampaignMediaFields";
 import { ImageUploadField } from "@/components/ImageUploadField";
 import { SurfacePicker } from "@/components/SurfacePicker";
 import type { SponsorSurface } from "@/lib/sponsor-surface";
@@ -47,6 +48,7 @@ export function GenericCampaignForm({
   const [location, setLocation] = useState("");
   const [deadline, setDeadline] = useState("");
   const [coverUrl, setCoverUrl] = useState("");
+  const [media, setMedia] = useState<CampaignMedia>(emptyMedia);
   const [surface, setSurface] = useState<SponsorSurface | null>(null);
   const [milestones, setMilestones] = useState<MilestoneDraft[]>(() =>
     app.presets[category].map((preset) => ({ name: preset.name, priceUsdc: preset.amount, releaseCondition: preset.condition, proofType: preset.proof })),
@@ -136,6 +138,7 @@ export function GenericCampaignForm({
         location: location.trim() || undefined,
         deadline: deadline ? new Date(deadline).toISOString() : undefined,
         coverUrl: coverUrl.trim() || undefined,
+        ...mediaPayload(media),
         sponsorSurface: surface ?? undefined,
         spots: milestones.map((item) => ({
           name: item.name,
@@ -227,8 +230,8 @@ export function GenericCampaignForm({
         </label>
         <label>
           {t.description}
-          <textarea data-field="purpose" name="purpose" required minLength={10} maxLength={600} value={purpose} aria-invalid={invalid("purpose")} onChange={(event) => setPurpose(event.target.value)} />
-          <span className="count">{purpose.length}/600</span>
+          <textarea data-field="purpose" name="purpose" required minLength={10} maxLength={5000} rows={8} value={purpose} aria-invalid={invalid("purpose")} onChange={(event) => setPurpose(event.target.value)} />
+          <span className="count">{purpose.length}/5000</span>
           {fieldError("purpose")}
         </label>
         <label>
@@ -247,6 +250,7 @@ export function GenericCampaignForm({
           {fieldError("deadline")}
         </label>
         <ImageUploadField kind="cover" label={t.cover} fieldName="coverUrl" value={coverUrl} onChange={setCoverUrl} invalid={invalid("coverUrl")} error={fieldError("coverUrl")} />
+        <CampaignMediaFields value={media} onChange={setMedia} />
         <SurfacePicker type={typeOfCategory(category)} value={surface} onChange={setSurface} />
         <button type="button" className="btn primary" onClick={() => go(2)}>{t.continue}</button>
       </div>

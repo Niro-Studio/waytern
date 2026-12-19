@@ -151,7 +151,7 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 .lp2-glass { padding: 28px; border-radius: 20px; border: 1px solid rgba(255, 255, 255, 0.7); background: color-mix(in srgb, var(--surface) 84%, transparent); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
 .lp2-glass h3 { font-size: 20px; margin-bottom: 10px; }
 .lp2-glass p { margin: 0 0 14px; color: var(--text); font-size: 15px; line-height: 1.6; }
-.lp2-glass a { color: #8a3208; font-weight: 600; text-underline-offset: 4px; }
+.lp2-glass a { color: var(--tx-orange); font-weight: 600; text-underline-offset: 4px; }
 
 /* FAQ */
 
@@ -245,7 +245,7 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 .lp2-dia-tl { display: flex; gap: 8px; list-style: none; margin: 0; padding: 0; min-width: 0; flex-wrap: wrap; }
 .lp2-dia-tl li { display: flex; align-items: center; gap: 5px; padding: 5px 10px 5px 6px; border-radius: 999px; background: var(--surface); border: 1px solid var(--lp-line); font-size: 12px; color: var(--text); }
 .lp2-dia-tl li svg { color: var(--lp-muted); flex: none; }
-.lp2-dia-tl li[data-done="true"] svg { color: #166b32; }
+.lp2-dia-tl li[data-done="true"] svg { color: var(--tx-green); }
 .lp2-dia-tl li span { white-space: nowrap; }
 
 /* Step illustrations */

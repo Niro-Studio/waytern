@@ -7,13 +7,14 @@ import type { Database } from "@/lib/db/client";
 import { AppError } from "@/lib/errors";
 import { assertHttpUrl, assertImageUrl } from "@/lib/http";
 import { MAX_IMAGE_FIELD_LENGTH } from "@/lib/image-url";
-import { buildCampaignValues, createCampaignSchema } from "@/lib/domain/campaigns";
+import { buildCampaignValues, createCampaignSchema, MAX_PURPOSE_LENGTH } from "@/lib/domain/campaigns";
+import { assertAttachments, assertGallery, assertVideoUrl } from "@/lib/campaign-media";
 import { reconcileSpot, type ChainProbe } from "@/lib/domain/reserve";
 import { isTravel, type Category } from "@/lib/categories";
 import { formatCents } from "@/lib/money";
 
 /** The only fields that can change once a milestone is funded or reserved. */
-export const LOCKED_EDITABLE = ["purpose", "coverUrl", "eventUrl", "evidenceUrl"] as const;
+export const LOCKED_EDITABLE = ["purpose", "coverUrl", "eventUrl", "evidenceUrl", "videoUrl", "galleryImages", "attachments"] as const;
 
 export const LOCKED_EDIT_MESSAGE =
   "This campaign already has funded or reserved milestones, so only the description, cover image, event link and evidence link can change. Amounts, milestones and release conditions stay fixed to protect sponsors.";
@@ -63,11 +64,14 @@ const lockedSchema = z.object({
     .string()
     .trim()
     .min(10, "Describe the campaign in a sentence or two.")
-    .max(2000, "The description must be 2000 characters or fewer.")
+    .max(MAX_PURPOSE_LENGTH, `The description must be ${MAX_PURPOSE_LENGTH} characters or fewer.`)
     .optional(),
   coverUrl: z.union([z.string().trim().max(MAX_IMAGE_FIELD_LENGTH, "The cover image URL is too long."), z.null()]).optional(),
   eventUrl: urlOrNull("The event URL"),
   evidenceUrl: urlOrNull("The evidence URL"),
+  videoUrl: z.union([z.string().trim().max(500, "The video link must be 500 characters or fewer."), z.null()]).optional(),
+  galleryImages: z.array(z.string()).optional(),
+  attachments: z.array(z.object({ label: z.string(), url: z.string() })).optional(),
 });
 
 function link(value: string | null | undefined, label: string, image?: string): string | null | undefined {
@@ -99,6 +103,9 @@ async function updateLimited(db: Database, campaign: Campaign, body: Record<stri
     if (evidence === null) throw new AppError("INVALID_CAMPAIGN", "Enter a public eligibility link.", 400);
     patch.evidenceUrl = evidence;
   }
+  if (parsed.data.videoUrl !== undefined) patch.videoUrl = assertVideoUrl(parsed.data.videoUrl);
+  if (parsed.data.galleryImages !== undefined) patch.galleryImages = assertGallery(parsed.data.galleryImages);
+  if (parsed.data.attachments !== undefined) patch.attachments = assertAttachments(parsed.data.attachments);
   if (Object.keys(patch).length === 0) return campaign;
   const [updated] = await db.update(campaigns).set(patch).where(eq(campaigns.id, campaign.id)).returning();
   if (!updated) throw new AppError("INTERNAL", "The campaign was not saved.", 500);
@@ -164,7 +171,12 @@ export async function updateCampaign(
       .set({
         builderName: parsed.data.builderName.trim(),
         title: values.title,
-        coverUrl: values.coverUrl,
+        // A form that does not send a cover keeps the current one; sending an empty value removes it.
+        coverUrl: "coverUrl" in body ? values.coverUrl : campaign.coverUrl,
+        // Media is kept unless the form explicitly sends a new value (an empty one removes it).
+        ...(values.videoUrl !== undefined ? { videoUrl: values.videoUrl } : {}),
+        ...(values.galleryImages !== undefined ? { galleryImages: values.galleryImages } : {}),
+        ...(values.attachments !== undefined ? { attachments: values.attachments } : {}),
         sponsorSurface: values.sponsorSurface,
         eventName: values.travel ? values.title : null,
         eventUrl: values.eventUrl,
