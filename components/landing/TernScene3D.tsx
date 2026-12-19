@@ -372,13 +372,13 @@ function bakeWingFeathers(width: number, heightPx: number): FeatherMaps {
     tint.lerp(PEARL, (1 - THREE.MathUtils.smoothstep(chord, 0.04, 0.26)) * 0.4);
     tint.lerp(CHARCOAL, THREE.MathUtils.smoothstep(u, 0.8, 0.99) * THREE.MathUtils.smoothstep(chord, 0.22, 0.78));
     tint.lerp(SANDY, (1 - primary) * 0.06 * n);
-    tint.offsetHSL(0.015 * primary, 0, feather.rachis * 0.1 - feather.barb * 0.07 - (1 - feather.mask) * 0.07 + (n - 0.5) * 0.02);
+    tint.offsetHSL(0.015 * primary, 0, feather.rachis * 0.13 - feather.barb * 0.09 - (1 - feather.mask) * 0.1 + (n - 0.5) * 0.02);
     data[i] = Math.round(THREE.MathUtils.clamp(tint.r, 0, 1) * 255);
     data[i + 1] = Math.round(THREE.MathUtils.clamp(tint.g, 0, 1) * 255);
     data[i + 2] = Math.round(THREE.MathUtils.clamp(tint.b, 0, 1) * 255);
     data[i + 3] = 255;
     const idx = y * width + x;
-    height[idx] = 0.18 + feather.overlap * 0.38 + feather.rachis * (0.28 + primary * 0.2) + feather.barb * 0.16;
+    height[idx] = 0.14 + feather.overlap * 0.46 + feather.rachis * (0.34 + primary * 0.24) + feather.barb * 0.2;
     rough[idx] = THREE.MathUtils.lerp(0.87, 0.73, primary) - feather.rachis * 0.03;
   });
   const roughness = fillCanvas(width, heightPx, (x, y, i, data) => {
@@ -701,7 +701,7 @@ function buildTern(quality: SceneQuality): TernRig {
   track({ dispose: () => disposeMaps(tailMaps) });
 
   const feather = track(featherMaterial(bodyMaps));
-  const wingMaterial = track(featherMaterial(wingMaps, { side: THREE.DoubleSide, envMapIntensity: 0.38 }));
+  const wingMaterial = track(featherMaterial(wingMaps, { side: THREE.DoubleSide, envMapIntensity: 0.38, normalScale: new THREE.Vector2(1.7, 1.7) }));
   wingMaterial.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <opaque_fragment>",
@@ -728,6 +728,7 @@ function buildTern(quality: SceneQuality): TernRig {
   const glintMat = track(new THREE.MeshBasicMaterial({ color: "#fffaf6" }));
   const lidMat = track(new THREE.MeshStandardMaterial({ color: CROWN, roughness: 0.86, metalness: 0, side: THREE.DoubleSide }));
   const socketMat = track(new THREE.MeshStandardMaterial({ color: "#1b1e24", roughness: 0.9, metalness: 0 }));
+  const ringMat = track(new THREE.MeshStandardMaterial({ color: PEARL, roughness: 0.72, metalness: 0 }));
 
   // Sleek fuselage: pointed tail, full breast, pinched neck, rounded crown. Laid along -z.
   const profile = [
@@ -787,20 +788,23 @@ function buildTern(quality: SceneQuality): TernRig {
   // Eyes sit inside the head, on the cheek just under the black cap. Only the dome shows.
   const eyeGeo = track(new THREE.SphereGeometry(0.024, 24, 18));
   const socketGeo = track(new THREE.SphereGeometry(0.027, 16, 12));
-  const glintGeo = track(new THREE.SphereGeometry(0.0055, 10, 8));
+  const ringGeo = track(new THREE.SphereGeometry(0.031, 14, 10));
+  const glintGeo = track(new THREE.SphereGeometry(0.0065, 10, 8));
   const lidGeo = track(new THREE.SphereGeometry(0.025, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.46));
   let winkEye: THREE.Object3D | null = null;
   let winkLid: THREE.Object3D | null = null;
   for (const side of [1, -1] as const) {
     const pivot = new THREE.Group();
-    pivot.position.set(side * 0.05, 0.014, -0.052);
+    pivot.position.set(side * 0.058, 0.004, -0.036);
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.scale.set(1, 1, 0.32);
     const socket = new THREE.Mesh(socketGeo, socketMat);
     socket.scale.set(1, 0.92, 0.7);
     const eye = new THREE.Mesh(eyeGeo, eyeMat);
     const glint = new THREE.Mesh(glintGeo, glintMat);
     glint.position.set(side * -0.004, 0.006, -0.016);
     eye.add(glint);
-    pivot.add(socket, eye);
+    pivot.add(ring, socket, eye);
     head.add(pivot);
     if (side === -1) {
       const lid = new THREE.Mesh(lidGeo, lidMat);
@@ -835,15 +839,15 @@ function buildTern(quality: SceneQuality): TernRig {
   for (const side of [1, -1] as const) {
     const streamer = new THREE.Mesh(track(streamerGeometry()), tailMaterial);
     streamer.position.set(side * 0.028, 0, 0);
-    streamer.rotation.y = side * 0.36;
-    streamer.rotation.x = -0.04;
+    streamer.rotation.y = side * 0.34;
+    streamer.rotation.x = -0.16;
     tailPivot.add(streamer);
     streamers.push(streamer);
   }
   model.add(tailPivot);
 
   // A small warm light under the belly, still felt on the clouds below.
-  const glowLight = new THREE.PointLight(PUMPKIN, 2.4, 7, 1.6);
+  const glowLight = new THREE.PointLight(PUMPKIN, 1.35, 7, 1.6);
   glowLight.position.set(0, -0.55, 0.1);
   model.add(glowLight);
 
@@ -1512,14 +1516,14 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
       tern.head.rotation.x = reduceMotion ? 0 : headPitch;
       tern.head.rotation.z = reduceMotion ? 0 : -shut * 0.08;
       tailYaw = follow(tailYaw, bankAngle * 0.5, 2.6, dt);
-      tailPitch = follow(tailPitch, pitchAngle * 0.5 + (reduceMotion ? 0 : Math.sin(wingPhase - 1.6) * 0.1 * flapEnergy), 2.2, dt);
+      tailPitch = follow(tailPitch, pitchAngle * 0.35 + (reduceMotion ? 0 : Math.sin(wingPhase - 1.6) * 0.05 * flapEnergy), 2.2, dt);
       tern.tailPivot.rotation.y = reduceMotion ? 0 : tailYaw;
-      tern.tailPivot.rotation.x = reduceMotion ? 0 : tailPitch;
-      const tailSpread = 0.3 + flapEnergy * 0.1 + Math.abs(bankAngle) * 0.08 + cruise * 0.05;
+      tern.tailPivot.rotation.x = (reduceMotion ? 0 : tailPitch) - 0.08;
+      const tailSpread = 0.28 + flapEnergy * 0.08 + Math.abs(bankAngle) * 0.07 + cruise * 0.04;
       tern.streamers[0]!.rotation.y = tailSpread;
       tern.streamers[1]!.rotation.y = -tailSpread;
-      tern.streamers[0]!.rotation.x = -0.04;
-      tern.streamers[1]!.rotation.x = -0.04;
+      tern.streamers[0]!.rotation.x = -0.16;
+      tern.streamers[1]!.rotation.x = -0.16;
 
       // Stage 1 keeps the tern in the open center. Stage 2 slides it into the gap beside the cards. Stage 3 lowers it under the hub type.
       const greet = 1 - THREE.MathUtils.smoothstep(smooth, 0, 0.16);
