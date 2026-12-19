@@ -32,6 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description,
     openGraph: { title, description },
     twitter: { card: "summary_large_image", title, description },
+    other: { google: "notranslate" },
   };
 }
 
@@ -52,7 +53,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     }
   }
   return (
-    <html lang={lang}>
+    <html lang={lang} translate="no">
       <body className={`${inter.variable} ${mono.variable} ${geist.variable} ${geistMono.variable}`}>
         <I18nProvider lang={lang} app={APP[lang]} common={t.common}>
           <ToastProvider>

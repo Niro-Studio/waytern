@@ -157,6 +157,8 @@ export const DICT: Record<Lang, Dict> = {
         community_organization: "Community organization",
         education_program: "Education program",
         environment: "Environment",
+        other_individual: "Other",
+        other_community: "Other",
       },
     },
     escrow: {
@@ -285,6 +287,8 @@ export const DICT: Record<Lang, Dict> = {
         community_organization: "Organización comunitaria",
         education_program: "Programa educativo",
         environment: "Medio ambiente",
+        other_individual: "Otros",
+        other_community: "Otros",
       },
     },
     escrow: {

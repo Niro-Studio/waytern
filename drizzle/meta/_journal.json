@@ -71,6 +71,13 @@
       "when": 1798172800000,
       "tag": "0009_profile_story_multi_proof",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798345600000,
+      "tag": "0010_other_category",
+      "breakpoints": true
     }
   ]
 }

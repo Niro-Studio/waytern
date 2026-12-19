@@ -55,6 +55,8 @@ const en = {
       community_organization: "Support for a group or an organization.",
       education_program: "A workshop series or learning program.",
       environment: "Care for a place, a species or a resource.",
+      other_individual: "A personal goal that does not fit the other categories.",
+      other_community: "A shared project that does not fit the other categories.",
     } as Record<Category, string>,
     back: "Back",
     continue: "Continue",
@@ -191,6 +193,16 @@ const en = {
       { name: "Supplies", amount: "300", condition: "Receipt of the supplies", proof: "document" },
       { name: "Field work", amount: "500", condition: "Dated photos of the work", proof: "photo" },
       { name: "Results report", amount: "200", condition: "Public report with before and after", proof: "document" },
+    ],
+    other_individual: [
+      { name: "Getting started", amount: "150", condition: "Link or photo showing the work has started", proof: "link" },
+      { name: "Main step", amount: "300", condition: "Photos or a document showing the main step is done", proof: "photo" },
+      { name: "Final update", amount: "100", condition: "Public update with the result", proof: "link" },
+    ],
+    other_community: [
+      { name: "Kickoff", amount: "200", condition: "Link or photos of the kickoff", proof: "link" },
+      { name: "Main activity", amount: "400", condition: "Photos or a document of the main activity", proof: "photo" },
+      { name: "Public report", amount: "200", condition: "Public report of what was done", proof: "document" },
     ],
   } as Record<Category, Preset[]>,
   campaign: {
@@ -668,8 +680,10 @@ const en = {
     eyebrow: "Docs",
     title: "How Waytern works",
     lead: "A short guide to the product, the escrow, the price oracle and the wallets. Waytern is a work in progress on Stellar.",
-    metaDescription: "Documentation for Waytern: milestone escrow with Trustless Work, Reflector prices and sign in with Stellar.",
+    metaDescription: "Documentation for Waytern: Stellar Mainnet contracts, milestone escrow with Trustless Work, fees, disputes, Reflector prices and sign in with Stellar.",
     toc: "On this page",
+    mainnetLabel: "Mainnet (production)",
+    testnetLabel: "Testnet (preview and development)",
     sections: [
       {
         id: "what",
@@ -698,11 +712,52 @@ const en = {
         ],
       },
       {
+        id: "network",
+        title: "Network and contracts",
+        body: [
+          "Waytern runs on Stellar Mainnet. Preview deployments and local development use Testnet with test USDC. The software is unaudited, so use small amounts.",
+        ],
+        items: [
+          { t: "Network", p: "Public Global Stellar Network ; September 2015" },
+          { t: "Circle USDC issuer", p: "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN" },
+          { t: "Circle USDC contract (SAC)", p: "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75" },
+          { t: "Trustless Work API", p: "https://api.trustlesswork.com" },
+        ],
+        after: [
+          "The price oracle contracts for the active network are listed in the price oracle section below.",
+        ],
+      },
+      {
+        id: "fees",
+        title: "Fees",
+        body: [
+          "Two fees are taken from the amount of each release, and both are visible on chain. There is no hidden spread and Waytern never holds the funds.",
+        ],
+        items: [
+          { t: "Platform fee: 1%", p: "Goes to the Waytern platform account when a milestone is released." },
+          { t: "Trustless Work protocol fee: 0.3%", p: "Charged by the escrow protocol on each release." },
+          { t: "Example", p: "Releasing 100 USDC pays 98.70 USDC to the builder, 1.00 USDC to Waytern and 0.30 USDC to Trustless Work." },
+        ],
+      },
+      {
+        id: "disputes",
+        title: "Disputes",
+        body: [
+          "A sponsor can open a dispute while the funds are still in escrow, for example if the proof does not match the release condition. The dispute resolver then reviews it and settles it in the app.",
+        ],
+        items: [
+          { t: "Refund", p: "100% of the escrowed amount returns to the sponsor, minus the escrow fees." },
+          { t: "Release", p: "100% goes to the builder, minus the escrow fees." },
+          { t: "Final", p: "A resolution is a signed transaction on Stellar and cannot be undone. Waytern checks the receipt on chain before it marks the milestone as resolved." },
+        ],
+      },
+      {
         id: "oracle",
         title: "Price oracle (Reflector SEP-40)",
         body: [
           "To show an XLM equivalent next to USDC amounts, Waytern reads the price from Reflector, an oracle that follows the SEP-40 standard.",
           "The server calls the prices function (with lastprice as a fallback) on the Reflector contract for the active network through a Soroban RPC simulation, so no transaction is sent and nothing is signed. Waytern averages the latest samples into a 1h TWAP and flags prices that are older than 15 minutes or that moved more than 2% from that average. The result is cached for 5 minutes. If the oracle does not answer, the XLM figure simply does not appear.",
+          "Campaigns budgeted in EUR, BRL, MXN, GBP or CAD are converted to USDC with the Reflector Fiat FX contract. Waytern stores an auditable snapshot of the currency, the rate and the time with the campaign. Escrows always settle in USDC.",
         ],
         items: [],
         link: "Open the contract on Stellar Expert",
@@ -871,6 +926,8 @@ const es: AppDict = {
       community_organization: "Apoyo para un grupo o una organización.",
       education_program: "Una serie de talleres o un programa de aprendizaje.",
       environment: "Cuidado de un lugar, una especie o un recurso.",
+      other_individual: "Una meta personal que no encaja en las otras categorías.",
+      other_community: "Un proyecto compartido que no encaja en las otras categorías.",
     },
     back: "Atrás",
     continue: "Continuar",
@@ -1007,6 +1064,16 @@ const es: AppDict = {
       { name: "Insumos", amount: "300", condition: "Recibo de los insumos", proof: "document" },
       { name: "Trabajo en campo", amount: "500", condition: "Fotos con fecha del trabajo", proof: "photo" },
       { name: "Informe de resultados", amount: "200", condition: "Informe público con el antes y el después", proof: "document" },
+    ],
+    other_individual: [
+      { name: "Primer paso", amount: "150", condition: "Enlace o foto que muestre que el trabajo comenzó", proof: "link" },
+      { name: "Paso principal", amount: "300", condition: "Fotos o un documento que muestren el paso principal terminado", proof: "photo" },
+      { name: "Actualización final", amount: "100", condition: "Actualización pública con el resultado", proof: "link" },
+    ],
+    other_community: [
+      { name: "Inicio", amount: "200", condition: "Enlace o fotos del inicio", proof: "link" },
+      { name: "Actividad principal", amount: "400", condition: "Fotos o un documento de la actividad principal", proof: "photo" },
+      { name: "Informe público", amount: "200", condition: "Informe público de lo que se hizo", proof: "document" },
     ],
   },
   campaign: {
@@ -1484,8 +1551,10 @@ const es: AppDict = {
     eyebrow: "Docs",
     title: "Cómo funciona Waytern",
     lead: "Una guía corta del producto, el escrow, el oráculo de precios y las wallets. Waytern es un trabajo en progreso sobre Stellar.",
-    metaDescription: "Documentación de Waytern: escrow por hitos con Trustless Work, precios de Reflector e inicio de sesión con Stellar.",
+    metaDescription: "Documentación de Waytern: contratos en Stellar Mainnet, escrow por hitos con Trustless Work, comisiones, disputas, precios de Reflector e inicio de sesión con Stellar.",
     toc: "En esta página",
+    mainnetLabel: "Mainnet (producción)",
+    testnetLabel: "Testnet (vista previa y desarrollo)",
     sections: [
       {
         id: "what",
@@ -1514,11 +1583,52 @@ const es: AppDict = {
         ],
       },
       {
+        id: "network",
+        title: "Red y contratos",
+        body: [
+          "Waytern funciona en Stellar Mainnet. Las vistas previas y el desarrollo local usan Testnet con USDC de prueba. El software no está auditado, así que usa montos pequeños.",
+        ],
+        items: [
+          { t: "Red", p: "Public Global Stellar Network ; September 2015" },
+          { t: "Emisor de USDC (Circle)", p: "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN" },
+          { t: "Contrato de USDC (SAC, Circle)", p: "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75" },
+          { t: "API de Trustless Work", p: "https://api.trustlesswork.com" },
+        ],
+        after: [
+          "Los contratos del oráculo de precios de la red activa están en la sección del oráculo de precios, más abajo.",
+        ],
+      },
+      {
+        id: "fees",
+        title: "Comisiones",
+        body: [
+          "Del monto de cada liberación se cobran dos comisiones, y ambas se ven en la cadena. No hay márgenes ocultos y Waytern nunca guarda los fondos.",
+        ],
+        items: [
+          { t: "Comisión de la plataforma: 1%", p: "Va a la cuenta de la plataforma Waytern cuando se libera un hito." },
+          { t: "Comisión del protocolo Trustless Work: 0,3%", p: "La cobra el protocolo de escrow en cada liberación." },
+          { t: "Ejemplo", p: "Al liberar 100 USDC, 98,70 USDC van a quien construye, 1,00 USDC a Waytern y 0,30 USDC a Trustless Work." },
+        ],
+      },
+      {
+        id: "disputes",
+        title: "Disputas",
+        body: [
+          "Quien patrocina puede abrir una disputa mientras los fondos siguen en escrow, por ejemplo si la prueba no coincide con la condición de liberación. Entonces el árbitro de la disputa la revisa y la resuelve en la app.",
+        ],
+        items: [
+          { t: "Reembolso", p: "El 100% del monto en escrow vuelve a quien patrocina, menos las comisiones del escrow." },
+          { t: "Liberación", p: "El 100% va a quien construye, menos las comisiones del escrow." },
+          { t: "Definitiva", p: "Una resolución es una transacción firmada en Stellar y no se puede deshacer. Waytern comprueba el recibo en la cadena antes de marcar el hito como resuelto." },
+        ],
+      },
+      {
         id: "oracle",
         title: "Oráculo de precios (Reflector SEP-40)",
         body: [
           "Para mostrar un equivalente en XLM junto a los montos en USDC, Waytern lee el precio de Reflector, un oráculo que sigue el estándar SEP-40.",
           "El servidor llama a la función prices (con lastprice como respaldo) en el contrato de Reflector de la red activa mediante una simulación en el RPC de Soroban, así que no se envía ninguna transacción ni se firma nada. Waytern promedia las últimas muestras en un TWAP de 1h y avisa cuando un precio tiene más de 15 minutos o se movió más de 2% frente a ese promedio. El resultado se guarda en caché 5 minutos. Si el oráculo no responde, la cifra en XLM simplemente no aparece.",
+          "Las campañas presupuestadas en EUR, BRL, MXN, GBP o CAD se convierten a USDC con el contrato de divisas (Fiat FX) de Reflector. Waytern guarda con la campaña una captura auditable de la moneda, la tasa y la hora. Los escrows siempre se liquidan en USDC.",
         ],
         items: [],
         link: "Abrir el contrato en Stellar Expert",

@@ -49,7 +49,7 @@ export default async function DocsPage() {
                   {section.items.map((item) => (
                     <div key={item.t}>
                       <dt>{item.t}</dt>
-                      <dd className={item.p.startsWith("CC") ? "mono dc-contract" : undefined}>{item.p}</dd>
+                      <dd className={/^[CG][A-Z2-7]{55}$/.test(item.p) ? "mono dc-contract" : undefined}>{item.p}</dd>
                     </div>
                   ))}
                 </dl>
@@ -57,16 +57,25 @@ export default async function DocsPage() {
               {"after" in section && section.after ? section.after.map((paragraph) => <p key={paragraph}>{paragraph}</p>) : null}
               {"link" in section && section.link ? (
                 <>
-                  <dl className="dc-items">
-                    <div>
-                      <dt>{APP[lang].analytics.reflector}</dt>
-                      <dd className="mono dc-contract"><a href={explorerContractUrl(contracts.cex, network.explorerUrl)} target="_blank" rel="noopener noreferrer">{contracts.cex}</a></dd>
-                    </div>
-                    <div>
-                      <dt>{APP[lang].oracle.contractFx}</dt>
-                      <dd className="mono dc-contract"><a href={explorerContractUrl(contracts.fx, network.explorerUrl)} target="_blank" rel="noopener noreferrer">{contracts.fx}</a></dd>
-                    </div>
-                  </dl>
+                  {(["mainnet", "testnet"] as const).map((name) => {
+                    const set = reflectorContracts(name);
+                    const explorer = name === "mainnet" ? "https://stellar.expert/explorer/public" : "https://stellar.expert/explorer/testnet";
+                    return (
+                      <div key={name}>
+                        <h3>{name === "mainnet" ? t.mainnetLabel : t.testnetLabel}</h3>
+                        <dl className="dc-items">
+                          <div>
+                            <dt>{APP[lang].analytics.reflector}</dt>
+                            <dd className="mono dc-contract"><a href={explorerContractUrl(set.cex, explorer)} target="_blank" rel="noopener noreferrer">{set.cex}</a></dd>
+                          </div>
+                          <div>
+                            <dt>{APP[lang].oracle.contractFx}</dt>
+                            <dd className="mono dc-contract"><a href={explorerContractUrl(set.fx, explorer)} target="_blank" rel="noopener noreferrer">{set.fx}</a></dd>
+                          </div>
+                        </dl>
+                      </div>
+                    );
+                  })}
                   <p><a href={explorerContractUrl(contracts.cex, network.explorerUrl)} target="_blank" rel="noopener noreferrer">{section.link}</a></p>
                 </>
               ) : null}
