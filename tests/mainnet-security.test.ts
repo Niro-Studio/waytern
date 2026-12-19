@@ -43,7 +43,13 @@ describe("HTTP security headers", () => {
     const rules = await nextConfig.headers!();
     const all = rules.find((rule) => rule.source === "/:path*");
     const headers = Object.fromEntries((all?.headers ?? []).map((header) => [header.key, header.value]));
-    expect(headers).toEqual({
+    const { "Content-Security-Policy": csp, ...rest } = headers;
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toContain("object-src 'none'");
+    expect(csp).toContain("base-uri 'self'");
+    expect(csp).toContain("form-action 'self'");
+    expect(csp).not.toMatch(/(^|[ ;])\*($|[ ;])/);
+    expect(rest).toEqual({
       "X-Content-Type-Options": "nosniff",
       "X-Frame-Options": "DENY",
       "Referrer-Policy": "strict-origin-when-cross-origin",

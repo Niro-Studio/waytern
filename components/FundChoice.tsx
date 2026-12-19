@@ -2,12 +2,13 @@
 
 import { ImageUploadField } from "@/components/ImageUploadField";
 import { useSponsorPrefill, useActingAddress } from "@/components/Session";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { fill, useI18n } from "@/components/I18n";
 import { InstallFreighter } from "@/components/InstallFreighter";
 import { StepsCompact } from "@/components/StepsCompact";
+import { SigningStatus, SigningSummary, type SigningState } from "@/components/SigningPanel";
 import { XlmEquivalent } from "@/components/XlmEquivalent";
 import { SuccessCheck } from "@/components/SuccessCheck";
 import { useToast } from "@/components/Toast";
@@ -110,6 +111,8 @@ function FundAllDesk({
   const full = campaign.fullFunding;
   const [address, setAddress] = useActingAddress();
   const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+  const [signing, setSigning] = useState<SigningState>(null);
   const [error, setError] = useState<{ code?: string; message: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [sponsorName, setSponsorName] = useState("");
@@ -135,18 +138,24 @@ function FundAllDesk({
   }
 
   async function run(work: () => Promise<void>) {
+    // The ref closes the gap before React re-renders the disabled button, so a double click cannot sign twice.
+    if (lock.current) return;
+    lock.current = true;
     setBusy(true);
     setError(null);
     setNotice(null);
+    setSigning(null);
     try {
       await work();
       router.refresh();
     } catch (caught) {
+      setSigning(null);
       const coded = caught as CodedError;
       if (coded.code && previewClosed({ code: coded.code, message: coded.message })) console.info(coded.code);
       setError({ code: coded.code, message: coded.message });
       if (!previewClosed({ code: coded.code, message: coded.message })) toast.push("error", err(coded.message));
     } finally {
+      lock.current = false;
       setBusy(false);
     }
   }
@@ -170,10 +179,13 @@ function FundAllDesk({
         anchorId = String(reserved.sponsorshipId);
       }
       const cancelledMessage = (action: string) => (action === "deploy" ? d.cancelledDeploy : d.cancelledOther);
-      if (!(mine && full?.escrowContractId)) {
-        await signStep({ sponsorshipId: anchorId, action: "deploy", signer: address, network, cancelledMessage });
-      }
-      await signStep({ sponsorshipId: anchorId, action: "fund", signer: address, network, cancelledMessage });
+      const sign = async (action: "deploy" | "fund") => {
+        setSigning({ action, phase: "pending" });
+        const submitted = await signStep({ sponsorshipId: anchorId, action, signer: address, network, cancelledMessage });
+        setSigning({ action, phase: "confirmed", hash: submitted.hash, explorerUrl: submitted.explorerUrl });
+      };
+      if (!(mine && full?.escrowContractId)) await sign("deploy");
+      await sign("fund");
       setNotice(f.funded);
       toast.push("success", f.funded);
     });
@@ -251,7 +263,20 @@ function FundAllDesk({
       ) : null}
 
       {address && (!pending || mine) ? (
-        <button type="button" className="btn primary lg block" disabled={busy || !escrowConfigured} onClick={() => void pay()}>
+        <SigningSummary
+          steps={mine && full?.escrowContractId ? ["fund"] : ["deploy", "fund"]}
+          amount={total}
+          asset={network.usdcCode}
+          network={network.name}
+          to={campaign.builderAddress}
+          toLabel={d.destination}
+          escrow={mine ? (full?.escrowContractId ?? null) : null}
+        />
+      ) : null}
+      <SigningStatus state={signing} />
+
+      {address && (!pending || mine) ? (
+        <button type="button" className="btn primary lg block" disabled={busy || !escrowConfigured} aria-busy={busy} onClick={() => void pay()}>
           {busy ? f.working : mine ? f.resume : fill(f.cta, { amount: total })}
         </button>
       ) : null}

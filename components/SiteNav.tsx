@@ -36,6 +36,7 @@ export function SiteNav({ t, lang }: { t: Dict["nav"]; lang: Lang }) {
         <div className="lp2-nav-links">
           <a href="/#how">{t.how}</a>
           <a href="/campaigns" aria-current={pathname === "/campaigns" ? "page" : undefined}>{t.campaigns}</a>
+          <a href="/proof" aria-current={pathname === "/proof" ? "page" : undefined}>{t.proof}</a>
           <a href="/#faq">{t.faq}</a>
         </div>
         <div className="lp2-nav-end">
@@ -61,6 +62,7 @@ export function SiteNav({ t, lang }: { t: Dict["nav"]; lang: Lang }) {
             <div className="lp2-menu-panel">
               <a href="/#how">{t.how}</a>
               <a href="/campaigns">{t.campaigns}</a>
+              <a href="/proof">{t.proof}</a>
               <a href="/#faq">{t.faq}</a>
               <a href="/account">{t.account}</a>
               {!session.address ? <button type="button" className="lp2-menu-out" onClick={() => void session.signIn()}>{app.auth.connect}</button> : null}

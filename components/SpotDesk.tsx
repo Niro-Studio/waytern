@@ -4,7 +4,7 @@ import { ImageUploadField } from "@/components/ImageUploadField";
 import { useSurfacePreviewSetter } from "@/components/SponsorSurface";
 import { useSponsorPrefill, useActingAddress, useSession } from "@/components/Session";
 import { Avatar } from "@/components/Person";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SpotIcon } from "@/components/icons";
 import type { CampaignView, SpotView } from "@/lib/domain/queries";
@@ -22,6 +22,7 @@ import { SuccessCheck } from "@/components/SuccessCheck";
 import { useToast } from "@/components/Toast";
 import { connectFreighter } from "@/components/wallet";
 import { DisputeModal } from "@/components/DisputeModal";
+import { SigningStatus, SigningSummary, type SigningState } from "@/components/SigningPanel";
 import { postJson, signStep as runSignStep, type NetworkProps, type StepExtra } from "@/components/escrow-client";
 import { EVIDENCE_NOTE_MAX, milestoneTone, nextActionFor } from "@/lib/domain/milestones";
 import type { EscrowAction } from "@/lib/trustless/payloads";
@@ -50,6 +51,8 @@ export function SpotDesk({
   const conditionText = spot.releaseCondition ?? campaign.releaseCondition ?? "";
   const [address, setAddress] = useActingAddress();
   const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+  const [signing, setSigning] = useState<SigningState>(null);
   const [error, setError] = useState<{ code?: string; message: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [noticeOk, setNoticeOk] = useState(false);
@@ -107,18 +110,24 @@ export function SpotDesk({
   }
 
   async function run(work: () => Promise<void>) {
+    // The ref closes the gap before React re-renders the disabled button, so a double click cannot sign twice.
+    if (lock.current) return;
+    lock.current = true;
     setBusy(true);
     setError(null);
     setNotice(null);
+    setSigning(null);
     try {
       await work();
       router.refresh();
     } catch (caught) {
+      setSigning(null);
       const coded = caught as Error & { code?: string };
       if (coded.code && previewClosed({ code: coded.code, message: coded.message })) console.info(coded.code);
       setError({ code: coded.code, message: coded.message });
       if (!previewClosed({ code: coded.code, message: coded.message })) toast.push("error", err(coded.message));
     } finally {
+      lock.current = false;
       setBusy(false);
     }
   }
@@ -151,6 +160,7 @@ export function SpotDesk({
   }
 
   async function signStep(sponsorshipId: string, action: EscrowAction, signer: string, extra?: StepExtra) {
+    setSigning({ action, phase: "pending" });
     const submitted = await runSignStep({
       sponsorshipId,
       action,
@@ -160,6 +170,7 @@ export function SpotDesk({
       cancelledMessage: (failed) => (failed === "deploy" ? d.cancelledDeploy : d.cancelledOther),
     });
     setHashes((current) => [{ action, hash: submitted.hash, explorerUrl: submitted.explorerUrl }, ...current]);
+    setSigning({ action, phase: "confirmed", hash: submitted.hash, explorerUrl: submitted.explorerUrl });
   }
 
   async function approveAndRelease() {
@@ -219,6 +230,19 @@ export function SpotDesk({
   };
   const nextAction = nextActionFor(spot.milestone, role);
   const inWholeCampaign = sponsorship?.escrowMode === "multi";
+  // The one signing step this person can take now, so the wallet prompt never comes as a surprise.
+  const fundingNow = !inWholeCampaign && (spot.status === "available" || (isSponsor && spot.status === "pending"));
+  const signPlan: { steps: EscrowAction[]; amount: string | null; to: string | null; toLabel: string } | null = !address
+    ? null
+    : fundingNow
+      ? { steps: sponsorship?.escrowContractId ? ["fund"] : ["deploy", "fund"], amount: spot.priceUsdc, to: campaign.builderAddress, toLabel: d.destination }
+      : isSponsor && sponsorship && (nextAction === "review" || nextAction === "release")
+        ? { steps: nextAction === "review" ? ["approve", "release"] : ["release"], amount: spot.priceUsdc, to: campaign.builderAddress, toLabel: d.destination }
+        : canResolve && sponsorship
+          ? { steps: ["resolve"], amount: spot.priceUsdc, to: null, toLabel: d.destination }
+          : isBuilder && nextAction === "submit_proof"
+            ? { steps: ["evidence"], amount: null, to: null, toLabel: d.destination }
+            : null;
   // Where this spot is, so the stepper is right for anyone looking at it: wallet, funding, release.
   const stepNow = spot.status === "disbursed" ? 4 : spot.status === "funded" || spot.status === "approved" ? 3 : address ? 2 : 1;
 
@@ -320,8 +344,21 @@ export function SpotDesk({
 
       {address && inWholeCampaign && spot.status === "pending" ? <p className="info">{d.fullPending}</p> : null}
 
+      {signPlan ? (
+        <SigningSummary
+          steps={signPlan.steps}
+          amount={signPlan.amount}
+          asset={network.usdcCode}
+          network={network.name}
+          to={signPlan.to}
+          toLabel={signPlan.toLabel}
+          escrow={sponsorship?.escrowContractId ?? null}
+        />
+      ) : null}
+      <SigningStatus state={signing} />
+
       {address && !inWholeCampaign && (spot.status === "available" || (isSponsor && spot.status === "pending")) ? (
-        <button type="button" className="btn primary lg block" disabled={busy} onClick={pay}>
+        <button type="button" className="btn primary lg block" disabled={busy} aria-busy={busy} onClick={pay}>
           {busy ? d.waiting : spot.status === "pending" ? d.continueSigning : fill(d.fund, { amount: spot.priceUsdc })}
         </button>
       ) : null}
@@ -410,7 +447,7 @@ export function SpotDesk({
             />
             <span className="fine">{fill(d.noteCount, { n: evidenceNote.length, max: EVIDENCE_NOTE_MAX })}</span>
           </label>
-          <button type="submit" className="btn primary" disabled={busy}>{busy ? d.waiting : d.submitProof}</button>
+          <button type="submit" className="btn primary" disabled={busy} aria-busy={busy}>{busy ? d.waiting : d.submitProof}</button>
         </form>
       ) : null}
 
@@ -419,7 +456,7 @@ export function SpotDesk({
 
       {address && isSponsor && sponsorship && (nextAction === "review" || nextAction === "release") ? (
         <div className="ms-actions">
-          <button type="button" className="btn primary" disabled={busy} onClick={() => void approveAndRelease()}>
+          <button type="button" className="btn primary" disabled={busy} aria-busy={busy} onClick={() => void approveAndRelease()}>
             {busy ? d.waiting : nextAction === "release" ? d.release : d.approveRelease}
           </button>
           {nextAction === "review" ? <p className="fine">{d.approveReleaseHint}</p> : null}

@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Typecheck, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: waytern
+          POSTGRES_PASSWORD: waytern
+          POSTGRES_DB: waytern_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U waytern -d waytern_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # Tests run on Testnet defaults with a throwaway local database. No live secrets are used.
+      TEST_DATABASE_URL: postgres://waytern:waytern@127.0.0.1:5432/waytern_test
+      NEXT_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+        env:
+          # Build-time placeholders only. The build never reads a live secret.
+          STELLAR_NETWORK: testnet
+          DATABASE_URL: postgres://waytern:waytern@127.0.0.1:5432/waytern_test
+          PLATFORM_ADDRESS: GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7
+          OWNERSHIP_CHALLENGE_SECRET: ci-build-only-placeholder-not-a-secret-0000
