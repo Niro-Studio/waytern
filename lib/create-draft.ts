@@ -143,11 +143,51 @@ export type MilestoneDraft = {
   proofTypes: ProofType[];
 };
 
-/** Inserts a copy of the milestone right below it: same name, amount, release condition and proof types. Max 10 milestones. */
-export function duplicateAt<T extends { proofTypes: ProofType[] }>(items: T[], index: number, max = 10): T[] {
+/** Next unused "Name #n" so duplicated spots stay easy to tell apart. */
+export function numberedCopyName(name: string, existing: string[]): string {
+  const trimmed = name.trim();
+  const base = trimmed.replace(/\s+#\d+$/u, "") || trimmed;
+  if (!base) return trimmed;
+  const taken = new Set(existing.map((item) => item.trim().toLowerCase()));
+  let n = 2;
+  let candidate = `${base} #${n}`;
+  while (taken.has(candidate.toLowerCase())) {
+    n += 1;
+    candidate = `${base} #${n}`;
+  }
+  return candidate.slice(0, 80);
+}
+
+function cloneDraft<T extends { name: string; proofTypes?: ProofType[] }>(source: T, existingNames: string[]): T {
+  const copy = { ...source, name: numberedCopyName(source.name, existingNames) };
+  if (source.proofTypes) copy.proofTypes = [...source.proofTypes];
+  return copy;
+}
+
+/** Appends a copy of the milestone: same amount, release condition and proof types, with a numbered name. */
+export function duplicateAt<T extends { name: string; proofTypes: ProofType[] }>(items: T[], index: number, max = 10): T[] {
   const source = items[index];
   if (!source || items.length >= max) return items;
-  return [...items.slice(0, index + 1), { ...source, proofTypes: [...source.proofTypes] }, ...items.slice(index + 1)];
+  const copy = cloneDraft(source, items.map((item) => item.name));
+  return [...items, copy];
+}
+
+/** Appends a copy of a travel spot, keeping price, covers and sponsor perks. */
+export function duplicateSpotAt<T extends { name: string }>(items: T[], index: number, max = 12): T[] {
+  const source = items[index];
+  if (!source || items.length >= max) return items;
+  const copy = cloneDraft(source, items.map((item) => item.name));
+  return [...items, copy];
+}
+
+/** Builds `count` identical spots from a template. The first keeps the original name; the rest are numbered. */
+export function identicalFrom<T extends { name: string; proofTypes?: ProofType[] }>(template: T, count: number, max: number): T[] {
+  const n = Math.max(1, Math.min(max, Math.floor(count)));
+  const first = { ...template };
+  if (template.proofTypes) first.proofTypes = [...template.proofTypes];
+  const items: T[] = [first];
+  for (let i = 1; i < n; i += 1) items.push(cloneDraft(template, items.map((item) => item.name)));
+  return items;
 }
 
 export type GenericDraft = {

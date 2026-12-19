@@ -1,5 +1,5 @@
 import type { CampaignType } from "@/lib/categories";
-import { isSurface, surfacesFor } from "@/lib/sponsor-surface";
+import { isSurface, parseSurfaceLayout, surfacesFor } from "@/lib/sponsor-surface";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { campaigns, spots, sponsorships, type Campaign } from "@/lib/db/schema";
@@ -140,15 +140,29 @@ export async function updateCampaign(
       return { campaign: await updateLimited(executor, campaign, body), locked: true };
     }
     if (!fullEdit) {
-      if ("sponsorSurface" in body) {
-        const surface = body.sponsorSurface;
+      if ("sponsorSurface" in body || "surfaceLayout" in body) {
+        const surface = "sponsorSurface" in body ? body.sponsorSurface : campaign.sponsorSurface;
         if (surface !== null && !(isSurface(surface) && surfacesFor(campaign.campaignType as CampaignType).includes(surface))) {
           throw new AppError("INVALID_CAMPAIGN", "That item is not available for this campaign type.", 400);
         }
-        await executor.update(campaigns).set({ sponsorSurface: surface }).where(eq(campaigns.id, campaign.id));
+        const spotCount = (await executor.select({ id: spots.id }).from(spots).where(eq(spots.campaignId, campaign.id))).length;
+        let layout = campaign.surfaceLayout;
+        if (surface === null) layout = null;
+        else if ("surfaceLayout" in body) {
+          if (body.surfaceLayout === null) layout = null;
+          else {
+            const parsed = parseSurfaceLayout(body.surfaceLayout, spotCount);
+            if (!parsed) throw new AppError("INVALID_CAMPAIGN", "The surface layout must match the number of spots.", 400);
+            layout = parsed;
+          }
+        } else if (layout && !parseSurfaceLayout(layout, spotCount)) {
+          layout = null;
+        }
+        await executor.update(campaigns).set({ sponsorSurface: surface as string | null, surfaceLayout: layout }).where(eq(campaigns.id, campaign.id));
       }
-      const { sponsorSurface: _ignored, ...rest } = body;
+      const { sponsorSurface: _ignored, surfaceLayout: _layout, ...rest } = body;
       void _ignored;
+      void _layout;
       return { campaign: await updateLimited(executor, campaign, rest), locked: false };
     }
 
@@ -180,6 +194,7 @@ export async function updateCampaign(
         ...(values.galleryImages !== undefined ? { galleryImages: values.galleryImages } : {}),
         ...(values.attachments !== undefined ? { attachments: values.attachments } : {}),
         sponsorSurface: values.sponsorSurface,
+        surfaceLayout: values.surfaceLayout,
         eventName: values.travel ? values.title : null,
         eventUrl: values.eventUrl,
         location: parsed.data.location?.trim() || null,

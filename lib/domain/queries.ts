@@ -1,4 +1,4 @@
-import { isSurface, type SponsorSurface } from "@/lib/sponsor-surface";
+import { isSurface, parseSurfaceLayout, type Cell, type SponsorSurface } from "@/lib/sponsor-surface";
 import { parseVideoUrl, safeAttachments, safeGallery } from "@/lib/campaign-media";
 import { getNetwork } from "@/lib/config";
 import { campaignLock } from "@/lib/domain/campaign-edit";
@@ -103,6 +103,7 @@ export type CampaignView = {
   galleryImages: string[];
   attachments: { label: string; url: string }[];
   sponsorSurface: SponsorSurface | null;
+  surfaceLayout: Cell[] | null;
   eventName: string;
   eventUrl: string | null;
   location: string | null;
@@ -480,6 +481,7 @@ async function buildCampaignView(db: Database, campaign: Campaign, warning: stri
     galleryImages: safeGallery(campaign.galleryImages),
     attachments: safeAttachments(campaign.attachments),
     sponsorSurface: isSurface(campaign.sponsorSurface) ? campaign.sponsorSurface : null,
+    surfaceLayout: parseSurfaceLayout(campaign.surfaceLayout, spotViews.length),
     eventName: campaign.eventName ?? campaign.title,
     eventUrl: campaign.eventUrl,
     location: campaign.location,

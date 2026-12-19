@@ -5,7 +5,8 @@ import { DatePicker } from "@/components/DatePicker";
 import { ImageUploadField } from "@/components/ImageUploadField";
 import { SurfacePicker } from "@/components/SurfacePicker";
 import { SurfaceViewer } from "@/components/SponsorSurface";
-import type { SponsorSurface } from "@/lib/sponsor-surface";
+import type { Cell, SponsorSurface } from "@/lib/sponsor-surface";
+import { duplicateSpotAt, identicalFrom } from "@/lib/create-draft";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { fill, useI18n } from "@/components/I18n";
@@ -81,6 +82,7 @@ export function CreateCampaignForm({
   const [media, setMedia] = useState<CampaignMedia>(emptyMedia);
   const [evidenceUrl, setEvidenceUrl] = useState("");
   const [surface, setSurface] = useState<SponsorSurface | null>(null);
+  const [layout, setLayout] = useState<Cell[] | null>(null);
   const [releaseCondition, setReleaseCondition] = useState(t.releaseDefault);
   const [address, setAddress] = useActingAddress();
   const [error, setError] = useState<string | null>(null);
@@ -188,6 +190,7 @@ export function CreateCampaignForm({
         releaseCondition,
         spots,
         sponsorSurface: surface ?? undefined,
+        surfaceLayout: surface ? layout : undefined,
         ownership: { message: challenge.message, signature, token: challenge.token },
       };
       const response = await fetch("/api/campaigns", {
@@ -298,7 +301,7 @@ export function CreateCampaignForm({
           {fieldError("purpose")}
         </label>
         <CampaignMediaFields value={media} onChange={setMedia} />
-        <SurfacePicker type="individual" value={surface} onChange={setSurface} spots={spots.map((item) => ({ name: item.name, priceUsdc: item.priceUsdc }))} />
+        <SurfacePicker type="individual" value={surface} onChange={setSurface} spots={spots.map((item) => ({ name: item.name, priceUsdc: item.priceUsdc }))} layout={layout} onLayoutChange={setLayout} editable />
         <button type="button" className="btn primary" onClick={() => go(2)}>{t.continue}</button>
       </div>
       ) : null}
@@ -306,6 +309,30 @@ export function CreateCampaignForm({
       {step === 2 ? (
       <div className="form-grid">
         <p className="mono" style={{ margin: 0 }}>{t.goal}: ${goal} USDC</p>
+        <div className="spot-bulk">
+          <p><b>{t.quickFill}</b></p>
+          <p className="small muted">{t.quickFillHint}</p>
+          <div className="spot-bulk-row">
+            {[2, 4, 6].map((count) => (
+              <button
+                key={count}
+                type="button"
+                className="btn secondary sm"
+                disabled={count > 12}
+                onClick={() => {
+                  const template = spots.find((item) => item.name.trim() && item.priceUsdc.trim()) ?? spots[0] ?? emptySpot();
+                  const next = identicalFrom(template, count, 12);
+                  setSpots(next);
+                  const fxTemplate = fx[spots.indexOf(template)] ?? { currency: "USDC" as const, local: "", note: null };
+                  setFx(next.map(() => ({ ...fxTemplate })));
+                  setLayout(null);
+                }}
+              >
+                {fill(t.quickFillN, { n: count })}
+              </button>
+            ))}
+          </div>
+        </div>
         {spots.map((spot, index) => (
           <div className="spot-draft" key={index}>
             <label>
@@ -341,13 +368,25 @@ export function CreateCampaignForm({
               <input data-field={`spot-${index}-sponsor`} aria-label={`${t.spotAria.replace("{n}", String(index + 1))} ${t.sponsorGets}`} value={spot.sponsorGets} aria-invalid={invalid(`spot-${index}-sponsor`)} onChange={(event) => update(index, { sponsorGets: event.target.value })} placeholder={t.sponsorGetsPlaceholder} required maxLength={280} />
               {fieldError(`spot-${index}-sponsor`)}
             </label>
-            {spots.length > 1 ? (
-              <button type="button" className="btn secondary sm" onClick={() => { setSpots((current) => current.filter((_, spotIndex) => spotIndex !== index)); setFx((list) => list.filter((_, i) => i !== index)); }}>{t.removeSpot}</button>
-            ) : null}
+            <div className="ms-tools">
+              {spots.length < 12 ? (
+                <button type="button" className="btn secondary sm" onClick={() => {
+                  setSpots((current) => duplicateSpotAt(current, index, 12));
+                  setFx((list) => {
+                    const copy = list[index] ?? { currency: "USDC" as const, local: "", note: null };
+                    return [...list.slice(0, index + 1), { ...copy }, ...list.slice(index + 1)];
+                  });
+                  setLayout(null);
+                }}>{t.duplicateSpot}</button>
+              ) : null}
+              {spots.length > 1 ? (
+                <button type="button" className="btn secondary sm" onClick={() => { setSpots((current) => current.filter((_, spotIndex) => spotIndex !== index)); setFx((list) => list.filter((_, i) => i !== index)); setLayout(null); }}>{t.removeSpot}</button>
+              ) : null}
+            </div>
           </div>
         ))}
         {spots.length < 12 ? (
-          <button type="button" className="btn secondary" onClick={() => { setSpots((current) => [...current, emptySpot()]); setFx((list) => [...list, { currency: "USDC", local: "", note: null }]); }}>{t.addSpot}</button>
+          <button type="button" className="btn secondary" onClick={() => { setSpots((current) => [...current, emptySpot()]); setFx((list) => [...list, { currency: "USDC", local: "", note: null }]); setLayout(null); }}>{t.addSpot}</button>
         ) : null}
         <label>
           {t.budget}
@@ -364,7 +403,7 @@ export function CreateCampaignForm({
       {step === 3 ? (
       <div className="form-grid">
         <StaggerList className="lp2-grid cl-preview"><CampaignTile card={preview} text={{ common, featured: DICT[lang].featured, locale: LOCALE[lang], goal: fill(t.goalLine, { amount: goal }) }} /></StaggerList>
-        {surface !== null ? <SurfaceViewer surface={surface} spots={spots.map((item) => ({ name: item.name.trim() || t.previewSpot, priceUsdc: formatCents(readCents(item.priceUsdc) ?? 0n) }))} /> : null}
+        {surface !== null ? <SurfaceViewer surface={surface} spots={spots.map((item) => ({ name: item.name.trim() || t.previewSpot, priceUsdc: formatCents(readCents(item.priceUsdc) ?? 0n) }))} layout={layout} onLayoutChange={setLayout} editable /> : null}
         <section className="rv-break" aria-label={t.breakdownTitle}>
           <h3>{t.breakdownTitle}</h3>
           <ul>

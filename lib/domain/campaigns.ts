@@ -1,4 +1,4 @@
-import { SURFACES, surfacesFor } from "@/lib/sponsor-surface";
+import { SURFACES, parseSurfaceLayout, surfacesFor, type Cell } from "@/lib/sponsor-surface";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { campaigns, spots, type Campaign, type Spot } from "@/lib/db/schema";
@@ -59,6 +59,17 @@ export const createCampaignSchema = z
     galleryImages: z.array(z.string(), { message: "The photo gallery must be a list of images." }).max(MAX_GALLERY_IMAGES, `A campaign can have at most ${MAX_GALLERY_IMAGES} gallery photos.`).optional(),
     attachments: z.array(z.object({ label: z.string(), url: z.string() }), { message: "Supporting documents must be a list." }).max(MAX_ATTACHMENTS, `A campaign can have at most ${MAX_ATTACHMENTS} supporting documents.`).optional(),
     sponsorSurface: z.enum(SURFACES, { message: "Choose a valid item to carry your sponsors on." }).nullish(),
+    surfaceLayout: z
+      .array(
+        z.object({
+          x: z.number(),
+          y: z.number(),
+          w: z.number(),
+          h: z.number(),
+        }),
+      )
+      .max(12, "The surface layout must match the number of spots.")
+      .nullish(),
     evidenceUrl: optionalText(500, "The eligibility link must be 500 characters or fewer."),
     releaseCondition: optionalText(1000, "The release condition must be 1000 characters or fewer."),
     spots: z.array(spotInput).min(1, "Add at least one spot."),
@@ -70,6 +81,12 @@ export const createCampaignSchema = z
     if (typeOfCategory(category) !== type) issue(["category"], "Choose a category that belongs to the campaign type.");
     if (value.sponsorSurface && !surfacesFor(type).includes(value.sponsorSurface)) {
       issue(["sponsorSurface"], "That item is not available for this campaign type.");
+    }
+    if (value.surfaceLayout) {
+      if (!value.sponsorSurface) issue(["surfaceLayout"], "Choose an item before saving a custom spot layout.");
+      else if (!parseSurfaceLayout(value.surfaceLayout, value.spots.length)) {
+        issue(["surfaceLayout"], "The surface layout must match the number of spots.");
+      }
     }
     if (isTravel(category)) {
       const name = value.eventName?.trim() ?? "";
@@ -181,6 +198,7 @@ export function buildCampaignValues(input: CreateCampaignInput, now: Date) {
     category,
     campaignType,
     sponsorSurface: input.sponsorSurface ?? null,
+    surfaceLayout: storedLayout(input.sponsorSurface ?? null, input.surfaceLayout, input.spots.length),
     travel,
     builderAddress,
     title,
@@ -197,13 +215,18 @@ export function buildCampaignValues(input: CreateCampaignInput, now: Date) {
   };
 }
 
+function storedLayout(surface: string | null, layout: Cell[] | null | undefined, count: number): Cell[] | null {
+  if (!surface || !layout) return null;
+  return parseSurfaceLayout(layout, count);
+}
+
 export async function createCampaign(
   db: Database,
   input: CreateCampaignInput,
   options: { network: NetworkName; isExample?: boolean; now?: Date; slug?: string; readOracle?: () => Promise<OraclePrices> },
 ): Promise<{ campaign: Campaign; spots: Spot[] }> {
   const now = options.now ?? new Date();
-  const { category, campaignType, sponsorSurface, travel, builderAddress, title, coverUrl, videoUrl, galleryImages, attachments, eventUrl, evidenceUrl, deadline, priced, budget, missing } =
+  const { category, campaignType, sponsorSurface, surfaceLayout, travel, builderAddress, title, coverUrl, videoUrl, galleryImages, attachments, eventUrl, evidenceUrl, deadline, priced, budget, missing } =
     buildCampaignValues(input, now);
 
   const created = await db.transaction(async (tx) => {
@@ -221,6 +244,7 @@ export async function createCampaign(
         galleryImages: galleryImages ?? [],
         attachments: attachments ?? [],
         sponsorSurface,
+        surfaceLayout,
         eventName: travel ? title : null,
         eventUrl,
         location: input.location?.trim() || null,
