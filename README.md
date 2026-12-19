@@ -280,6 +280,16 @@ Mainnet contracts are listed in the Mainnet reference above. Testnet contracts b
 | External CEX/DEX (`XLM/USD`) | [`CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63`](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63) |
 | Fiat FX (`EUR`, `BRL`, `MXN`, `GBP`, `CAD` quoted in USD) | [`CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W`](https://stellar.expert/explorer/testnet/contract/CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W) |
 
+## Soroban contract: `waytern-registry`
+
+[`contracts/waytern-registry`](contracts/waytern-registry) is a small Soroban contract for on-chain sponsorship receipts, evidence hash attestation and creator and sponsor reputation. It complements the Trustless Work escrows and never custodies USDC. It comes with 62 Rust unit tests and its own CI job.
+
+```bash
+cargo test --manifest-path contracts/waytern-registry/Cargo.toml
+```
+
+See its [README](contracts/waytern-registry/README.md) for the methods and for how to build and deploy it with `stellar contract build` and `stellar contract deploy`.
+
 ## Tech stack
 
 - **App**: Next.js 15 (App Router), React 19, TypeScript, plain CSS
