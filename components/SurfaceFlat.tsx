@@ -1,11 +1,10 @@
 "use client";
 
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion";
-import { useRouter } from "next/navigation";
 import { useRef } from "react";
 import { fill, useI18n } from "@/components/I18n";
 import { DEPTH, PATCH_AREA, SurfaceArt } from "@/components/SurfaceArt";
-import { scrollToSponsor } from "@/components/SpotPickButton";
+import { useSpotSelection } from "@/components/SpotSelection";
 import type { Preview, SurfaceSpot } from "@/components/SponsorSurface";
 import { tiltFor, type SponsorSurface as Surface } from "@/lib/sponsor-surface";
 import { initials } from "@/lib/present";
@@ -17,7 +16,7 @@ const FUNDED = ["funded", "approved", "disbursed"];
 export function FlatSurface({ slug, surface, spots, selectedId, preview }: { slug: string; surface: Surface; spots: SurfaceSpot[]; selectedId: string | null; preview: Preview }) {
   const { t } = useI18n();
   const s = t.surface;
-  const router = useRouter();
+  const { select: choose } = useSpotSelection();
   const reduce = useReducedMotion();
     const area = PATCH_AREA[surface];
   const cols = spots.length <= 2 ? spots.length : spots.length <= 4 ? 2 : 3;
@@ -60,11 +59,6 @@ export function FlatSurface({ slug, surface, spots, selectedId, preview }: { slu
     drag.current = null;
     py.set(REST.y);
     px.set(REST.x);
-  }
-
-  function choose(id: string) {
-    router.push(`/c/${slug}?spot=${id}`, { scroll: false });
-    scrollToSponsor();
   }
 
   return (

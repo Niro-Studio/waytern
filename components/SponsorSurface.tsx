@@ -1,11 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { Price } from "@/components/CurrencyContext";
 import { fill, useI18n } from "@/components/I18n";
-import { scrollToSponsor } from "@/components/SpotPickButton";
+import { useSpotSelection } from "@/components/SpotSelection";
 import { FlatSurface } from "@/components/SurfaceFlat";
 import { isDisplayableImage } from "@/lib/image-url";
 import type { SponsorSurface as Surface } from "@/lib/sponsor-surface";
@@ -55,10 +54,10 @@ function hasWebGL(): boolean {
   }
 }
 
-export function SponsorSurface({ slug, surface, spots, selectedId }: { slug: string; surface: Surface; spots: SurfaceSpot[]; selectedId: string | null }) {
+export function SponsorSurface({ slug, surface, spots }: { slug: string; surface: Surface; spots: SurfaceSpot[] }) {
   const { t } = useI18n();
   const s = t.surface;
-  const router = useRouter();
+  const { selectedId, select: choose } = useSpotSelection();
   const ctx = useContext(PreviewCtx);
   const preview = ctx?.preview ?? null;
   const [webgl, setWebgl] = useState<boolean | null>(null);
@@ -66,13 +65,6 @@ export function SponsorSurface({ slug, surface, spots, selectedId }: { slug: str
 
   useEffect(() => setWebgl(hasWebGL()), []);
 
-  const choose = useCallback(
-    (id: string) => {
-      router.push(`/c/${slug}?spot=${id}`, { scroll: false });
-      scrollToSponsor();
-    },
-    [router, slug],
-  );
   const labels = useMemo(() => ({ reserved: s.reserved, preview: s.preview }), [s.reserved, s.preview]);
   const item = s.names[surface].replace(/\s*\(.*\)/, "").toLowerCase();
   const open = spots.filter((spot) => spot.status === "available");

@@ -2,11 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { ShareButton } from "@/components/ShareButton";
-import { FundChoice } from "@/components/FundChoice";
 import { CurrencyProvider, CurrencySwitcher, Price } from "@/components/CurrencyContext";
 import { SponsorSurface, SurfacePreviewProvider } from "@/components/SponsorSurface";
 import { SponsorsWall } from "@/components/SponsorsWall";
-import { SpotDesk } from "@/components/SpotDesk";
+import { SelectedSpotDesk, SpotSelectionProvider, SpotSlot } from "@/components/SpotSelection";
 import { CategoryIcon, DocI, LinkI, LockI, PinI, ProofIcon, ShieldI, CalendarI } from "@/components/Icons2";
 import { SpotIcon } from "@/components/icons";
 import { explorerAccountUrl, explorerContractUrl, getNetwork, isEscrowConfigured, networkPreset } from "@/lib/config";
@@ -86,7 +85,7 @@ export default async function CampaignPage({
         const tx = spot.transactions.find((item) => item.status === "verified") ?? spot.transactions[0];
         const proof = (spot.proofType ?? null) as ProofType | null;
         return (
-          <article className={`slot ${tone}${selected?.id === spot.id ? " sel" : ""}`} key={spot.id}>
+          <SpotSlot className={`slot ${tone}`} spotId={spot.id} key={spot.id}>
             <div className="top">
               <span className="ic">{travel ? <SpotIcon name={spot.name} /> : proof ? <ProofIcon proof={proof} size={20} /> : <DocI size={20} />}</span>
               <span className={`chip ${tone}`}>{t.ms[spot.milestone] ?? spot.status}</span>
@@ -112,7 +111,7 @@ export default async function CampaignPage({
                 <a className="btn secondary sm block" href={`/c/${campaign.slug}/spots/${spot.id}`}>{travel ? t.viewSpot : t.viewMilestone}</a>
               )}
             </div>
-          </article>
+          </SpotSlot>
         );
       })}
     </div>
@@ -270,6 +269,7 @@ export default async function CampaignPage({
 
   return (
     <CurrencyProvider>
+    <SpotSelectionProvider initialId={selected?.id ?? null}>
     <SurfacePreviewProvider>
     <main className="ap cp">
       <div className="crumb"><a href="/campaigns">{t.crumb}</a> / {campaign.title}</div>
@@ -333,7 +333,6 @@ export default async function CampaignPage({
             <SponsorSurface
               slug={campaign.slug}
               surface={campaign.sponsorSurface}
-              selectedId={selected?.id ?? null}
               spots={campaign.spots.map((spot) => ({
                 id: spot.id,
                 name: spot.name,
@@ -347,23 +346,17 @@ export default async function CampaignPage({
         </div>
         <aside className="cp-aside" id="sponsor">
           {selected && !cancelled ? (
-            <FundChoice
+            <SelectedSpotDesk
               campaign={campaign}
               escrowConfigured={isEscrowConfigured()}
               network={{ name: network.name, passphrase: network.passphrase, usdcCode: network.usdcCode, usdcIssuer: network.usdcIssuer }}
-            >
-              <SpotDesk
-                campaign={campaign}
-                spot={selected}
-                escrowConfigured={isEscrowConfigured()}
-                network={{ name: network.name, passphrase: network.passphrase, usdcCode: network.usdcCode, usdcIssuer: network.usdcIssuer }}
-              />
-            </FundChoice>
+            />
           ) : null}
         </aside>
       </div>
     </main>
     </SurfacePreviewProvider>
+    </SpotSelectionProvider>
     </CurrencyProvider>
   );
 }
