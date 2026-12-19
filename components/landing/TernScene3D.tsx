@@ -69,13 +69,47 @@ function buildPath(): THREE.CatmullRomCurve3 {
 
 /* ------------------------------ tern model ------------------------------ */
 
-type TernRig = { root: THREE.Group; model: THREE.Group; wings: THREE.Mesh[]; glow: THREE.Mesh[]; dispose: () => void };
+type WingFlex = { geometry: THREE.BufferGeometry; base: Float32Array; side: 1 | -1 };
+type TernRig = {
+  root: THREE.Group;
+  model: THREE.Group;
+  head: THREE.Group;
+  tailPivot: THREE.Group;
+  flex: WingFlex[];
+  dispose: () => void;
+};
+
+const WING_SPAN = 1.9;
+
+/** One wingbeat: a slightly longer, softer upstroke and a firmer downstroke, never a plain sine. */
+const wingWave = (phase: number) => Math.sin(phase) + 0.22 * Math.sin(2 * phase + 0.8);
+
+/**
+ * Bends the wing along its span. The root leads and every point further out lags a little behind it,
+ * so the tip flexes like a feather instead of the whole wing swinging as one block.
+ */
+function flexWing(item: WingFlex, amplitude: number, phase: number) {
+  const position = item.geometry.getAttribute("position") as THREE.BufferAttribute;
+  const base = item.base;
+  for (let i = 0; i < position.count; i += 1) {
+    const bx = base[i * 3]!;
+    const by = base[i * 3 + 1]!;
+    const bz = base[i * 3 + 2]!;
+    const reach = Math.abs(bx);
+    const u = reach / WING_SPAN;
+    const angle = amplitude * (0.22 + 0.78 * Math.pow(u, 1.15)) * wingWave(phase - 1.25 * u);
+    position.setXYZ(i, item.side * reach * Math.cos(angle), by + reach * Math.sin(angle), bz + u * u * 0.05 * Math.sin(phase - 0.6));
+  }
+  position.needsUpdate = true;
+}
+
+const follow = (current: number, goal: number, rate: number, dt: number) => current + (goal - current) * (1 - Math.exp(-rate * dt));
 
 /** A swept, gull-like wing: root to tip along x, leading edge to trailing edge along z. */
 function wingGeometry(side: 1 | -1): THREE.BufferGeometry {
   const U = 16;
   const V = 6;
-  const span = 1.9;
+  const span = WING_SPAN;
   const positions: number[] = [];
   const colors: number[] = [];
   const indices: number[] = [];
@@ -150,11 +184,16 @@ function buildTern(): TernRig {
   body.position.z = 0.78;
   model.add(body);
 
+  // The head turns on its own pivot so it can follow through after the body.
+  const head = new THREE.Group();
+  head.position.set(0, 0, -0.55);
+  model.add(head);
+
   // Marian cap on the head and a stripe along the back.
   const cap = new THREE.Mesh(track(new THREE.SphereGeometry(0.115, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55)), marian);
-  cap.position.set(0, 0.015, -0.66);
+  cap.position.set(0, 0.015, -0.11);
   cap.rotation.x = -0.25;
-  model.add(cap);
+  head.add(cap);
   const back = new THREE.Mesh(track(new THREE.CapsuleGeometry(0.06, 0.8, 4, 10)), marian);
   back.rotation.x = Math.PI / 2;
   back.position.set(0, 0.19, 0.05);
@@ -164,23 +203,21 @@ function buildTern(): TernRig {
   // Beak.
   const beakMesh = new THREE.Mesh(track(new THREE.ConeGeometry(0.042, 0.3, 12)), beak);
   beakMesh.rotation.x = -Math.PI / 2;
-  beakMesh.position.set(0, -0.015, -0.9);
-  model.add(beakMesh);
+  beakMesh.position.set(0, -0.015, -0.35);
+  head.add(beakMesh);
 
   // Wings, each with a thin under-wing glow layer.
-  const wings: THREE.Mesh[] = [];
-  const glow: THREE.Mesh[] = [];
+  const flex: WingFlex[] = [];
   for (const side of [1, -1] as const) {
     const geometry = track(wingGeometry(side));
+    flex.push({ geometry, base: Float32Array.from((geometry.getAttribute("position") as THREE.BufferAttribute).array), side });
     const wing = new THREE.Mesh(geometry, wingMaterial);
     wing.position.set(0, 0.04, -0.1);
     model.add(wing);
-    wings.push(wing);
     const under = new THREE.Mesh(geometry, glowMaterial);
     under.position.set(0, -0.03, -0.1);
     under.scale.set(1.015, 1, 1.04);
     model.add(under);
-    glow.push(under);
   }
 
   // Forked tail: two long streamers with a notch between them.
@@ -203,8 +240,11 @@ function buildTern(): TernRig {
   tailGeometry.setAttribute("color", new THREE.Float32BufferAttribute(tailColors, 3));
   const tail = new THREE.Mesh(tailGeometry, wingMaterial);
   tail.rotation.x = Math.PI / 2;
-  tail.position.set(0, 0.0, 1.35);
-  model.add(tail);
+  tail.position.set(0, 0, 0.15);
+  const tailPivot = new THREE.Group();
+  tailPivot.position.set(0, 0, 1.2);
+  tailPivot.add(tail);
+  model.add(tailPivot);
 
   // Under-wing and belly glow, felt on the clouds below.
   const glowLight = new THREE.PointLight(PUMPKIN, 6, 7, 1.6);
@@ -212,7 +252,7 @@ function buildTern(): TernRig {
   model.add(glowLight);
 
   model.scale.setScalar(1.2);
-  return { root, model, wings, glow, dispose: () => disposables.forEach((item) => item.dispose()) };
+  return { root, model, head, tailPivot, flex, dispose: () => disposables.forEach((item) => item.dispose()) };
 }
 
 /* ------------------------------ clouds ------------------------------ */
@@ -409,7 +449,9 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
     }
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NoToneMapping;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.5 : 2));
+    // Full device resolution up to 2x on every screen, so the bird and the clouds stay crisp on phones too.
+    const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(pixelRatio());
     renderer.domElement.style.cssText = "display:block;width:100%;height:100%";
     el.appendChild(renderer.domElement);
 
@@ -454,6 +496,7 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
     const resize = () => {
       width = Math.max(1, el.clientWidth);
       height = Math.max(1, el.clientHeight);
+      renderer.setPixelRatio(pixelRatio());
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       const portrait = width < height;
@@ -503,7 +546,19 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
     const u0 = 0.045;
     const u1 = 0.975;
     let smooth = progress.get();
+    let smoothVelocity = 0;
     let bankAngle = 0;
+    let bankVelocity = 0;
+    let pitchAngle = 0;
+    let headYaw = 0;
+    let headPitch = 0;
+    let tailYaw = 0;
+    let tailPitch = 0;
+    let flapEnergy = 0.4;
+    let wingPhase = 0;
+    let camBlend = 0;
+    const heading = new THREE.Vector3();
+    const camGoal = new THREE.Vector3();
     let initialised = false;
     let framesDrawn = 0;
     let last = performance.now();
@@ -526,10 +581,19 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const time = now / 1000;
-      const damp = 1 - Math.pow(1 - 0.08, dt * 60);
+      const damp = 1 - Math.exp(-dt * 5);
 
+      // Critically damped follow of the scroll position: no overshoot, no stepping on wheel ticks.
       const target = THREE.MathUtils.clamp(progress.get(), 0, 1);
-      smooth += (target - smooth) * damp;
+      {
+        const omega = 2 / 0.38;
+        const x = omega * dt;
+        const decay = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+        const change = smooth - target;
+        const temp = (smoothVelocity + omega * change) * dt;
+        smoothVelocity = (smoothVelocity - omega * temp) * decay;
+        smooth = target + (change + temp) * decay;
+      }
       mouse.x += (mouse.tx - mouse.x) * damp;
       mouse.y += (mouse.ty - mouse.y) * damp;
 
@@ -537,38 +601,65 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
       path.getPointAt(u, ternPosition);
       path.getTangentAt(u, tangent);
       path.getTangentAt(Math.min(1, u + 0.012), tangentNext);
+      // The heading eases toward the spline tangent, so the nose never snaps at a control point.
+      if (!initialised) heading.copy(tangent);
+      else heading.lerp(tangent, 1 - Math.exp(-dt * 7)).normalize();
 
-      // Glide: a slow float and a gentle sway, then a roll into each turn of the spline.
-      const floatY = Math.sin(time * 1.1) * 0.08;
+      // Wingbeat: bursts of flapping with glides in between, and harder beats while the page is being scrolled.
+      const rhythm = Math.sin(time * 0.37) + 0.35 * Math.sin(time * 0.93 + 1.3);
+      const energyGoal = Math.max(THREE.MathUtils.smoothstep(rhythm, -0.5, 0.75), Math.min(1, Math.abs(smoothVelocity) * 38));
+      flapEnergy = follow(flapEnergy, energyGoal, 1.6, dt);
+      wingPhase += dt * THREE.MathUtils.lerp(3.4, 7.2, flapEnergy);
+      const amplitude = THREE.MathUtils.lerp(0.12, 0.5, flapEnergy);
+      for (const item of tern.flex) flexWing(item, amplitude, wingPhase);
+
+      // The body rises a little on each downstroke and settles in the glide, on top of a slow float.
+      const lift = -wingWave(wingPhase - 0.45) * 0.05 * flapEnergy;
+      const floatY = Math.sin(time * 1.1) * 0.08 * (1 - 0.5 * flapEnergy) + lift;
       tern.root.position.set(ternPosition.x, ternPosition.y + floatY, ternPosition.z);
-      ahead.copy(tern.root.position).add(tangent);
+      ahead.copy(tern.root.position).add(heading);
       tern.root.lookAt(ahead);
-      cross.crossVectors(tangent, tangentNext);
-      const bankGoal = THREE.MathUtils.clamp(-cross.y * 70, -0.65, 0.65) + Math.sin(time * 0.8) * 0.05;
-      bankAngle += (bankGoal - bankAngle) * damp;
-      bank.rotation.z = bankAngle;
-      const flap = Math.sin(time * 2.1) * 0.05;
-      tern.wings[0]!.rotation.z = flap;
-      tern.wings[1]!.rotation.z = -flap;
-      tern.glow[0]!.rotation.z = flap;
-      tern.glow[1]!.rotation.z = -flap;
 
-      // Chase camera: behind and above, damped, with a little mouse parallax.
+      // Bank into each turn with a soft spring, and pitch with the climb.
+      cross.crossVectors(tangent, tangentNext);
+      const bankGoal = THREE.MathUtils.clamp(-cross.y * 70, -0.65, 0.65) + Math.sin(time * 0.8) * 0.04;
+      bankVelocity += (24 * (bankGoal - bankAngle) - 9.5 * bankVelocity) * dt;
+      bankAngle += bankVelocity * dt;
+      bank.rotation.z = bankAngle;
+      const pitchGoal = THREE.MathUtils.clamp(-heading.y * 0.9, -0.4, 0.4) + Math.cos(wingPhase - 0.45) * 0.035 * flapEnergy;
+      pitchAngle = follow(pitchAngle, pitchGoal, 4.5, dt);
+      bank.rotation.x = pitchAngle;
+
+      // Follow-through: the head lags the body and keeps looking where it is going, the tail swings the other way.
+      headYaw = follow(headYaw, -bankAngle * 0.45, 3.4, dt);
+      headPitch = follow(headPitch, -pitchAngle * 0.7 + Math.sin(wingPhase - 0.9) * 0.03 * flapEnergy, 3, dt);
+      tern.head.rotation.y = headYaw;
+      tern.head.rotation.x = headPitch;
+      tailYaw = follow(tailYaw, bankAngle * 0.5, 2.6, dt);
+      tailPitch = follow(tailPitch, pitchAngle * 0.5 + Math.sin(wingPhase - 1.6) * 0.1 * flapEnergy, 2.2, dt);
+      tern.tailPivot.rotation.y = tailYaw;
+      tern.tailPivot.rotation.x = tailPitch;
+
+      // Chase camera: behind and above, eased in two layers (position slower than the gaze), with a little mouse parallax.
       arcPoint(u - rig.back / pathLength, camTarget);
-      side.crossVectors(tangent, up).normalize();
+      side.crossVectors(heading, up).normalize();
       camTarget.y += rig.up;
       camTarget.addScaledVector(side, mouse.x * 0.8);
       camTarget.y -= mouse.y * 0.4;
-      lookGoal.copy(tern.root.position).addScaledVector(tangent, 2.2);
+      lookGoal.copy(tern.root.position).addScaledVector(heading, 2.2);
       lookGoal.y += rig.drop;
       if (!initialised) {
         camera.position.copy(camTarget);
+        camGoal.copy(camTarget);
         look.copy(lookGoal);
         initialised = true;
       } else {
-        camera.position.lerp(camTarget, damp);
-        look.lerp(lookGoal, damp);
+        camGoal.lerp(camTarget, 1 - Math.exp(-dt * 9));
+        camera.position.lerp(camGoal, 1 - Math.exp(-dt * 6));
+        look.lerp(lookGoal, 1 - Math.exp(-dt * 7));
       }
+      camBlend = follow(camBlend, bankAngle * 0.03, 3, dt);
+      camera.up.set(Math.sin(camBlend), Math.cos(camBlend), 0);
       camera.lookAt(look);
 
       // Sky, fog and light follow the scroll from morning blue to golden hour.

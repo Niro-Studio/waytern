@@ -7,7 +7,7 @@ import { AppError } from "@/lib/errors";
 import { assertHttpUrl, assertImageUrl } from "@/lib/http";
 import { MAX_IMAGE_FIELD_LENGTH } from "@/lib/image-url";
 import { campaignSlug } from "@/lib/ids";
-import { ALL_CATEGORIES, PROOF_TYPES, TRAVEL, isTravel, typeOfCategory, type Category } from "@/lib/categories";
+import { ALL_CATEGORIES, PROOF_TYPES, TRAVEL, isTravel, serializeProofTypes, typeOfCategory, type Category } from "@/lib/categories";
 import { deadlineIssue } from "@/lib/create-draft";
 import { campaignUsdcIssue, formatCents, toCents } from "@/lib/money";
 import { assertPublicKey } from "@/lib/stellar/addresses";
@@ -24,8 +24,14 @@ const spotInput = z.object({
   sponsorGets: z.string().trim().max(280, "What the sponsor gets must be 280 characters or fewer.").optional(),
   priceUsdc: z.string().trim().min(1, "Enter a spot price in USDC.").max(24, "Enter a spot price in USDC."),
   releaseCondition: z.string().trim().max(500, "The release condition must be 500 characters or fewer.").optional(),
+  /** Older clients send one `proofType`; the forms send `proofTypes` with one or more. */
   proofType: z.enum(PROOF_TYPES).optional(),
+  proofTypes: z.array(z.enum(PROOF_TYPES)).max(PROOF_TYPES.length, "Choose up to three proof types.").optional(),
 });
+
+function spotProofs(spot: { proofType?: string; proofTypes?: string[] }): string | null {
+  return serializeProofTypes([...(spot.proofTypes ?? []), ...(spot.proofType ? [spot.proofType] : [])]);
+}
 
 const optionalText = (max: number, message: string) => z.string().trim().max(max, message).optional();
 
@@ -80,7 +86,7 @@ export const createCampaignSchema = z
       if (value.spots.length > 10) issue(["spots"], "A campaign can have at most 10 milestones.");
       value.spots.forEach((spot, index) => {
         if ((spot.releaseCondition?.trim().length ?? 0) < 4) issue(["spots", index, "releaseCondition"], "Describe when this milestone is released.");
-        if (!spot.proofType) issue(["spots", index, "proofType"], "Choose the type of proof.");
+        if (!spotProofs(spot)) issue(["spots", index, "proofTypes"], "Choose at least one type of proof.");
       });
     }
   });
@@ -141,7 +147,7 @@ export function buildCampaignValues(input: CreateCampaignInput, now: Date) {
       sponsorGets: travel ? (spot.sponsorGets ?? "").trim() : "",
       perk: travel ? (spot.sponsorGets ?? "").trim() : "",
       releaseCondition: spot.releaseCondition?.trim() || null,
-      proofType: spot.proofType ?? null,
+      proofType: spotProofs(spot),
       priceUsdc: formatCents(toCents(spot.priceUsdc.trim())),
     };
   });
