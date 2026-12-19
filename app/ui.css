@@ -640,3 +640,22 @@ button.ss-slot:focus-visible { outline: 3px solid var(--marian-blue); outline-of
 .ms-history { display: grid; gap: 6px; padding: 12px 14px; border-radius: 14px; background: #f6f7fc; border: 1px solid #dfe2f0; color: #3b3f58; }
 .ms-history .block-title { margin: 0; font-size: 14px; }
 .ms-history p { margin: 0; }
+
+/* ---- Internal disputes backoffice (/admin/disputes) ---- */
+.adm-top { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between; }
+.adm-session { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding-bottom: 12px; }
+.adm-signin { display: grid; gap: 14px; padding: 22px; max-width: 420px; }
+.adm-signin h2 { font-size: 22px; margin: 0; }
+.adm-error { margin: 0; padding: 10px 14px; border-radius: 14px; background: #fde9e6; color: #8a1c10; font-size: 14px; }
+.adm-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.adm-item { display: grid; gap: 12px; padding: 20px; background: #fff; border: 1px solid #dfe4f7; border-left: 4px solid #FD7118; border-radius: 22px; }
+.adm-list.resolved .adm-item, .adm-item.is-resolved { border-left-color: #303880; }
+.adm-item-head { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+.adm-amount { font-weight: 600; color: #0A1047; background: #F6E9E0; padding: 6px 12px; border-radius: 999px; font-size: 14px; }
+.adm-facts { display: grid; grid-template-columns: 1fr; gap: 10px 20px; margin: 0; }
+@media (min-width: 720px) { .adm-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.adm-facts dt { font: 500 11px/1 var(--font-geist-mono), ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: #303880; }
+.adm-facts dd { margin: 6px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+.adm-facts a { color: #303880; }
+.adm-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid #FFA364; }
+.adm-empty { padding: 18px 20px; color: var(--ui-muted); background: #F6E9E0; border-color: #FFA364; }
