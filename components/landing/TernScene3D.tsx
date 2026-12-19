@@ -595,7 +595,7 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
     let width = 1;
     let height = 1;
     // Chase camera framing: portrait screens get a wider lens, a longer pull back and a lower tern.
-    const rig = { back: 8.6, up: 2.4, drop: 1.5 };
+    const rig = { back: 8.6, up: 2.4, drop: 1.5, portrait: false };
     const resize = () => {
       width = Math.max(1, el.clientWidth);
       height = Math.max(1, el.clientHeight);
@@ -604,9 +604,10 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
       camera.aspect = width / height;
       const portrait = width < height;
       camera.fov = portrait ? 62 : 48;
-      rig.back = portrait ? 11.5 : 8.6;
-      rig.up = portrait ? 3.1 : 2.4;
-      rig.drop = portrait ? 2.5 : 1.5;
+      rig.portrait = portrait;
+      rig.back = portrait ? 12.4 : 9.4;
+      rig.up = portrait ? 3.4 : 2.6;
+      rig.drop = portrait ? 3.2 : 2.2;
       camera.updateProjectionMatrix();
     };
     resize();
@@ -743,14 +744,17 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
       tern.tailPivot.rotation.y = tailYaw;
       tern.tailPivot.rotation.x = tailPitch;
 
-      // Chase camera: behind and above, eased in two layers (position slower than the gaze), with a little mouse parallax.
-      arcPoint(u - rig.back / pathLength, camTarget);
+      // First beat keeps the tern low in the open sky. The closing beat slides it into the right lane, clear of the type.
+      const slide = THREE.MathUtils.smoothstep(smooth, 0.4, 0.66);
+      const lane = rig.portrait ? 0.2 : 4.6;
+      const openShift = (1 - slide) * (rig.portrait ? 0 : 0.35);
+      arcPoint(u - (rig.back + (1 - slide) * 2.6) / pathLength, camTarget);
       side.crossVectors(heading, up).normalize();
       camTarget.y += rig.up;
-      camTarget.addScaledVector(side, mouse.x * 0.8);
+      camTarget.addScaledVector(side, mouse.x * 0.8 - lane * slide - openShift);
       camTarget.y -= mouse.y * 0.4;
       lookGoal.copy(tern.root.position).addScaledVector(heading, 2.2);
-      lookGoal.y += rig.drop;
+      lookGoal.y += rig.drop + (1 - slide) * (rig.portrait ? 0.35 : 3.6);
       if (!initialised) {
         camera.position.copy(camTarget);
         camGoal.copy(camTarget);

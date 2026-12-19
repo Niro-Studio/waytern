@@ -283,7 +283,7 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 
 /* ---------- Tern flight hero (ATMOS style chase flight) ---------- */
 .tf { position: relative; color: #fff; background: var(--penn-fill); overflow-x: clip; }
-.tf-3d { height: 400vh; height: 400lvh; }
+.tf-3d { height: 280vh; height: 280lvh; }
 .tf-stage { position: relative; isolation: isolate; overflow: clip; }
 .tf-3d .tf-stage { position: sticky; top: 0; height: 100vh; height: 100lvh; }
 .tf-sky { position: absolute; inset: 0; z-index: 0; background: linear-gradient(180deg, #0a1047 0%, #303880 55%, #ffa364 100%); }
@@ -303,34 +303,37 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 /* Soft landing: the stage melts into the white page instead of ending on a hard edge. */
 .tf-whiteout { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, 0.82) 78%, #ffffff 100%); will-change: opacity; }
 .tf-static::after { content: ""; position: absolute; inset: auto 0 0 0; z-index: 4; height: clamp(120px, 22svh, 220px); pointer-events: none; background: linear-gradient(180deg, rgba(255, 255, 255, 0), #ffffff); }
-.tf-3d .tf-stop { position: absolute; inset: 0; padding: 112px clamp(24px, 6vw, 88px) 64px; display: flex; align-items: center; gap: clamp(24px, 5vw, 80px); will-change: transform, opacity, filter; }
-.tf-copy { position: relative; max-width: 400px; }
-.tf-center { max-width: 760px; margin: 0 auto; text-align: center; display: flex; flex-direction: column; align-items: center; }
-.tf-3d .tf-stop-pitch { justify-content: center; align-items: flex-start; padding-top: clamp(104px, 15svh, 150px); }
-.tf-3d .tf-stop-problem { justify-content: space-between; }
-.tf-3d .tf-stop-solution { justify-content: flex-end; }
-.tf-eyebrow { margin: 0 0 12px; font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #fff; }
-.tf-title { margin: 0; font-size: clamp(2rem, 4.2vw, 3.6rem); font-weight: 300; letter-spacing: -0.035em; line-height: 1.04; max-width: 20ch; color: #fff; }
-.tf-stop h2 { margin: 0; font-size: clamp(1.5rem, 2.6vw, 2.4rem); font-weight: 300; letter-spacing: -0.03em; line-height: 1.04; max-width: 18ch; color: #fff; }
-.tf-sub, .tf-lead { margin: 18px 0 0; max-width: 50ch; font-size: clamp(14px, 1.2vw, 16px); line-height: 1.5; color: #fff; }
-.tf-missing { margin: 18px 0 0; font-size: 15px; font-weight: 600; color: #fff; }
-.tf-cta { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.tf-3d .tf-stop { position: absolute; inset: 0; padding: 112px clamp(24px, 5vw, 72px) 48px; display: flex; align-items: flex-start; gap: clamp(28px, 4vw, 64px); will-change: transform, opacity, filter; }
+.tf-copy { position: relative; max-width: 440px; }
+.tf-3d .tf-stop-open { justify-content: space-between; padding-top: clamp(108px, 13svh, 136px); }
+.tf-3d .tf-stop-close { justify-content: flex-start; align-items: center; padding-right: min(42vw, 560px); }
+.tf-open-copy { max-width: min(460px, 38vw); text-align: left; }
+.tf-close-copy { max-width: min(680px, 54vw); }
+.tf-case-col { width: min(360px, 32vw); flex: none; display: grid; align-content: start; gap: 8px; }
+.tf-eyebrow { margin: 0 0 12px; font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #fff; }
+.tf-title { margin: 0; font-size: clamp(2.15rem, 3.6vw, 3.25rem); font-weight: 300; letter-spacing: -0.035em; line-height: 1.05; max-width: 16ch; color: #fff; }
+.tf-case-title { margin: 0; font-size: clamp(1.35rem, 2vw, 1.7rem); font-weight: 400; letter-spacing: -0.03em; line-height: 1.15; max-width: 18ch; color: #fff; }
+.tf-close-copy h2 { margin: 0; font-size: clamp(2.6rem, 4.8vw, 4.25rem); font-weight: 300; letter-spacing: -0.04em; line-height: 1.02; max-width: 12ch; color: #fff; }
+.tf-sub, .tf-lead { margin: 14px 0 0; max-width: 36ch; font-size: clamp(16px, 1.35vw, 18px); line-height: 1.45; color: #fff; }
+.tf-close-copy .tf-lead { margin-top: 20px; font-size: clamp(18px, 1.7vw, 22px); line-height: 1.4; max-width: 28ch; }
+.tf-close-copy .lp2-btn { margin-top: 28px; }
+.tf-cta { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: flex-start; }
 .tf-hint { position: absolute; left: 50%; bottom: 28px; z-index: 4; transform: translateX(-50%); display: grid; justify-items: center; gap: 10px; font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #fff; }
 .tf-hint i { width: 1px; height: 34px; background: linear-gradient(#fff, rgba(255, 255, 255, 0)); animation: tf-drip 1.8s ease-in-out infinite; transform-origin: top; }
 @keyframes tf-drip { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
 
-.tf-items { list-style: none; margin: 20px 0 22px; padding: 0; display: grid; gap: 12px; }
-.tf-items li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; }
-.tf-items strong { display: block; font-size: 15px; font-weight: 500; color: #fff; }
-.tf-items li span span { display: block; margin-top: 3px; font-size: 13px; line-height: 1.45; color: #fff; }
-.tf-num { font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 12px; color: #fff; padding-top: 3px; }
+.tf-flow { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 14px; }
+.tf-flow li { display: grid; grid-template-columns: 36px 1fr; gap: 12px; align-items: start; }
+.tf-flow strong { display: block; font-size: 17px; font-weight: 600; color: #fff; }
+.tf-flow li span span { display: block; margin-top: 3px; font-size: 15px; line-height: 1.4; color: #fff; }
+.tf-num { font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 13px; color: #fff; padding-top: 3px; }
 
-/* X style post cards drifting beside the path */
-.tf-posts { position: relative; width: min(340px, 26vw); height: min(500px, 70svh); flex: none; }
-.tf-float { position: absolute; width: 100%; animation: tf-bob 7s ease-in-out infinite; }
-.tf-float-1 { top: 0; left: 0; }
-.tf-float-2 { top: 34%; left: 8%; animation-delay: -1.8s; }
-.tf-float-3 { top: 68%; left: -2%; animation-delay: -3.6s; }
+/* Real posts stacked in a clear lane, beside the flow and clear of the tern. */
+.tf-posts { display: grid; gap: 12px; margin-top: 4px; }
+.tf-more { justify-self: start; margin-top: 4px; color: #fff; font-size: 15px; font-weight: 600; text-decoration: none; border-bottom: 1px solid rgba(255, 255, 255, 0.75); padding-bottom: 1px; }
+.tf-more:hover { border-bottom-color: var(--sandy-brown); }
+.tf-more:focus-visible { outline: 3px solid var(--sandy-brown); outline-offset: 4px; }
+.tf-float { width: 100%; animation: tf-bob 7s ease-in-out infinite; }
 @keyframes tf-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
 .tf-tilt { border-radius: 16px; }
 .tf-post { display: block; text-decoration: none; background: var(--surface); color: var(--text); border-radius: 16px; padding: 14px 16px; border: 1px solid var(--lp-line); box-shadow: 0 24px 48px -24px rgba(10, 16, 71, 0.6); }
@@ -339,7 +342,7 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 .tf-who { display: grid; font-size: 13px; line-height: 1.25; }
 .tf-who strong { font-weight: 600; }
 .tf-who span { color: var(--lp-muted); }
-.tf-post p { margin: 8px 0 10px; font-size: 12px; line-height: 1.45; }
+.tf-post p { margin: 8px 0 10px; font-size: 13.5px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .tf-post:hover { border-color: var(--marian-blue); }
 .tf-post:focus-visible { outline: 3px solid var(--sandy-brown); outline-offset: 3px; }
 .tf-post footer { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--lp-muted); }
@@ -350,59 +353,61 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 .tf-static .tf-stack { position: relative; z-index: 3; display: grid; gap: 72px; padding: 128px 20px 88px; }
 .tf-static .tf-sky { background: linear-gradient(180deg, #0a1047 0%, #303880 38%, #8a7fa8 70%, #ffa364 100%); }
 .tf-static .tf-title { font-size: clamp(38px, 11vw, 64px); }
-.tf-static .tf-posts { width: 100%; height: auto; display: grid; gap: 14px; margin-top: 28px; }
-.tf-static .tf-float { position: static; animation: none; }
-.tf-static .tf-stop-problem, .tf-static .tf-stop-solution { max-width: 640px; margin: 0 auto; }
-.tf-static .tf-stop-problem { display: block; }
-.tf-static .tf-stop-pitch { padding-top: 12px; }
+.tf-static .tf-stop-open, .tf-static .tf-stop-close { max-width: 720px; margin: 0 auto; display: grid; gap: 28px; }
+.tf-static .tf-case-col, .tf-static .tf-open-copy, .tf-static .tf-close-copy { width: auto; max-width: none; }
+.tf-static .tf-float { animation: none; }
+.tf-static .tf-stop-open { padding-top: 12px; }
 @media (prefers-reduced-motion: reduce) { .tf-float, .tf-hint i { animation: none; } }
-@media (max-width: 960px) { .tf-3d .tf-posts { width: min(300px, 40vw); } .tf-3d .tf-stop { gap: 20px; } }
-
-/* Compact halftone band closing the hero, so the fly-out lands on color and not on empty white */
-.tf-band { position: relative; isolation: isolate; overflow: hidden; margin: 0 12px 12px; border-radius: 28px; background: linear-gradient(100deg, #e36f12 0%, #f39428 48%, #f6b56a 100%); color: #fff; height: clamp(220px, 30vw, 300px); display: flex; align-items: center; }
-.tf-band { touch-action: pan-y; }
-/* The artwork is full-bleed on the right. A soft mask lets the orange field carry the headline. */
-.tf-band-art { position: absolute; z-index: 0; pointer-events: none; top: 0; right: 0; bottom: 0; width: min(580px, 54%); -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 22%); mask-image: linear-gradient(90deg, transparent 0%, #000 22%); }
-.tf-band-art img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 72% 48%; user-select: none; pointer-events: none; will-change: transform; }
-.tf-band::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgba(150, 48, 8, 0.72) 0%, rgba(168, 58, 10, 0.38) 42%, rgba(168, 58, 10, 0) 70%); }
-.tf-band-in { position: relative; z-index: 2; display: grid; gap: 16px; justify-items: start; max-width: 460px; padding: 24px 22px; }
-.tf-band-in p { margin: 0; font-size: clamp(18px, 2.1vw, 24px); font-weight: 500; line-height: 1.3; text-shadow: 0 1px 14px rgba(120, 40, 5, 0.4); }
-.tf-band .lp2-btn.white { background: var(--penn-fill); color: #fff; }
-@media (min-width: 960px) { .tf-band-in { padding: 24px 56px; } }
-.tf-3d + .tf-band { margin-top: 12px; }
-@media (max-width: 720px) {
-  .tf-band { height: auto; flex-direction: column; align-items: stretch; }
-  .tf-band-in { order: 1; max-width: none; padding: 28px 20px 12px; }
-  .tf-band-art { order: 2; position: relative; inset: auto; width: 100%; height: 210px; -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 28%); mask-image: linear-gradient(180deg, transparent 0%, #000 28%); }
-  .tf-band-art img { object-position: 88% 46%; }
-  .tf-band::before { background: linear-gradient(180deg, rgba(140, 42, 6, 0.66) 0%, rgba(150, 48, 8, 0.22) 38%, rgba(168, 58, 10, 0) 62%); }
+@media (max-width: 1080px) {
+  .tf-3d .tf-stop-open { flex-direction: column; align-items: stretch; }
+  .tf-open-copy, .tf-case-col, .tf-close-copy { width: auto; max-width: 640px; }
+  .tf-3d .tf-stop-close { padding-right: clamp(24px, 5vw, 72px); align-items: flex-start; }
 }
 
-/* Phones: the same 3D flight, with a portrait HUD. Pitch in the upper third, copy on top, cards and the tern in clear lanes. */
+/* The artwork covers the whole banner, so the orange field and the bird are one image. */
+.tf-band-wrap { position: relative; margin: 8px 12px 12px; display: grid; gap: 14px; }
+.tf-trust { position: relative; z-index: 1; padding: 16px 18px; border: 1px solid var(--lp-line); border-radius: 22px; background: #fff; color: var(--penn-fill); display: grid; gap: 12px; }
+.tf-trust-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.tf-trust-label { flex: none; min-width: 9.5rem; margin: 0; font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--lp-muted); }
+.tf-trust-list { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.tf-trust-list li { padding: 7px 12px; border-radius: 999px; background: #f4f5f8; color: var(--penn-fill); font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em; }
+.tf-trust-soon li { display: grid; gap: 1px; padding: 7px 12px; background: #fff; border: 1px solid #e4e2ee; font-weight: 600; }
+.tf-trust-soon li span { font-size: 12px; font-weight: 500; color: var(--lp-muted); }
+.tf-band { position: relative; isolation: isolate; overflow: hidden; border-radius: 28px; background: #e36f12; color: #fff; height: clamp(228px, 28vw, 300px); display: flex; align-items: center; touch-action: pan-y; }
+.tf-band-art { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.tf-band-art img { position: absolute; inset: -20px; width: calc(100% + 40px); height: calc(100% + 40px); max-width: none; object-fit: cover; object-position: right center; user-select: none; pointer-events: none; will-change: transform; }
+.tf-band::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, rgba(140, 48, 8, 0.46) 0%, rgba(160, 62, 12, 0.18) 36%, rgba(168, 58, 10, 0) 62%); }
+.tf-band-in { position: relative; z-index: 2; display: grid; gap: 16px; justify-items: start; max-width: 460px; padding: 24px 22px; }
+.tf-band-in p { margin: 0; font-size: clamp(18px, 2.1vw, 24px); font-weight: 500; line-height: 1.3; text-shadow: 0 1px 14px rgba(120, 40, 5, 0.35); }
+.tf-band .lp2-btn.white { background: var(--penn-fill); color: #fff; }
+@media (min-width: 960px) { .tf-band-in { padding: 24px 56px; } }
+@media (max-width: 720px) {
+  .tf-band { height: 300px; }
+  .tf-band-in { max-width: 70%; padding: 24px 20px; }
+  .tf-band-art img { object-position: 100% 46%; }
+  .tf-band::before { background: linear-gradient(90deg, rgba(130, 40, 6, 0.58) 0%, rgba(150, 48, 8, 0.24) 52%, rgba(168, 58, 10, 0) 78%); }
+}
+
+/* Phones: the same two beats, stacked, with type that stays readable. */
 @media (max-width: 767px) {
-  .tf-3d { height: 380vh; height: 380lvh; }
-  .tf-3d .tf-stop { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 14px; padding: 100px 20px 24px; }
-  .tf-3d .tf-stop-pitch { align-items: center; padding-top: 108px; }
-  .tf-3d .tf-copy { max-width: none; }
-  .tf-3d .tf-title { font-size: clamp(1.75rem, 8vw, 2.25rem); max-width: 18ch; }
-  .tf-3d .tf-sub { margin-top: 12px; font-size: 14px; }
-  .tf-3d .tf-cta { margin-top: 16px; gap: 8px; }
-  .tf-3d .tf-cta .lp2-btn { min-height: 40px; padding: 0 16px; font-size: 13px; }
-  .tf-3d .tf-stop h2 { font-size: clamp(1.35rem, 6vw, 1.6rem); max-width: none; }
-  .tf-3d .tf-eyebrow { margin-bottom: 8px; }
-  .tf-3d .tf-lead { margin-top: 10px; font-size: 13px; line-height: 1.45; }
-  .tf-3d .tf-missing { display: none; }
-  .tf-3d .tf-posts { width: 100%; height: auto; display: grid; gap: 10px; }
-  .tf-3d .tf-float { position: static; animation: none; }
-  .tf-3d .tf-float-3 { display: none; }
-  .tf-3d .tf-post { padding: 10px 12px; }
-  .tf-3d .tf-post p { font-size: 12px; margin: 6px 0 8px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .tf-3d { height: 260vh; height: 260lvh; }
+  .tf-3d .tf-stop { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 18px; padding: 100px 20px 28px; }
+  .tf-3d .tf-open-copy, .tf-3d .tf-case-col, .tf-3d .tf-close-copy { width: auto; max-width: none; }
+  .tf-3d .tf-stop-close { padding-right: 20px; align-items: flex-start; }
+  .tf-3d .tf-title { font-size: clamp(1.9rem, 8vw, 2.35rem); max-width: 16ch; }
+  .tf-3d .tf-close-copy h2 { font-size: clamp(2.15rem, 9vw, 2.75rem); max-width: 12ch; }
+  .tf-3d .tf-sub, .tf-3d .tf-lead { margin-top: 12px; font-size: 16px; }
+  .tf-3d .tf-close-copy .tf-lead { font-size: 18px; }
+  .tf-3d .tf-cta { margin-top: 18px; }
+  .tf-3d .tf-flow { gap: 12px; }
+  .tf-3d .tf-flow strong { font-size: 16px; }
+  .tf-3d .tf-flow li span span { font-size: 15px; }
+  .tf-3d .tf-case-title { font-size: 1.35rem; max-width: none; }
+  .tf-3d .tf-posts { gap: 10px; }
+  .tf-3d .tf-float { animation: none; }
+  .tf-3d .tf-post p { -webkit-line-clamp: 2; font-size: 14px; }
   .tf-3d .tf-post footer { display: none; }
-  .tf-3d .tf-items { margin: 14px 0 16px; gap: 8px; }
-  .tf-3d .tf-items li { grid-template-columns: 26px 1fr; }
-  .tf-3d .tf-items li span span { display: none; }
-  .tf-3d .tf-stop-solution .tf-lead { display: none; }
-  .tf-hint { bottom: 84px; }
+  .tf-hint { bottom: 28px; }
 }
 
 /* ---------- Intro cover: hides the landing (navbar included) while the 3D hero loads ---------- */

@@ -48,7 +48,7 @@ On `/campaigns/new`, creators can budget in the money they actually think in. Ne
 
 ### Interactive 3D tern flight hero
 
-The landing page opens with a scroll-driven flight. A sculpted 3D **Waytern tern** glides along a 3D spline while a third-person chase camera follows it through volumetric clouds, with a luminous contrail, a sky that moves from deep blue to a sunrise, and soft film grain. Three short beats tell the story as you scroll: propose a journey or back one, real destinations along the flight, and Waytern as the hub. The funding steps stay in the sections below. It is built with **Three.js** and **Framer Motion**, runs on phones with a lighter cloud and resolution budget, pauses when off screen, and falls back to a static layout when reduced motion is on or WebGL is not available. The closing banner reacts to mouse and touch.
+The landing page opens with a scroll-driven flight. A sculpted 3D **Waytern tern** glides along a 3D spline while a third-person chase camera follows it through volumetric clouds, with a luminous contrail, a sky that moves from deep blue to a sunrise, and soft film grain. Two beats tell the story as you scroll: the invitation beside real journeys and a short flow, then Waytern as the hub. The funding steps stay in the sections below. It is built with **Three.js** and **Framer Motion**, runs on phones with a lighter cloud and resolution budget, pauses when off screen, and falls back to a static layout when reduced motion is on or WebGL is not available. The closing banner reacts to mouse and touch.
 
 ### Image uploads and share previews
 

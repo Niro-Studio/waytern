@@ -31,14 +31,22 @@ type Post = { name: string; handle: string; initials: string; url: string; body:
 export type HeroStory = {
   scrollHint: string;
   sceneLabel: string;
-  problem: { eyebrow: string; title: string; sub: string; missing: string; posts: Post[] };
+  problem: { eyebrow: string; title: string; sub: string; missing: string; more: string; posts: Post[] };
   solution: { eyebrow: string; title: string; sub: string; items: { title: string; body: string }[]; cta: string };
 };
 
 export type Dict = {
   meta: { title: string; description: string };
   nav: { how: string; campaigns: string; faq: string; cta: string; menu: string; wallet: string; account: string; main: string; lang: string };
-  hero: { words: string[]; sub: string; band: string; start: string; explore: string; story: HeroStory };
+  hero: {
+    words: string[];
+    sub: string;
+    band: string;
+    start: string;
+    explore: string;
+    story: HeroStory;
+    trust: { powered: string; soon: string; live: string[]; next: { name: string; note: string }[] };
+  };
   cases: { eyebrow: string; titleA: string; titleB: string; titleC: string; sub: string; items: Card[]; individual: { who: string; chips: string[]; progress: string }; community: { who: string; stages: string[] }; sponsorsLead: string; sponsorsRest: string; fundAll: string };
   how: { eyebrow: string; titleA: string; titleB: string; sub: string; steps: Card[] };
   featured: { viewAll: string; eyebrow: string; titleA: string; titleB: string; sub: string; all: string; individual: string; community: string; filterLabel: string; example: string; closes: string; of: string; funded: string; milestones: string; fine: string; dbError: string };
@@ -62,14 +70,25 @@ export const DICT: Record<Lang, Dict> = {
       band: "Back a journey you believe in.",
       start: "Start a campaign",
       explore: "Explore campaigns",
+      trust: {
+        powered: "Powered by",
+        soon: "Coming soon",
+        live: ["Stellar", "Soroban", "Trustless Work", "Reflector", "Circle USDC"],
+        next: [
+          { name: "Fiat on-ramps and off-ramps", note: "Card or bank to USDC and local currency" },
+          { name: "Stellar Anchors", note: "MoneyGram Access" },
+          { name: "Passkey smart wallets", note: "Sign in without a seed phrase" },
+        ],
+      },
       story: {
         scrollHint: "Scroll to fly",
         sceneLabel: "A Waytern tern flying through the clouds",
         problem: {
-          eyebrow: "[ On the way ]",
+          eyebrow: "[ Real cases ]",
           title: "Real people, real destinations.",
           sub: "Publish a path. Someone backs the step they believe in.",
           missing: "",
+          more: "See more cases",
           posts: [
             { name: "Vincent", handle: "@VynseDev", initials: "V", url: "https://x.com/VynseDev/status/2092544016315306400", body: "I'm selling ad space on my MacBook. 10 sticker spots on the lid, live auction, 14 days. Except I don't own it yet, the auction buys it. Your logo travels with me and gets seen both online and IRL.", replies: "631", reposts: "211", likes: "8.1K", views: "10.4M" },
             { name: "Priyansh Jain", handle: "@priyansh0327", initials: "PJ", url: "https://x.com/priyansh0327/status/2099796673522483585", body: "I'm selling my suitcase body. Starts a 10-country tour: Dubai, Singapore, Tokyo, Sydney, Berlin, Lisbon, London, Paris, Zurich. Advertise your startup/brand on 14 spots of my suitcase. Bidding starts at $150.", replies: "3", quotes: "4", likes: "5", views: "6.5K" },
@@ -193,14 +212,25 @@ export const DICT: Record<Lang, Dict> = {
       band: "Apoya un viaje en el que crees.",
       start: "Crear una campaña",
       explore: "Explorar campañas",
+      trust: {
+        powered: "Impulsado por",
+        soon: "Próximamente",
+        live: ["Stellar", "Soroban", "Trustless Work", "Reflector", "Circle USDC"],
+        next: [
+          { name: "Rampas fiat de entrada y salida", note: "Tarjeta o banco hacia USDC y moneda local" },
+          { name: "Anclas de Stellar", note: "MoneyGram Access" },
+          { name: "Wallets con passkey", note: "Entrar sin una frase semilla" },
+        ],
+      },
       story: {
         scrollHint: "Desliza para volar",
         sceneLabel: "Un charrán de Waytern volando entre las nubes",
         problem: {
-          eyebrow: "[ En camino ]",
+          eyebrow: "[ Casos reales ]",
           title: "Personas reales, destinos reales.",
           sub: "Publica un camino. Alguien apoya el paso en el que cree.",
           missing: "",
+          more: "Ver más casos",
           posts: [
             { name: "Vincent", handle: "@VynseDev", initials: "V", url: "https://x.com/VynseDev/status/2092544016315306400", body: "I'm selling ad space on my MacBook. 10 sticker spots on the lid, live auction, 14 days. Except I don't own it yet, the auction buys it. Your logo travels with me and gets seen both online and IRL.", replies: "631", reposts: "211", likes: "8.1K", views: "10.4M" },
             { name: "Priyansh Jain", handle: "@priyansh0327", initials: "PJ", url: "https://x.com/priyansh0327/status/2099796673522483585", body: "I'm selling my suitcase body. Starts a 10-country tour: Dubai, Singapore, Tokyo, Sydney, Berlin, Lisbon, London, Paris, Zurich. Advertise your startup/brand on 14 spots of my suitcase. Bidding starts at $150.", replies: "3", quotes: "4", likes: "5", views: "6.5K" },

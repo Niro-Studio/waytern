@@ -100,7 +100,31 @@ function PostCard({ post }: { post: PostData }) {
  * The compact halftone banner that closes the hero. It keeps the original hero behaviour:
  * a mouse parallax on the illustration and the pointer reactive halftone canvas (touch too).
  */
-function HeroBand({ sub, explore }: { sub: string; explore: string }) {
+function TechStrip({ trust }: { trust: Dict["hero"]["trust"] }) {
+  return (
+    <section className="tf-trust" aria-label={`${trust.powered}. ${trust.soon}.`}>
+      <div className="tf-trust-row">
+        <p className="tf-trust-label">{trust.powered}</p>
+        <ul className="tf-trust-list">
+          {trust.live.map((name) => <li key={name}>{name}</li>)}
+        </ul>
+      </div>
+      <div className="tf-trust-row">
+        <p className="tf-trust-label">{trust.soon}</p>
+        <ul className="tf-trust-list tf-trust-soon">
+          {trust.next.map((item) => (
+            <li key={item.name}>
+              <strong>{item.name}</strong>
+              <span>{item.note}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+function HeroBand({ sub, explore, trust }: { sub: string; explore: string; trust: Dict["hero"]["trust"] }) {
   const reduce = useReducedMotion();
   const host = useRef<HTMLElement>(null);
   const mx = useMotionValue(0);
@@ -130,6 +154,8 @@ function HeroBand({ sub, explore }: { sub: string; explore: string }) {
   }, [reduce, mx, my]);
 
   return (
+    <div className="tf-band-wrap">
+    <TechStrip trust={trust} />
     <aside className="tf-band" ref={host} aria-label={sub}>
       <div className="tf-band-art" aria-hidden="true">
         <motion.img src="/brand/hero-halftone.jpg" alt="" width={1280} height={720} loading="lazy" draggable={false} style={{ x, y }} />
@@ -140,13 +166,14 @@ function HeroBand({ sub, explore }: { sub: string; explore: string }) {
         <a className="lp2-btn white" href="#campaigns">{explore}</a>
       </div>
     </aside>
+    </div>
   );
 }
 
 /**
  * The landing hero. In 3D mode a tall track pins a full viewport stage while a tern flies a spline into the clouds.
- * Scroll drives three short beats: the invitation, journeys along the path, and the hub. On narrow screens, with
- * reduced motion, or without WebGL, the same copy is stacked over a plain gradient sky.
+ * Scroll drives two beats: the invitation with real journeys and the short flow, then the hub.
+ * On narrow screens, with reduced motion, or without WebGL, the same copy is stacked over a plain gradient sky.
  */
 export function TernFlightHero({ t }: { t: Dict["hero"] }) {
   const [mode, fallback] = useFlightMode();
@@ -154,7 +181,7 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
   const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
   const hintOpacity = useTransform(scrollYProgress, [0, 0.08], [1, 0]);
   // The last stretch of the flight dissolves into the white page: no hard edge where the stage ends.
-  const whiteout = useTransform(scrollYProgress, [0.86, 1], [0, 1]);
+  const whiteout = useTransform(scrollYProgress, [0.92, 1], [0, 1]);
   const story = t.story;
   // The intro cover (IntroCover) hides the page while the scene loads. The copy waits for its "reveal"
   // so the headline animation plays when the cover lifts. A cap keeps the page usable without the cover.
@@ -175,59 +202,55 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
     window.dispatchEvent(new Event("tf:scene"));
   };
 
-  const pitch = (
-    <div className="tf-copy tf-center">
-      <SplitText as="h1" className="tf-title" words={t.words} />
-      <p className="tf-sub">{t.sub}</p>
-      <div className="tf-cta">
-        <a className="lp2-btn white" href="/campaigns/new">{t.start}</a>
-        <a className="lp2-btn outline" href="#campaigns">{t.explore}</a>
-      </div>
-    </div>
-  );
-
-  const problem = (
+  const opening = (
     <>
-      <div className="tf-copy">
-        <p className="tf-eyebrow">{story.problem.eyebrow}</p>
-        <h2>{story.problem.title}</h2>
-        <p className="tf-lead">{story.problem.sub}</p>
-        {story.problem.missing ? <p className="tf-missing">{story.problem.missing}</p> : null}
+      <div className="tf-copy tf-open-copy">
+        <SplitText as="h1" className="tf-title" words={t.words} />
+        <p className="tf-sub">{t.sub}</p>
+        <ol className="tf-flow">
+          {story.solution.items.map((item, index) => (
+            <li key={item.title}>
+              <span className="tf-num" aria-hidden="true">0{index + 1}</span>
+              <span>
+                <strong>{item.title}</strong>
+                <span>{item.body}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+        <div className="tf-cta">
+          <a className="lp2-btn white" href="/campaigns/new">{t.start}</a>
+          <a className="lp2-btn outline" href="#campaigns">{t.explore}</a>
+        </div>
       </div>
-      <div className="tf-posts">
-        {story.problem.posts.map((post, index) => (
-          <div key={post.handle} className={`tf-float tf-float-${index + 1}`}>
-            <TiltedCard className="tf-tilt" max={6}>
-              <PostCard post={post} />
-            </TiltedCard>
-          </div>
-        ))}
+      <div className="tf-case-col">
+        <p className="tf-eyebrow">{story.problem.eyebrow}</p>
+        <h2 className="tf-case-title">{story.problem.title}</h2>
+        <p className="tf-lead">{story.problem.sub}</p>
+        <div className="tf-posts">
+          {story.problem.posts.map((post, index) => (
+            <div key={post.handle} className={`tf-float tf-float-${index + 1}`}>
+              <TiltedCard className="tf-tilt" max={6}>
+                <PostCard post={post} />
+              </TiltedCard>
+            </div>
+          ))}
+        </div>
+        <a className="tf-more" href="/campaigns">{story.problem.more}</a>
       </div>
     </>
   );
 
-  const solution = (
-    <div className="tf-copy">
+  const close = (
+    <div className="tf-copy tf-close-copy">
       <p className="tf-eyebrow">{story.solution.eyebrow}</p>
       <h2>{story.solution.title}</h2>
       <p className="tf-lead">{story.solution.sub}</p>
-      <ul className="tf-items">
-        {story.solution.items.map((item, index) => (
-          <li key={item.title}>
-            <span className="tf-num" aria-hidden="true">0{index + 1}</span>
-            <span>
-              <strong>{item.title}</strong>
-              <span>{item.body}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
       <a className="lp2-btn white" href="/campaigns/new">{story.solution.cta}</a>
     </div>
   );
 
-
-  const band = <HeroBand sub={t.band} explore={t.explore} />;
+  const band = <HeroBand sub={t.band} explore={t.explore} trust={t.trust} />;
 
   if (mode !== "3d") {
     return (
@@ -236,9 +259,8 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
         <div className="tf-sky" aria-hidden="true" />
         <div className="tf-grain" aria-hidden="true" />
         <div className="tf-stack">
-          <div className="tf-stop tf-stop-pitch">{pitch}</div>
-          <div className="tf-stop tf-stop-problem">{problem}</div>
-          <div className="tf-stop tf-stop-solution">{solution}</div>
+          <div className="tf-stop tf-stop-open">{opening}</div>
+          <div className="tf-stop tf-stop-close">{close}</div>
         </div>
       </section>
       {band}
@@ -255,14 +277,11 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
         <div className="tf-grain" aria-hidden="true" />
         <motion.div className="tf-whiteout" style={{ opacity: whiteout }} aria-hidden="true" />
 
-        <Beat key={ready ? "in" : "wait"} progress={scrollYProgress} range={[0, 0, 0.12, 0.24]} startVisible className="tf-stop tf-stop-pitch" label={t.words.join(" ")}>
-          {pitch}
+        <Beat key={ready ? "in" : "wait"} progress={scrollYProgress} range={[0, 0, 0.4, 0.52]} startVisible className="tf-stop tf-stop-open" label={t.words.join(" ")}>
+          {opening}
         </Beat>
-        <Beat progress={scrollYProgress} range={[0.26, 0.36, 0.55, 0.65]} className="tf-stop tf-stop-problem" label={story.problem.title}>
-          {problem}
-        </Beat>
-        <Beat progress={scrollYProgress} range={[0.66, 0.77, 0.89, 0.96]} className="tf-stop tf-stop-solution" label={story.solution.title}>
-          {solution}
+        <Beat progress={scrollYProgress} range={[0.48, 0.6, 0.92, 1]} className="tf-stop tf-stop-close" label={story.solution.title}>
+          {close}
         </Beat>
 
         <motion.div className="tf-hint" style={{ opacity: hintOpacity }} aria-hidden="true">
