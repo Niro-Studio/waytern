@@ -1,4 +1,11 @@
 :root {
+  color-scheme: light;
+  --surface: #ffffff;
+  --surface-2: #f4f6fd;
+  --text: #0a1047;
+  --line: #e9eaf0;
+  --navy-fill: #181b3b;
+  --penn-fill: #0a1047;
   --navy: #181b3b;
   --blue: #598ddc;
   --blue-deep: #2f5fae;
@@ -1134,3 +1141,44 @@ svg.i { width: 18px; height: 18px; flex: none; }
   footer.site .cols > div:first-child { grid-column: 1 / -1; }
   dl { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---- Dark theme: deep Penn Blue canvas, Marian surfaces, Linen text, Sandy Brown / Pumpkin accents ---- */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #070b2e;
+  --surface: #11184a;
+  --surface-2: #19225c;
+  --text: #f6e9e0;
+  --line: rgba(246, 233, 224, 0.14);
+  --navy: #f6e9e0;
+  --navy-fill: #26308a;
+  --penn-fill: #303880;
+  --blue: #ffa364;
+  --blue-deep: #ffa364;
+  --blue-tint: #19225c;
+  --g50: #11184a;
+  --g100: #19225c;
+  --g200: rgba(246, 233, 224, 0.16);
+  --g300: rgba(246, 233, 224, 0.28);
+  --ink: #f6e9e0;
+  --ink2: #e4d6cd;
+  --muted: #b9b4c8;
+  --on-navy: #ffa364;
+  --ok: #6fd18c;
+  --ok-tint: rgba(111, 209, 140, 0.14);
+  --danger: #ff8f84;
+  --danger-tint: rgba(255, 143, 132, 0.14);
+  --penn-blue: #f6e9e0;
+  --marian-blue: #ffa364;
+  --lp-line: rgba(246, 233, 224, 0.14);
+  --lp-muted: #b9b4c8;
+  --ui-line: rgba(246, 233, 224, 0.14);
+  --ui-muted: #b9b4c8;
+  --ui-grad-soft: linear-gradient(135deg, #11184a 0%, #19225c 55%, #2a1f4a 100%);
+  --sh-card: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --sh-hover: 0 12px 32px -12px rgba(0, 0, 0, 0.6);
+  --sh-float: 0 30px 60px -18px rgba(0, 0, 0, 0.7);
+}
+html[data-theme="dark"] body,
+html[data-theme="dark"] body:has(.lp2),
+html[data-theme="dark"] .lp2 { background: var(--canvas); color: var(--text); }

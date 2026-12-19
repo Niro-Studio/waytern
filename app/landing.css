@@ -33,7 +33,7 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 .lp2-btn.grad:hover, .lp2-btn.grad:focus-visible { background-position: 100% 100%; transform: translateY(-1px); box-shadow: 0 10px 22px -12px rgba(168, 58, 10, 0.7); }
 .lp2-lang { display: inline-flex; padding: 3px; border-radius: 999px; border: 1px solid var(--lp-line); background: color-mix(in srgb, var(--surface) 70%, transparent); }
 .lp2-nav .lp2-lang button { min-width: 34px; min-height: 0; height: 30px; padding: 0 8px; border: 0; border-radius: 999px; background: transparent; color: var(--lp-muted); font: 500 12px/1 var(--font-geist-mono), monospace; letter-spacing: 0.04em; cursor: pointer; transition: background-color 0.25s ease, color 0.25s ease; }
-.lp2-lang button[aria-pressed="true"] { background: var(--penn-blue); color: #fff; }
+.lp2-lang button[aria-pressed="true"] { background: var(--penn-fill); color: #fff; }
 .lp2-lang button:focus-visible { outline: 3px solid var(--marian-blue); outline-offset: 2px; }
 .lp2-btn.white-line { background: var(--surface); border-color: var(--lp-line); color: var(--text); }
 .lp2-btn.white-line:hover { border-color: var(--penn-blue); transform: translateY(-1px); }
@@ -117,12 +117,12 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 /* Featured campaigns */
 .lp2-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
 .lp2-filters button { min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--lp-line); background: var(--surface); color: var(--text); font: 500 14px/1 var(--font-geist), sans-serif; cursor: pointer; transition: background-color 0.25s ease, color 0.25s ease; }
-.lp2-filters button[aria-pressed="true"] { background: var(--penn-blue); border-color: var(--penn-blue); color: #fff; }
+.lp2-filters button[aria-pressed="true"] { background: var(--penn-fill); border-color: var(--penn-blue); color: #fff; }
 .lp2-camps .lp2-card { min-height: 0; padding: 0; }
 .lp2-camps .lp2-card > a, .lp2-camps .lp2-card > div:not(.lp2-fill) { padding: 26px; }
 .lp2-tags { display: flex; gap: 8px; margin-bottom: 22px; }
 .lp2-tag { padding: 4px 10px; border-radius: 999px; border: 1px solid currentColor; font: 500 11px/1.3 var(--font-geist-mono), monospace; letter-spacing: 0.06em; text-transform: uppercase; }
-.lp2-tag.solid { background: var(--penn-blue); border-color: var(--penn-blue); color: #fff; }
+.lp2-tag.solid { background: var(--penn-fill); border-color: var(--penn-blue); color: #fff; }
 .lp2-card[data-hot="true"] .lp2-tag.solid { background: var(--surface); color: var(--text); border-color: var(--line); }
 .lp2-owner { font-size: 13px !important; }
 .lp2-money { font: 500 15px/1.4 var(--font-geist-mono), monospace !important; color: var(--penn-blue) !important; margin: 14px 0 8px !important; }
@@ -203,7 +203,7 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 .lp2-panel-head { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; margin-bottom: 28px; }
 .lp2-panel-head .lp2-sub { margin-top: 10px; }
 .lp2-panel .lp2-filters button { background: var(--surface); }
-.lp2-panel .lp2-filters button[aria-pressed="true"] { background: var(--penn-blue); }
+.lp2-panel .lp2-filters button[aria-pressed="true"] { background: var(--penn-fill); }
 .lp2-panel .lp2-fine { color: var(--lp-muted); }
 
 /* Campaign tile */
@@ -270,7 +270,7 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 }
 
 /* Hero primary button: Penn Blue with white text */
-.lp2-hero .lp2-btn.white { background: var(--penn-blue); color: #fff; }
+.lp2-hero .lp2-btn.white { background: var(--penn-fill); color: #fff; }
 .lp2-hero .lp2-btn.white:hover { background: #151c63; }
 @media (min-width: 960px) { .lp2-hero-in { padding: 140px 0 60px 56px; } }
 @media (max-width: 639px) {
@@ -282,7 +282,7 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 }
 
 /* ---------- Tern flight hero (ATMOS style chase flight) ---------- */
-.tf { position: relative; color: #fff; background: var(--penn-blue); overflow-x: clip; }
+.tf { position: relative; color: #fff; background: var(--penn-fill); overflow-x: clip; }
 .tf-3d { height: 400vh; height: 400lvh; }
 .tf-stage { position: relative; isolation: isolate; overflow: clip; }
 .tf-3d .tf-stage { position: sticky; top: 0; height: 100vh; height: 100lvh; }
@@ -362,7 +362,7 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 .tf-band::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgba(150, 48, 8, 0.72) 0%, rgba(168, 58, 10, 0.4) 46%, rgba(168, 58, 10, 0) 78%); }
 .tf-band-in { position: relative; z-index: 2; display: grid; gap: 16px; justify-items: start; max-width: 520px; padding: 24px 22px; }
 .tf-band-in p { margin: 0; font-size: clamp(16px, 2vw, 20px); font-weight: 500; line-height: 1.4; text-shadow: 0 1px 14px rgba(120, 40, 5, 0.4); }
-.tf-band .lp2-btn.white { background: var(--penn-blue); color: #fff; }
+.tf-band .lp2-btn.white { background: var(--penn-fill); color: #fff; }
 @media (min-width: 960px) { .tf-band-in { padding: 24px 56px; } }
 .tf-3d + .tf-band { margin-top: 12px; }
 

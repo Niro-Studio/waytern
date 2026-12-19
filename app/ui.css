@@ -76,7 +76,7 @@ body:not(:has(.lp2)) > .wrap { padding-top: 112px; }
 .cp-route { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .cp-ic { width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; background: var(--surface); color: var(--marian-blue); box-shadow: 0 10px 24px -14px rgba(10, 16, 71, 0.5); flex: none; }
 .cp-route-line { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 20px; min-width: 0; flex-wrap: wrap; }
-.cp-route-line i { width: 40px; height: 2px; background: var(--penn-blue); opacity: 0.45; border-radius: 2px; }
+.cp-route-line i { width: 40px; height: 2px; background: var(--penn-fill); opacity: 0.45; border-radius: 2px; }
 .cp-cat { font: 500 11px/1 var(--font-geist-mono), ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--marian-blue); margin-bottom: 8px; }
 .cp-h1 { font-size: clamp(28px, 4.6vw, 48px); line-height: 1.05; margin: 0; max-width: 20ch; }
 .cp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -285,7 +285,7 @@ body:not(:has(.lp2)) > .wrap { padding-top: 112px; }
   transition: transform .18s ease, background-color .18s ease, border-color .18s ease;
 }
 .cp-share-btn { background: var(--surface); color: var(--text); border: 1px solid transparent; }
-.cp-share-x { background: var(--penn-blue); color: #fff; border: 1px solid var(--penn-blue); }
+.cp-share-x { background: var(--penn-fill); color: #fff; border: 1px solid var(--penn-blue); }
 .cp-share-btn:hover, .cp-share-x:hover { transform: translateY(-1px); }
 .cp-share-x:hover { background: #1b2570; }
 .cp-share-btn:focus-visible, .cp-share-x:focus-visible { outline: 2px solid var(--penn-blue); outline-offset: 3px; }
@@ -659,3 +659,30 @@ button.ss-slot:focus-visible { outline: 3px solid var(--marian-blue); outline-of
 .adm-facts a { color: #303880; }
 .adm-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid #FFA364; }
 .adm-empty { padding: 18px 20px; color: var(--ui-muted); background: var(--surface-2); border-color: #FFA364; }
+
+/* ---- Theme toggle ---- */
+.theme-toggle { display: inline-grid; place-items: center; width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 999px; border: 1px solid var(--lp-line); background: var(--surface); color: var(--text); cursor: pointer; transition: background-color 0.25s ease, transform 0.25s ease; }
+.theme-toggle:hover { background: var(--surface-2); transform: translateY(-1px); }
+.theme-toggle:focus-visible { outline: 3px solid var(--sandy-brown); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .theme-toggle { transition: none; } }
+
+/* ---- Dark theme: components with fixed light art keep it as a "light island" ---- */
+html[data-theme="dark"] .cp-panel,
+html[data-theme="dark"] .lp2-hero-card,
+html[data-theme="dark"] .lp2-stripes-section {
+  --text: #0a1047; --penn-blue: #0a1047; --marian-blue: #303880; --surface: #ffffff; --surface-2: #f4f6fd; --line: #e9eaf0; --ink: #0a1047; --muted: #5b5f7a; --ui-muted: #5b5f7a;
+}
+html[data-theme="dark"] .lp2-nav { background: color-mix(in srgb, var(--surface) 88%, transparent); border-color: var(--line); }
+html[data-theme="dark"] .lp2-logo img, html[data-theme="dark"] .foot-mark-never { filter: brightness(0) invert(1) sepia(0.15); }
+html[data-theme="dark"] .lp2-btn.grad,
+html[data-theme="dark"] .ap .btn.primary { color: #fff; }
+html[data-theme="dark"] input,
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] select { background: var(--surface-2); color: var(--text); border-color: var(--g300); }
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder { color: #9a96b4; }
+html[data-theme="dark"] img.sponsor-logo { background: #fff; }
+html[data-theme="dark"] .site-foot p, html[data-theme="dark"] .site-foot a, html[data-theme="dark"] .foot-legal span { color: #cbc4d6; }
+html[data-theme="dark"] .chip { color: var(--text); }
+html[data-theme="dark"] .muted, html[data-theme="dark"] .hint, html[data-theme="dark"] .k { color: var(--muted); }
+html[data-theme="dark"] :disabled:not(button) { opacity: 1; color: #cfc8da; }
