@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { explorerContractUrl, getNetwork } from "@/lib/config";
+import { explorerContractUrl, getNetwork, networkPreset } from "@/lib/config";
 import { APP } from "@/lib/i18n-app";
 import { getLang } from "@/lib/i18n-server";
 import { reflectorContracts } from "@/lib/stellar/reflector-math";
@@ -16,6 +16,10 @@ export default async function DocsPage() {
   const t = APP[lang].docs;
   const network = getNetwork();
   const contracts = reflectorContracts(network.name);
+  // Production values come from the single network map in lib/config.ts, never from copied text.
+  const main = networkPreset("mainnet");
+  const tokens: Record<string, string> = { "{passphrase}": main.passphrase, "{usdcIssuer}": main.usdcIssuer, "{usdcContract}": main.usdcContractId, "{twApi}": main.trustlessWorkApiUrl };
+  const value = (text: string) => tokens[text] ?? text;
   const toc = (
     <ol>
       {t.sections.map((section) => (
@@ -49,7 +53,7 @@ export default async function DocsPage() {
                   {section.items.map((item) => (
                     <div key={item.t}>
                       <dt>{item.t}</dt>
-                      <dd className={/^[CG][A-Z2-7]{55}$/.test(item.p) ? "mono dc-contract" : undefined}>{item.p}</dd>
+                      <dd className={/^[CG][A-Z2-7]{55}$/.test(value(item.p)) ? "mono dc-contract" : undefined}>{value(item.p)}</dd>
                     </div>
                   ))}
                 </dl>

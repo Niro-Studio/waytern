@@ -8,6 +8,8 @@ import { firstGenericIssue, type GenericDraft } from "@/lib/create-draft";
 import { listToSearch, PAGE_SIZE, parseListQuery, queryCampaigns } from "@/lib/campaign-list";
 import { LANDING_EXAMPLES } from "@/lib/landing-examples";
 import { APP } from "@/lib/i18n-app";
+import { DICT } from "@/lib/i18n";
+import { ALL_CATEGORIES } from "@/lib/categories";
 import { account, db } from "./helpers";
 
 const shape = (value: unknown): unknown =>
@@ -40,6 +42,41 @@ describe("categories", () => {
     }
     expect(isTravel("travel_to_event")).toBe(true);
     expect(isTravel("education")).toBe(false);
+  });
+
+  it("has an Other category under both types, with labels, hints and starter milestones in EN and ES", () => {
+    expect(CATEGORIES_BY_TYPE.individual).toContain("other_individual");
+    expect(CATEGORIES_BY_TYPE.community).toContain("other_community");
+    expect(typeOfCategory("other_individual")).toBe("individual");
+    expect(typeOfCategory("other_community")).toBe("community");
+    expect(DICT.en.common.categories.other_community).toBe("Other");
+    expect(DICT.es.common.categories.other_community).toBe("Otros");
+    for (const lang of ["en", "es"] as const) {
+      for (const category of ALL_CATEGORIES) {
+        if (category === "travel_to_event") continue;
+        expect(DICT[lang].common.categories[category]).toBeTruthy();
+        expect(APP[lang].create.categoryHints[category]).toBeTruthy();
+        expect(APP[lang].presets[category].length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("stores an Other campaign under each type", async () => {
+    for (const [campaignType, category] of [["individual", "other_individual"], ["community", "other_community"]] as const) {
+      const { input } = parseCreateCampaign(otherBody(account(), { campaignType, category }));
+      const { campaign } = await createCampaign(db, input, { network: "testnet" });
+      const [row] = await db.select().from(campaigns).where(eq(campaigns.slug, campaign.slug));
+      expect(row.category).toBe(category);
+      expect(row.campaignType).toBe(campaignType);
+    }
+  });
+
+  it("keeps a space between the plain and the accented part of split headings", () => {
+    for (const lang of ["en", "es"] as const) {
+      const d = DICT[lang];
+      for (const part of [d.cases, d.how, d.featured, d.faq]) expect(part.titleA.endsWith(" ")).toBe(true);
+      expect(d.cases.titleC.startsWith(" ")).toBe(true);
+    }
   });
 
   it("accepts a non-travel campaign without event, route or dates", () => {

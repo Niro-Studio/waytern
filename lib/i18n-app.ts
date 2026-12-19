@@ -718,10 +718,10 @@ const en = {
           "Waytern runs on Stellar Mainnet. Preview deployments and local development use Testnet with test USDC. The software is unaudited, so use small amounts.",
         ],
         items: [
-          { t: "Network", p: "Public Global Stellar Network ; September 2015" },
-          { t: "Circle USDC issuer", p: "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN" },
-          { t: "Circle USDC contract (SAC)", p: "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75" },
-          { t: "Trustless Work API", p: "https://api.trustlesswork.com" },
+          { t: "Network", p: "{passphrase}" },
+          { t: "Circle USDC issuer", p: "{usdcIssuer}" },
+          { t: "Circle USDC contract (SAC)", p: "{usdcContract}" },
+          { t: "Trustless Work API", p: "{twApi}" },
         ],
         after: [
           "The price oracle contracts for the active network are listed in the price oracle section below.",
@@ -1589,10 +1589,10 @@ const es: AppDict = {
           "Waytern funciona en Stellar Mainnet. Las vistas previas y el desarrollo local usan Testnet con USDC de prueba. El software no está auditado, así que usa montos pequeños.",
         ],
         items: [
-          { t: "Red", p: "Public Global Stellar Network ; September 2015" },
-          { t: "Emisor de USDC (Circle)", p: "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN" },
-          { t: "Contrato de USDC (SAC, Circle)", p: "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75" },
-          { t: "API de Trustless Work", p: "https://api.trustlesswork.com" },
+          { t: "Red", p: "{passphrase}" },
+          { t: "Emisor de USDC (Circle)", p: "{usdcIssuer}" },
+          { t: "Contrato de USDC (SAC, Circle)", p: "{usdcContract}" },
+          { t: "API de Trustless Work", p: "{twApi}" },
         ],
         after: [
           "Los contratos del oráculo de precios de la red activa están en la sección del oráculo de precios, más abajo.",
