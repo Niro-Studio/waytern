@@ -78,6 +78,13 @@
       "when": 1798259200000,
       "tag": "0010_rich_campaigns",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798345600000,
+      "tag": "0011_other_category",
+      "breakpoints": true
     }
   ]
 }

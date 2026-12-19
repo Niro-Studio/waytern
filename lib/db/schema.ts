@@ -64,7 +64,7 @@ export const campaigns = pgTable(
     check("campaigns_type_check", sql`${table.campaignType} in ('individual', 'community')`),
     check(
       "campaigns_category_check",
-      sql`${table.category} in ('travel_to_event', 'education', 'equipment', 'founder_project', 'impact_project', 'community_organization', 'education_program', 'environment')`,
+      sql`${table.category} in ('travel_to_event', 'education', 'equipment', 'founder_project', 'impact_project', 'community_organization', 'education_program', 'environment', 'other_individual', 'other_community')`,
     ),
   ],
 );

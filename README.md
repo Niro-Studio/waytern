@@ -7,8 +7,8 @@
 </p>
 
 <p align="center">
-  <img alt="Networks: Stellar Mainnet and Testnet (USDC)" src="https://img.shields.io/badge/Stellar%20Mainnet%20%C2%B7%20Testnet-USDC-303880?style=for-the-badge&logo=stellar&logoColor=white" />
-  <img alt="Tests: 144 passing" src="https://img.shields.io/badge/tests-144%20passing-FD7118?style=for-the-badge" />
+  <img alt="Network: Stellar Mainnet (USDC)" src="https://img.shields.io/badge/Stellar%20Mainnet-USDC-303880?style=for-the-badge&logo=stellar&logoColor=white" />
+  <img alt="Tests: 235 passing" src="https://img.shields.io/badge/tests-235%20passing-FD7118?style=for-the-badge" />
   <img alt="Languages: EN and ES" src="https://img.shields.io/badge/i18n-EN%20%7C%20ES-0A1047?style=for-the-badge" />
 </p>
 
@@ -18,11 +18,10 @@ Built for **Build Your Bridge** and **Stellar Hacks: Full Orbit**.
 
 | Environment | URL |
 | --- | --- |
-| Preview (active branch) | https://waytern-preview-git-claude-serene-sagan-6rtg0d-cbiuxs-projects.vercel.app/ |
-| Production | https://demo-waytern.vercel.app/ |
-| Production (also live) | https://waytern-preview.vercel.app/ |
+| Live Mainnet app | https://demo-waytern.vercel.app |
+| Live Mainnet app (alternate) | https://waytern-preview.vercel.app |
 
-Production runs on **Stellar Mainnet** with Circle USDC (unaudited software; use small amounts). Preview branches run on **Stellar Testnet** with test USDC.
+Both run on **Stellar Mainnet** (`Public Global Stellar Network ; September 2015`) with Circle USDC. The software is unaudited, so use small amounts. Testnet with test USDC is used for local development and for branch previews.
 
 ## What Waytern is
 
@@ -32,10 +31,12 @@ A creator publishes a campaign and splits what they need into **spots**: a fligh
 
 ### Campaign categories
 
-- **Travel**: flights, rooms, and tickets to get someone to the place they were accepted to.
-- **Events**: hackathons, conferences, meetups, and community gatherings.
-- **Creators**: equipment, courses, and projects from builders, makers, and artists.
-- **Sports**: athletes and teams who need gear, entry fees, and travel.
+Every campaign is either **Individual** (a person funds a concrete goal) or **Community** (a group funds a project with checkpoints). Each category brings its own fields and suggested milestones.
+
+- **Individual**: Travel to event, Education, Equipment, Founder project, and Other.
+- **Community**: Impact project, Community organization, Education program, Environment, and Other.
+
+Creators who do not find a fitting category can pick **Other** (`Otros` in Spanish) under either type and still get suggested milestones.
 
 ### Interactive 3D sponsor surfaces
 
@@ -43,7 +44,7 @@ A sponsor can see what their support looks like before paying. Waytern renders t
 
 ### Local-currency budgeting (Reflector Fiat FX)
 
-On `/campaigns/new`, creators can budget in the money they actually think in. Next to each spot price there is a currency selector: **USDC, EUR, BRL, MXN, GBP, or CAD**. Type `250` in EUR and Waytern converts it live to USDC with the **Reflector Fiat FX oracle** on Stellar ([`CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W`](https://stellar.expert/explorer/testnet/contract/CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W)), read through a Soroban RPC simulation so nothing is signed or paid. The form shows the result as `≈ $267.78 USDC · Reflector FX on-chain` and submits that USDC amount. The escrow always settles in USDC, and the database only ever stores USDC. If a rate is not available, the form falls back to USDC and never blocks campaign creation.
+On `/campaigns/new`, creators can budget in the money they actually think in. Next to each spot price there is a currency selector: **USDC, EUR, BRL, MXN, GBP, or CAD**. Type `250` in EUR and Waytern converts it live to USDC with the **Reflector Fiat FX oracle** on Stellar ([`CBKGPWGKSKZF52CFHMTRR23TBWTPMRDIYZ4O2P5VS65BMHYH4DXMCJZC`](https://stellar.expert/explorer/public/contract/CBKGPWGKSKZF52CFHMTRR23TBWTPMRDIYZ4O2P5VS65BMHYH4DXMCJZC) on Mainnet), read through a Soroban RPC simulation so nothing is signed or paid. Each conversion is stored with the campaign as an auditable FX snapshot (currency, rate, time). The form shows the result as `≈ $267.78 USDC · Reflector FX on-chain` and submits that USDC amount. The escrow always settles in USDC, and the database only ever stores USDC. If a rate is not available, the form falls back to USDC and never blocks campaign creation.
 
 ### Interactive 3D tern flight hero
 
@@ -51,11 +52,11 @@ The landing page opens with a scroll-driven flight. A sculpted 3D **Waytern tern
 
 ### Image uploads and share previews
 
-Profile photos, campaign covers and sponsor logos can be uploaded from a file picker, drag and drop, or a phone camera and gallery. Images (PNG, JPEG, WebP, SVG) are resized and compressed in the browser and stored as small data URLs, and an `https` link is still accepted. Every campaign page `/c/[slug]` also generates a branded Open Graph and X card with the title, category, goal, progress and open spots, and the root URL uses the official Waytern banner.
+Profile photos, campaign covers and sponsor logos can be uploaded from a file picker, drag and drop, or a phone camera and gallery. Images (PNG, JPEG, WebP, GIF; SVG is rejected) are resized and compressed in the browser and stored as small data URLs, and an `https` link is still accepted. Every campaign page `/c/[slug]` also generates a branded Open Graph and X card with the title, category, goal, progress and open spots, and the root URL uses the official Waytern banner.
 
 ### Live XLM equivalent
 
-Sponsors also see an up to date XLM equivalent next to a USDC amount, read from the Reflector external CEX/DEX oracle (XLM/USD).
+Sponsors also see an up to date XLM equivalent next to a USDC amount, read from the Reflector external CEX/DEX oracle (XLM/USD). Waytern averages the latest samples into a **1 hour TWAP** and flags a price as stale when it is older than 15 minutes or moved more than 2% from that average.
 
 ### English and Spanish
 
@@ -68,7 +69,11 @@ The whole app, including errors from the server, is available in **English and S
 3. **Reserve a spot.** A reservation locks the spot, so two sponsors cannot pay for the same one.
 4. **Deploy and fund the escrow.** The sponsor reviews the amount, network, and destination, then signs in their wallet.
 5. **Proof, approval, release.** The creator submits proof. The sponsor approves and releases. A spot shows **Disbursed** only after the server has read the transaction on Stellar and checked the recipient and the amount.
-6. **Disputes.** The sponsor can open a dispute while the funds are in escrow. The `disputeResolver` wallet can then refund 100% to the sponsor or release 100% to the creator, straight from the app.
+6. **Disputes.** The sponsor can open a dispute while the funds are in escrow. The `disputeResolver` wallet can then refund 100% to the sponsor or release 100% to the creator, straight from the app. An internal backoffice at `/admin/disputes` (protected by `ADMIN_DISPUTES_SECRET`) lists open and resolved disputes.
+
+### Fees
+
+Two fees are taken from the amount of each release, and both are visible on chain: a **1% Waytern platform fee** and a **0.3% Trustless Work protocol fee**. Releasing 100 USDC pays 98.70 USDC to the creator, 1.00 USDC to Waytern and 0.30 USDC to Trustless Work. Waytern never holds the funds.
 
 ## Architecture
 
@@ -85,7 +90,7 @@ flowchart LR
   TW["Trustless Work Escrow API<br/>single-release and multi-release<br/>Soroban escrows"]
   RF["Reflector Oracle<br/>XLM/USD and EUR/USD feeds"]
 
-  subgraph Stellar["Stellar Testnet"]
+  subgraph Stellar["Stellar Mainnet"]
     HZ["Horizon"]
     RPC["Soroban RPC"]
   end
@@ -113,7 +118,7 @@ sequenceDiagram
   actor S as Sponsor
   participant A as Waytern API
   participant T as Trustless Work
-  participant C as Stellar Testnet
+  participant C as Stellar Mainnet
   actor B as Creator
   actor R as disputeResolver
 
@@ -178,9 +183,39 @@ flowchart TD
   MR -.-> D
 ```
 
-## Verified Stellar Testnet proof
+## Mainnet reference
 
-These escrows were created with Waytern and Trustless Work on Stellar Testnet. Open any value in Stellar Expert to check it yourself.
+| Item | Value |
+| --- | --- |
+| Network | Stellar Mainnet (`Public Global Stellar Network ; September 2015`) |
+| Circle USDC issuer | [`GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN`](https://stellar.expert/explorer/public/asset/USDC-GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN) |
+| Circle USDC contract (SAC) | [`CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75`](https://stellar.expert/explorer/public/contract/CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75) |
+| Reflector external CEX/DEX (`XLM/USD`) | [`CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN`](https://stellar.expert/explorer/public/contract/CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN) |
+| Reflector Fiat FX (`EUR`, `BRL`, `MXN`, `GBP`, `CAD`) | [`CBKGPWGKSKZF52CFHMTRR23TBWTPMRDIYZ4O2P5VS65BMHYH4DXMCJZC`](https://stellar.expert/explorer/public/contract/CBKGPWGKSKZF52CFHMTRR23TBWTPMRDIYZ4O2P5VS65BMHYH4DXMCJZC) |
+| Trustless Work API | `https://api.trustlesswork.com` |
+| Fees | 1% Waytern platform fee + 0.3% Trustless Work protocol fee |
+
+## Verified Mainnet Transactions
+
+Real escrows run on Stellar Mainnet with Waytern and Trustless Work. Open any link in Stellar Expert to check it yourself.
+
+### Full escrow lifecycle
+
+Deploy, fund, evidence, approve and release, with the 1% Waytern fee and the 0.3% Trustless Work fee taken on release.
+
+- Contract: [`CCRQROZXK624B3BNX6TU7TXIIKH2LZTHT4UNYMPM3J66Y4QIMORDXXAS`](https://stellar.expert/explorer/public/contract/CCRQROZXK624B3BNX6TU7TXIIKH2LZTHT4UNYMPM3J66Y4QIMORDXXAS)
+- Release transaction: [`d2f16a676ec237f063628d2724cc5ce7f23033a6f6e1434c352c74175cae30c0`](https://stellar.expert/explorer/public/tx/d2f16a676ec237f063628d2724cc5ce7f23033a6f6e1434c352c74175cae30c0)
+
+### On-chain dispute lifecycle
+
+A dispute is opened and the resolver refunds the sponsor.
+
+- Contract: [`CCSU2V3C7HKYUMTU7JANECQ6HPWDWGMJVA6IMY2Y44D5AIXO66KQ46WA`](https://stellar.expert/explorer/public/contract/CCSU2V3C7HKYUMTU7JANECQ6HPWDWGMJVA6IMY2Y44D5AIXO66KQ46WA)
+- Resolution transaction: [`17b39a2c64c70bc7abf8850c5035015fc8795693d79d0d8d36da5f62d470e3f7`](https://stellar.expert/explorer/public/tx/17b39a2c64c70bc7abf8850c5035015fc8795693d79d0d8d36da5f62d470e3f7)
+
+## Verified Stellar Testnet proof (development)
+
+These escrows were created with Waytern and Trustless Work on Stellar Testnet during development. Open any value in Stellar Expert to check it yourself.
 
 ### Single-release escrow ($1 USDC, fully disbursed)
 
@@ -209,9 +244,9 @@ Contract: [`CCWHJA74GMNEFQZT3VXLZ5NCMRKQPLZC2PZAJVL6WQKB4RAABHCTC4C2`](https://s
 | Milestone 1, Approve | [`9be7c9dd8264fa0066535141d2f78b9b184160517c4f22110ba07bf0969bf9f9`](https://stellar.expert/explorer/testnet/tx/9be7c9dd8264fa0066535141d2f78b9b184160517c4f22110ba07bf0969bf9f9) |
 | Milestone 1, Release | [`1b58cfab6101f9988a75783a8503bb2fa25a0fc6099ca566e8291306381359e6`](https://stellar.expert/explorer/testnet/tx/1b58cfab6101f9988a75783a8503bb2fa25a0fc6099ca566e8291306381359e6) |
 
-### Reflector oracle (official testnet contracts, 14 decimals)
+### Reflector oracle (14 decimals)
 
-Waytern reads both contracts through Soroban RPC simulation (`lastprice`). The fiat contract feeds local-currency budgeting for `EUR`, `BRL`, `MXN`, `GBP`, and `CAD` into `USDC`. Each currency is optional: if one does not answer, it is left out and the rest keep working.
+Mainnet contracts are listed in the Mainnet reference above. Testnet contracts below are used for local development and previews. Waytern reads both contracts through Soroban RPC simulation (`lastprice`). The fiat contract feeds local-currency budgeting for `EUR`, `BRL`, `MXN`, `GBP`, and `CAD` into `USDC`. Each currency is optional: if one does not answer, it is left out and the rest keep working.
 
 | Feed | Contract |
 | --- | --- |
@@ -225,8 +260,8 @@ Waytern reads both contracts through Soroban RPC simulation (`lastprice`). The f
 - **Wallets**: Stellar Wallets Kit (Freighter and others)
 - **Database**: Postgres on Neon, Drizzle ORM and migrations
 - **Escrow**: Trustless Work API (single-release and multi-release Soroban escrows)
-- **Oracle**: Reflector (XLM/USD and EUR/USD)
-- **Network**: Stellar Testnet through Horizon and Soroban RPC, USDC
+- **Oracle**: Reflector (XLM/USD and fiat FX, 1 hour TWAP with a stale-price guard)
+- **Network**: Stellar Mainnet in production (Testnet for development and previews) through Horizon and Soroban RPC, Circle USDC
 - **Tests**: Vitest
 - **Hosting**: Vercel
 
@@ -241,20 +276,24 @@ pnpm db:migrate
 pnpm dev                    # http://localhost:3000
 ```
 
-Optional: `pnpm db:seed` inserts one labeled example campaign (testnet only).
+Local development defaults to **Testnet** (`STELLAR_NETWORK=testnet`) with test USDC. Optional: `pnpm db:seed` inserts one labeled example campaign (testnet only).
 
 ### Environment variables
 
 Never commit `.env` or a real key. The server only builds unsigned transactions. It never signs and never holds funds.
 
+Set these in the Vercel project settings (or your `.env` locally). Values below describe what each one is; never put a real value in the repository.
+
 | Variable | Required | What it is |
 | --- | --- | --- |
+| `STELLAR_NETWORK` | Yes in production | `mainnet` for production. `testnet` (default) for local development and previews |
 | `DATABASE_URL` | Yes | Postgres connection string (Neon or local) |
-| `TRUSTLESS_WORK_API_KEY` | Yes, to fund escrows | Trustless Work API key. Secret. Without it, sponsoring stays closed |
-| `PLATFORM_ADDRESS` | Yes | Public Stellar key of the platform. Also the default dispute resolver |
+| `TRUSTLESS_WORK_API_KEY` | Yes, to fund escrows | Trustless Work API key. Secret. A Mainnet key talks to `https://api.trustlesswork.com`. Without it, sponsoring stays closed |
+| `PLATFORM_ADDRESS` | Yes | Public Stellar key of the platform. Receives the platform fee and is the default dispute resolver |
+| `PLATFORM_FEE_PERCENT` | No | Waytern platform fee in percent. `1` in production. Default `0` |
+| `OWNERSHIP_CHALLENGE_SECRET` | Yes on Mainnet | Secret that signs the wallet ownership challenge. At least 32 characters on Mainnet |
+| `ADMIN_DISPUTES_SECRET` | Only for `/admin/disputes` | Secret that unlocks the internal disputes backoffice. If unset, the backoffice stays closed |
 | `DISPUTE_RESOLVER_ADDRESS` | No | Public key of the `disputeResolver`, if different from the platform |
-| `STELLAR_NETWORK` | No | `testnet` (default) or `mainnet` |
-| `PLATFORM_FEE_PERCENT` | No | Platform fee. Default `0` |
 | `RESERVATION_TTL_SECONDS` | No | How long a reservation holds a spot. Default `900` |
 | `TRUSTLESS_MILESTONE_INDEX` | No | Milestone index for single-release. Default `0` |
 | `STELLAR_RPC_URL`, `STELLAR_HORIZON_URL`, `STELLAR_EXPLORER_URL`, `STELLAR_USDC_ISSUER`, `STELLAR_USDC_CONTRACT_ID`, `TRUSTLESS_WORK_API_URL` | No | Overrides. Defaults follow `STELLAR_NETWORK` |
@@ -265,7 +304,7 @@ See `.env.example` for the full list.
 
 ```bash
 pnpm typecheck
-pnpm test        # 149 passing Vitest tests
+pnpm test        # 235 passing Vitest tests
 pnpm build
 ```
 

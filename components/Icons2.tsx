@@ -57,6 +57,10 @@ export const PinI = ({ size, className }: P) => (
 export const ShieldI = ({ size, className }: P) => (
   <svg {...base(size)} className={className}><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6l-7-3Z" /><path d="m9 12 2 2 4-4" /></svg>
 );
+export const SparkI = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18" /><circle cx="12" cy="12" r="1.6" /></svg>
+);
+
 export const GlobeI = ({ size, className }: P) => (
   <svg {...base(size)} className={className}><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" /></svg>
 );
@@ -71,6 +75,8 @@ export function CategoryIcon({ category, ...p }: P & { category: Category }) {
     case "community_organization": return <GroupI {...p} />;
     case "education_program": return <BookI {...p} />;
     case "environment": return <LeafI {...p} />;
+    case "other_individual":
+    case "other_community": return <SparkI {...p} />;
   }
 }
 

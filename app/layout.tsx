@@ -33,6 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description,
     openGraph: { title, description },
     twitter: { card: "summary_large_image", title, description },
+    other: { google: "notranslate" },
   };
 }
 
@@ -53,7 +54,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     }
   }
   return (
-    <html lang={lang} suppressHydrationWarning>
+    <html lang={lang} translate="no" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>

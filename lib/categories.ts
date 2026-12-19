@@ -7,7 +7,9 @@ export type Category =
   | "impact_project"
   | "community_organization"
   | "education_program"
-  | "environment";
+  | "environment"
+  | "other_individual"
+  | "other_community";
 export type ProofType = "link" | "photo" | "document";
 
 export const TRAVEL: Category = "travel_to_event";
@@ -34,8 +36,8 @@ export function toggleProofType(current: readonly ProofType[], type: ProofType):
 }
 
 export const CATEGORIES_BY_TYPE: Record<CampaignType, Category[]> = {
-  individual: ["travel_to_event", "education", "equipment", "founder_project"],
-  community: ["impact_project", "community_organization", "education_program", "environment"],
+  individual: ["travel_to_event", "education", "equipment", "founder_project", "other_individual"],
+  community: ["impact_project", "community_organization", "education_program", "environment", "other_community"],
 };
 
 export const ALL_CATEGORIES: Category[] = [...CATEGORIES_BY_TYPE.individual, ...CATEGORIES_BY_TYPE.community];
