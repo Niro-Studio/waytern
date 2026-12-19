@@ -183,7 +183,7 @@ export async function prepareEscrowAction(
     mode: multi ? "multi" : "single",
     title: multi
       ? (context.campaign.title).slice(0, 140)
-      : `${context.campaign.eventName ?? context.campaign.title} — ${context.spot.name}`.slice(0, 140),
+      : `${context.campaign.eventName ?? context.campaign.title}: ${context.spot.name}`.slice(0, 140),
     description: context.campaign.releaseCondition ?? context.spot.releaseCondition ?? "",
     roles: context.roles,
     amount: multi ? groupTotal(group) : context.spot.priceUsdc,

@@ -77,4 +77,16 @@ stellar contract invoke --id <CONTRACT_ID> --source <admin-key-alias> --network 
   -- set_recorder --recorder <BACKEND_PUBLIC_KEY> --allowed true
 ```
 
-Keep the admin key offline and give the backend a recorder key that can be revoked. The contract is not deployed on Mainnet yet and has not been audited.
+Keep the admin key offline and give the backend a recorder key that can be revoked.
+
+
+## Mainnet deployment
+
+`waytern-registry` is deployed on Stellar Mainnet at [`CBHWVXPDAVVGGKWR76XZIHXFEXU7G2BQNIMI6555NHFNKCW2SQNAUSYD`](https://stellar.expert/explorer/public/contract/CBHWVXPDAVVGGKWR76XZIHXFEXU7G2BQNIMI6555NHFNKCW2SQNAUSYD). The admin is `GBT2N6KBNT5O2VLTON2HGBC275XN6SH4UYEM62WD6JJ5GTLWWOHP37R2`. It has no external audit yet, so treat it as unaudited.
+
+| Item | Value |
+| --- | --- |
+| Optimized WASM | 25,423 bytes, SHA-256 `9f16ed6d64cd3bd408db34821edcf2cf5230b22fde0a4f92a7a045e80325e5af` |
+| Deploy transaction | [`7dffeb4a7248a400a6ee18175dbeade5ec23922b40a23100f6b4fc0d2f15da1a`](https://stellar.expert/explorer/public/tx/7dffeb4a7248a400a6ee18175dbeade5ec23922b40a23100f6b4fc0d2f15da1a) |
+| Receipt 1 (Spot 01, $1 USDC, `Released`) | [`d61d732b8f31034df041693938f62b0f5272310039904340a53893b4a78b9624`](https://stellar.expert/explorer/public/tx/d61d732b8f31034df041693938f62b0f5272310039904340a53893b4a78b9624) |
+| Receipt 2 (Spot 02, $2 USDC, `DisputedRefunded`) | [`196ddf1925161ffa46e4de5c7297a9a2c0482edb243b16df02f3d0d0959fde37`](https://stellar.expert/explorer/public/tx/196ddf1925161ffa46e4de5c7297a9a2c0482edb243b16df02f3d0d0959fde37) |

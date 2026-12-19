@@ -28,6 +28,7 @@ Everything below is real and public. Open each link in Stellar Expert. The same 
 2. **On-chain dispute resolution (refund to the sponsor).** Contract [`CCSU2V3C7HKYUMTU7JANECQ6HPWDWGMJVA6IMY2Y44D5AIXO66KQ46WA`](https://stellar.expert/explorer/public/contract/CCSU2V3C7HKYUMTU7JANECQ6HPWDWGMJVA6IMY2Y44D5AIXO66KQ46WA), resolution transaction [`17b39a2c...d470e3f7`](https://stellar.expert/explorer/public/tx/17b39a2c64c70bc7abf8850c5035015fc8795693d79d0d8d36da5f62d470e3f7).
 3. **Circle USDC (SAC).** [`CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75`](https://stellar.expert/explorer/public/contract/CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75).
 4. **Reflector Mainnet oracles.** External CEX/DEX [`CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN`](https://stellar.expert/explorer/public/contract/CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN) and Fiat FX [`CBKGPWGKSKZF52CFHMTRR23TBWTPMRDIYZ4O2P5VS65BMHYH4DXMCJZC`](https://stellar.expert/explorer/public/contract/CBKGPWGKSKZF52CFHMTRR23TBWTPMRDIYZ4O2P5VS65BMHYH4DXMCJZC).
+5. **`waytern-registry` on Mainnet (on-chain receipts and reputation).** Contract [`CBHWVXPDAVVGGKWR76XZIHXFEXU7G2BQNIMI6555NHFNKCW2SQNAUSYD`](https://stellar.expert/explorer/public/contract/CBHWVXPDAVVGGKWR76XZIHXFEXU7G2BQNIMI6555NHFNKCW2SQNAUSYD), deploy transaction [`7dffeb4a...2f15da1a`](https://stellar.expert/explorer/public/tx/7dffeb4a7248a400a6ee18175dbeade5ec23922b40a23100f6b4fc0d2f15da1a), receipt 1 (Spot 01, 1 USDC, Released) [`d61d732b...a78b9624`](https://stellar.expert/explorer/public/tx/d61d732b8f31034df041693938f62b0f5272310039904340a53893b4a78b9624), receipt 2 (Spot 02, 2 USDC, DisputedRefunded) [`196ddf19...959fde37`](https://stellar.expert/explorer/public/tx/196ddf1925161ffa46e4de5c7297a9a2c0482edb243b16df02f3d0d0959fde37).
 
 Fees on every release: a **1% platform fee** and a **0.3% Trustless Work protocol fee**. The software is unaudited, so use small amounts.
 
@@ -219,6 +220,7 @@ flowchart TD
 | Circle USDC contract (SAC) | [`CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75`](https://stellar.expert/explorer/public/contract/CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75) |
 | Reflector external CEX/DEX (`XLM/USD`) | [`CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN`](https://stellar.expert/explorer/public/contract/CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN) |
 | Reflector Fiat FX (`EUR`, `BRL`, `MXN`, `GBP`, `CAD`) | [`CBKGPWGKSKZF52CFHMTRR23TBWTPMRDIYZ4O2P5VS65BMHYH4DXMCJZC`](https://stellar.expert/explorer/public/contract/CBKGPWGKSKZF52CFHMTRR23TBWTPMRDIYZ4O2P5VS65BMHYH4DXMCJZC) |
+| `waytern-registry` (sponsorship receipts and reputation) | [`CBHWVXPDAVVGGKWR76XZIHXFEXU7G2BQNIMI6555NHFNKCW2SQNAUSYD`](https://stellar.expert/explorer/public/contract/CBHWVXPDAVVGGKWR76XZIHXFEXU7G2BQNIMI6555NHFNKCW2SQNAUSYD) |
 | Trustless Work API | `https://api.trustlesswork.com` |
 | Fees | 1% Waytern platform fee + 0.3% Trustless Work protocol fee |
 
@@ -239,6 +241,15 @@ A dispute is opened and the resolver refunds the sponsor.
 
 - Contract: [`CCSU2V3C7HKYUMTU7JANECQ6HPWDWGMJVA6IMY2Y44D5AIXO66KQ46WA`](https://stellar.expert/explorer/public/contract/CCSU2V3C7HKYUMTU7JANECQ6HPWDWGMJVA6IMY2Y44D5AIXO66KQ46WA)
 - Resolution transaction: [`17b39a2c64c70bc7abf8850c5035015fc8795693d79d0d8d36da5f62d470e3f7`](https://stellar.expert/explorer/public/tx/17b39a2c64c70bc7abf8850c5035015fc8795693d79d0d8d36da5f62d470e3f7)
+
+### On-chain registry (`waytern-registry`)
+
+The registry contract is deployed on Mainnet and holds two receipts: a normal release and a dispute refunded to the sponsor.
+
+- Contract: [`CBHWVXPDAVVGGKWR76XZIHXFEXU7G2BQNIMI6555NHFNKCW2SQNAUSYD`](https://stellar.expert/explorer/public/contract/CBHWVXPDAVVGGKWR76XZIHXFEXU7G2BQNIMI6555NHFNKCW2SQNAUSYD)
+- Deploy transaction: [`7dffeb4a7248a400a6ee18175dbeade5ec23922b40a23100f6b4fc0d2f15da1a`](https://stellar.expert/explorer/public/tx/7dffeb4a7248a400a6ee18175dbeade5ec23922b40a23100f6b4fc0d2f15da1a)
+- Receipt 1 (Spot 01, $1 USDC, `Released`): [`d61d732b8f31034df041693938f62b0f5272310039904340a53893b4a78b9624`](https://stellar.expert/explorer/public/tx/d61d732b8f31034df041693938f62b0f5272310039904340a53893b4a78b9624)
+- Receipt 2 (Spot 02, $2 USDC, `DisputedRefunded`): [`196ddf1925161ffa46e4de5c7297a9a2c0482edb243b16df02f3d0d0959fde37`](https://stellar.expert/explorer/public/tx/196ddf1925161ffa46e4de5c7297a9a2c0482edb243b16df02f3d0d0959fde37)
 
 ## Verified Stellar Testnet proof (development)
 
@@ -287,6 +298,15 @@ Mainnet contracts are listed in the Mainnet reference above. Testnet contracts b
 ```bash
 cargo test --manifest-path contracts/waytern-registry/Cargo.toml
 ```
+
+**Deployed on Stellar Mainnet:** [`CBHWVXPDAVVGGKWR76XZIHXFEXU7G2BQNIMI6555NHFNKCW2SQNAUSYD`](https://stellar.expert/explorer/public/contract/CBHWVXPDAVVGGKWR76XZIHXFEXU7G2BQNIMI6555NHFNKCW2SQNAUSYD)
+
+| Item | Value |
+| --- | --- |
+| Optimized WASM | 25,423 bytes, SHA-256 `9f16ed6d64cd3bd408db34821edcf2cf5230b22fde0a4f92a7a045e80325e5af` |
+| Deploy transaction | [`7dffeb4a7248a400a6ee18175dbeade5ec23922b40a23100f6b4fc0d2f15da1a`](https://stellar.expert/explorer/public/tx/7dffeb4a7248a400a6ee18175dbeade5ec23922b40a23100f6b4fc0d2f15da1a) |
+| Receipt 1 (Spot 01, $1 USDC, `Released`) | [`d61d732b8f31034df041693938f62b0f5272310039904340a53893b4a78b9624`](https://stellar.expert/explorer/public/tx/d61d732b8f31034df041693938f62b0f5272310039904340a53893b4a78b9624) |
+| Receipt 2 (Spot 02, $2 USDC, `DisputedRefunded`) | [`196ddf1925161ffa46e4de5c7297a9a2c0482edb243b16df02f3d0d0959fde37`](https://stellar.expert/explorer/public/tx/196ddf1925161ffa46e4de5c7297a9a2c0482edb243b16df02f3d0d0959fde37) |
 
 See its [README](contracts/waytern-registry/README.md) for the methods and for how to build and deploy it with `stellar contract build` and `stellar contract deploy`.
 

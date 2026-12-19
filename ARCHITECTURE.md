@@ -49,6 +49,7 @@ flowchart LR
 | Trustless Work Mainnet | Builds unsigned Soroban escrow transactions: deploy, fund, evidence, approve, release, dispute, resolve. |
 | Reflector Mainnet | Price oracles read by simulation: the external CEX/DEX feed for `XLM/USD` and the Fiat FX feed for local currency budgets. A 1 hour TWAP and a freshness guard sit on top. |
 | StellarWalletsKit | The wallet connection. It asks the user's wallet to sign. |
+| `waytern-registry` | Soroban contract deployed on Mainnet at [`CBHWVXPDAVVGGKWR76XZIHXFEXU7G2BQNIMI6555NHFNKCW2SQNAUSYD`](https://stellar.expert/explorer/public/contract/CBHWVXPDAVVGGKWR76XZIHXFEXU7G2BQNIMI6555NHFNKCW2SQNAUSYD). Records sponsorship receipts, evidence hashes and creator and sponsor reputation, and never holds USDC. See [its README](contracts/waytern-registry/README.md). |
 | `middleware.ts` | Per-IP rate limit on every API write. |
 
 ## One escrow step
