@@ -717,32 +717,6 @@ a.person:hover b { color: #FD7118; }
 .adm-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid #FFA364; }
 .adm-empty { padding: 18px 20px; color: var(--ui-muted); background: var(--surface-2); border-color: #FFA364; }
 
-/* ---- Theme toggle ---- */
-.theme-toggle { display: inline-grid; place-items: center; width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 999px; border: 1px solid var(--lp-line); background: var(--surface); color: var(--text); cursor: pointer; transition: background-color 0.25s ease, transform 0.25s ease; }
-.theme-toggle:hover { background: var(--surface-2); transform: translateY(-1px); }
-.theme-toggle:focus-visible { outline: 3px solid var(--sandy-brown); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .theme-toggle { transition: none; } }
-
-/* ---- Dark theme: components with fixed light art keep it as a "light island" ---- */
-html[data-theme="dark"] .cp-panel,
-html[data-theme="dark"] .lp2-hero-card,
-html[data-theme="dark"] .lp2-stripes-section {
-  --text: #0a1047; --penn-blue: #0a1047; --marian-blue: #303880; --surface: #ffffff; --surface-2: #f4f6fd; --line: #e9eaf0; --ink: #0a1047; --muted: #5b5f7a; --ui-muted: #5b5f7a; --tx-soft: #3b3f58; --tx-strong: #1f2766; --tx-red: #8a1c10; --tx-green: #14602d; --tx-orange: #8a3208; --lp-muted: #5b5f7a; --lp-line: #e9eaf0;
-}
-html[data-theme="dark"] .lp2-nav { background: color-mix(in srgb, var(--surface) 88%, transparent); border-color: var(--line); }
-html[data-theme="dark"] .lp2-logo img, html[data-theme="dark"] .foot-mark-never { filter: brightness(0) invert(1) sepia(0.15); }
-html[data-theme="dark"] .lp2-btn.grad,
-html[data-theme="dark"] .ap .btn.primary { color: #fff; }
-html[data-theme="dark"] input,
-html[data-theme="dark"] textarea,
-html[data-theme="dark"] select { background: var(--surface-2); color: var(--text); border-color: var(--g300); }
-html[data-theme="dark"] input::placeholder,
-html[data-theme="dark"] textarea::placeholder { color: #9a96b4; }
-html[data-theme="dark"] img.sponsor-logo { background: #fff; }
-html[data-theme="dark"] .site-foot p, html[data-theme="dark"] .site-foot a, html[data-theme="dark"] .foot-legal span { color: #cbc4d6; }
-html[data-theme="dark"] .chip { color: var(--text); }
-html[data-theme="dark"] .muted, html[data-theme="dark"] .hint, html[data-theme="dark"] .k { color: var(--muted); }
-
 /* ---- Campaign story: video, gallery, documents (rendered only when present) ---- */
 .cs-p { max-width: 68ch; font-size: 16px; line-height: 1.75; margin: 0 0 1.1em; white-space: pre-line; }
 .cs-block { margin: 36px 0 0; }

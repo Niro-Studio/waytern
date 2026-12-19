@@ -6,7 +6,6 @@ import { useState } from "react";
 import { useI18n } from "@/components/I18n";
 import { useSession } from "@/components/Session";
 import { shortAddress } from "@/lib/stellar/addresses";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import { LangSwitch } from "@/components/landing/LangSwitch";
 import type { Dict, Lang } from "@/lib/i18n";
 
@@ -56,7 +55,6 @@ export function SiteNav({ t, lang }: { t: Dict["nav"]; lang: Lang }) {
             </button>
           )}
           <span className="lp2-lang-desktop"><LangSwitch lang={lang} label={t.lang} compact /></span>
-          <ThemeToggle labelLight={t.themeLight} labelDark={t.themeDark} />
           <a className="lp2-btn grad sm" href="/campaigns/new">{t.cta}</a>
           <details className="lp2-menu">
             <summary aria-label={t.menu}>{t.menu}</summary>
