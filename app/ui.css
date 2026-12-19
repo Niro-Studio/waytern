@@ -98,7 +98,20 @@ body:not(:has(.lp2)) > .wrap { padding-top: 112px; }
 .cf-type > strong, .cf-cat > strong { font-size: 19px; font-weight: 600; }
 .cf-type > span, .cf-cat > span { color: var(--ui-muted); font-size: 14px; }
 .cf-cat-ic { width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; background: var(--ui-grad-soft); color: var(--marian-blue); }
-@media (min-width: 720px) { .cf-types { grid-template-columns: 1fr 1fr; } .cf-cats { grid-template-columns: 1fr 1fr; } }
+.cf-soon { justify-self: start; display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; background: #f6e9e0; color: #0a1047; border: 1px solid #ffa364; font: 500 11px/1 var(--font-geist-mono), ui-monospace, monospace; letter-spacing: 0.06em; text-transform: uppercase; }
+.cf-type.cf-type-soon { cursor: default; background-image: linear-gradient(135deg, #f6e9e0 0%, #fff6ef 52%, #ffffff 100%); border-color: #f0d2bc; }
+.cf-type.cf-type-soon:hover { transform: none; box-shadow: 0 1px 2px rgba(10, 16, 71, 0.04); border-color: #ffa364; background-image: linear-gradient(135deg, #f6e9e0 0%, #fff6ef 52%, #ffffff 100%); }
+.cf-type.cf-type-soon:focus-visible { outline: 3px solid #303880; outline-offset: 2px; }
+.cf-type > .cf-soon { color: #0a1047; font-size: 11px; }
+.cf-types .cf-type { align-content: stretch; grid-template-rows: auto auto 1fr; }
+.cf-types .cf-type-soon { grid-template-rows: auto auto auto 1fr; }
+.cf-types .lp2-dia { align-self: end; width: 100%; }
+@media (min-width: 720px) { .cf-types { grid-template-columns: 1fr 1fr; } .cf-cats { grid-template-columns: 1fr 1fr; } .cf-type-soon { grid-column: 1 / -1; } }
+@media (min-width: 1040px) {
+  .ap.form-shell:has(.cf-types) { max-width: 1040px; }
+  .cf-types { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cf-type-soon { grid-column: auto; }
+}
 .stepper span, .stepper button { border-color: var(--ui-line); color: var(--ui-muted); }
 .stepper span.on, .stepper button.on { background: var(--marian-blue); color: #fff; border-color: var(--marian-blue); }
 .stepper .done { color: var(--marian-blue); cursor: pointer; background: var(--surface); }
