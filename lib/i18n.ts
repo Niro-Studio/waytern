@@ -39,7 +39,7 @@ export type HeroStory = {
 
 export type Dict = {
   meta: { title: string; description: string };
-  nav: { how: string; campaigns: string; proof: string; faq: string; cta: string; menu: string; wallet: string; account: string; main: string; lang: string };
+  nav: { how: string; campaigns: string; faq: string; cta: string; menu: string; wallet: string; account: string; main: string; lang: string };
   hero: {
     words: string[];
     sub: string;
@@ -75,7 +75,7 @@ export const DICT: Record<Lang, Dict> = {
       title: "Waytern · Sponsor real people, trips, and projects.",
       description: "Sponsor real people, trips, and projects. Pick a spot, get your brand featured, and release funds only when proof is shown.",
     },
-    nav: { how: "How it works", campaigns: "Campaigns", proof: "Mainnet Proof", faq: "FAQ", cta: "Start a campaign", menu: "Menu", wallet: "Connect wallet", account: "Account", main: "Main", lang: "Language" },
+    nav: { how: "How it works", campaigns: "Campaigns", faq: "FAQ", cta: "Start a campaign", menu: "Menu", wallet: "Connect wallet", account: "Account", main: "Main", lang: "Language" },
     hero: {
       words: ["Propose", "your", "journey.", "Or", "back", "one."],
       sub: "The one place both sides already come to.",
@@ -255,7 +255,7 @@ export const DICT: Record<Lang, Dict> = {
       title: "Waytern · Patrocina personas, viajes y proyectos reales.",
       description: "Patrocina personas, viajes y proyectos reales. Elige un espacio, pon tu marca y libera el apoyo solo cuando se compruebe la meta.",
     },
-    nav: { how: "Cómo funciona", campaigns: "Campañas", proof: "Prueba Mainnet", faq: "Preguntas", cta: "Crear campaña", menu: "Menú", wallet: "Conectar wallet", account: "Cuenta", main: "Principal", lang: "Idioma" },
+    nav: { how: "Cómo funciona", campaigns: "Campañas", faq: "Preguntas", cta: "Crear campaña", menu: "Menú", wallet: "Conectar wallet", account: "Cuenta", main: "Principal", lang: "Idioma" },
     hero: {
       words: ["Propón", "tu", "viaje.", "O", "apoya", "uno."],
       sub: "El punto céntrico al que ya llegan los dos lados.",
