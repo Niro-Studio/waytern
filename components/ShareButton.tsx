@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CampaignBannerButton } from "@/components/CampaignBannerButton";
 import { fill, useI18n } from "@/components/I18n";
 import { useToast } from "@/components/Toast";
 
@@ -23,7 +24,15 @@ export function liveUrl(url: string): string {
 }
 
 /** Header share control: copies the link and shows the toast, with a second link that opens a prefilled X post. */
-export function ShareButton({ url, title }: { url: string; title: string }) {
+export function ShareButton({
+  url,
+  title,
+  banner,
+}: {
+  url: string;
+  title: string;
+  banner?: { src: string; alt: string } | null;
+}) {
   const { t } = useI18n();
   const toast = useToast();
   const text = fill(t.campaign.shareText, { title });
@@ -31,6 +40,7 @@ export function ShareButton({ url, title }: { url: string; title: string }) {
   useEffect(() => setLink(liveUrl(url)), [url]);
   return (
     <div className="cp-share" role="group" aria-label={t.campaign.shareAria}>
+      {banner ? <CampaignBannerButton src={banner.src} alt={banner.alt} /> : null}
       <button
         type="button"
         className="cp-share-btn"

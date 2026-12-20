@@ -253,7 +253,7 @@ export function GenericCampaignForm({
           <DatePicker fieldName="deadline" name="deadline" labelledBy="gf-deadline" value={deadline} invalid={invalid("deadline")} onChange={setDeadline} />
           {fieldError("deadline")}
         </div>
-        <ImageUploadField kind="cover" label={t.cover} fieldName="coverUrl" value={coverUrl} onChange={setCoverUrl} invalid={invalid("coverUrl")} error={fieldError("coverUrl")} />
+        <ImageUploadField kind="cover" banner label={t.cover} fieldName="coverUrl" value={coverUrl} onChange={setCoverUrl} invalid={invalid("coverUrl")} error={fieldError("coverUrl")} />
         <CampaignMediaFields value={media} onChange={setMedia} />
         <SurfacePicker type={typeOfCategory(category)} value={surface} onChange={setSurface} spots={milestones.map((item) => ({ name: item.name, priceUsdc: item.priceUsdc }))} layout={layout} onLayoutChange={setLayout} editable />
         <button type="button" className="btn primary" onClick={() => go(2)}>{t.continue}</button>

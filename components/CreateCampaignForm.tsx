@@ -293,7 +293,7 @@ export function CreateCampaignForm({
           <DatePicker fieldName="deadline" name="deadline" required labelledBy="cf-deadline" value={deadline} invalid={invalid("deadline")} onChange={setDeadline} />
           {fieldError("deadline")}
         </div>
-        <ImageUploadField kind="cover" label={t.cover} fieldName="coverUrl" value={coverUrl} onChange={setCoverUrl} invalid={invalid("coverUrl")} error={fieldError("coverUrl")} />
+        <ImageUploadField kind="cover" banner label={t.cover} fieldName="coverUrl" value={coverUrl} onChange={setCoverUrl} invalid={invalid("coverUrl")} error={fieldError("coverUrl")} />
         <label>
           {t.whyTrip}
           <textarea data-field="purpose" name="purpose" required minLength={10} maxLength={5000} rows={8} value={purpose} aria-invalid={invalid("purpose")} onChange={(event) => setPurpose(event.target.value)} />

@@ -175,7 +175,7 @@ export function EditCampaignForm({ campaign }: { campaign: CampaignView }) {
         </>
       ) : null}
       {/* The current cover is previewed here for every campaign type and only changes if it is replaced or removed. */}
-      <ImageUploadField kind="cover" label={m.coverUrl} value={coverUrl} onChange={setCoverUrl} />
+      <ImageUploadField kind="cover" banner label={m.coverUrl} value={coverUrl} onChange={setCoverUrl} />
       <CampaignMediaFields value={media} onChange={setMedia} />
       {locked ? null : <SurfacePicker type={campaign.campaignType} value={surface} onChange={setSurface} spots={rows.map((row) => ({ name: row.name, priceUsdc: row.priceUsdc }))} layout={layout} onLayoutChange={setLayout} editable />}
       {locked ? null : (

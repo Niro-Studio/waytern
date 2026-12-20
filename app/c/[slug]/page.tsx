@@ -20,6 +20,7 @@ import { CountUp } from "@/components/landing/motion";
 import { LocalDate } from "@/components/LocalDate";
 import { CampaignTabs } from "@/components/CampaignTabs";
 import { CampaignAttachments, CampaignGallery, CampaignVideo } from "@/components/CampaignStory";
+import { campaignCoverSrc } from "@/lib/campaign-banner";
 import { SpotPickButton } from "@/components/SpotPickButton";
 import { OnChainBadges } from "@/components/OnChainBadges";
 import { getRegistryReputation } from "@/lib/stellar/waytern-registry";
@@ -82,6 +83,7 @@ export default async function CampaignPage({
   const cancelled = campaign.status === "cancelled";
   const d = APP[lang].desk;
   const percent = Math.max(0, Math.min(100, campaign.progress.percent));
+  const cover = campaignCoverSrc(campaign.coverUrl);
 
   const spotsPanel = (
     <div className="slots cp-slots">
@@ -322,7 +324,11 @@ export default async function CampaignPage({
           <OnChainBadges data={creatorReputation} t={APP[lang].onchain} />
           {campaign.builder?.bio ? <p className="cp-bio">{campaign.builder.bio.length > 220 ? `${campaign.builder.bio.slice(0, 217).trimEnd()}...` : campaign.builder.bio}</p> : null}
           {campaign.builder ? <SocialPills links={campaign.builder.links} hint={t.opensNewTab} /> : null}
-          <ShareButton url={shareUrl} title={campaign.title} />
+          <ShareButton
+            url={shareUrl}
+            title={campaign.title}
+            banner={cover ? { src: cover, alt: t.bannerAlt.replace("{title}", campaign.title) } : null}
+          />
         </div>
       </section>
 
