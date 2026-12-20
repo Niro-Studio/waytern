@@ -291,12 +291,10 @@ export default async function CampaignPage({
         </div>
       ) : null}
 
-      <section className={`cp-panel cp-compact${cover ? " has-cover" : ""}`}>
-        {cover ? <img className="cp-panel-cover" src={cover} alt={t.bannerAlt.replace("{title}", campaign.title)} /> : null}
+      <section className="cp-panel cp-compact">
         <div className="cp-grain" aria-hidden="true" />
         <div className="cp-panel-in">
-          <div className="cp-panel-copy">
-            <div className="cp-cat-row">
+          <div className="cp-cat-row">
             <span className="cp-ic"><CategoryIcon category={campaign.category} size={22} /></span>
             <span className="cp-cat">{common.categories[campaign.category]}</span>
             {travel && route.to ? <span className="cp-route-line"><b>{route.from}</b><i /><CategoryIcon category="travel_to_event" size={16} /><i /><b>{route.to}</b></span> : null}
@@ -326,8 +324,11 @@ export default async function CampaignPage({
           <OnChainBadges data={creatorReputation} t={APP[lang].onchain} />
           {campaign.builder?.bio ? <p className="cp-bio">{campaign.builder.bio.length > 220 ? `${campaign.builder.bio.slice(0, 217).trimEnd()}...` : campaign.builder.bio}</p> : null}
           {campaign.builder ? <SocialPills links={campaign.builder.links} hint={t.opensNewTab} /> : null}
-          </div>
-          <ShareButton url={shareUrl} title={campaign.title} />
+          <ShareButton
+            url={shareUrl}
+            title={campaign.title}
+            banner={cover ? { src: cover, alt: t.bannerAlt.replace("{title}", campaign.title) } : null}
+          />
         </div>
       </section>
 

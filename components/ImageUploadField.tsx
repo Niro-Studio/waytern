@@ -93,39 +93,28 @@ function BannerGuide({ id }: { id: string }) {
   );
 }
 
-function HeaderPreview({ src, mobile = false }: { src: string; mobile?: boolean }) {
-  const { t } = useI18n();
-  const u = t.upload;
-  return (
-    <div className={`imgf-frame page${mobile ? " mobile" : ""}`}>
-      <img src={src} alt="" />
-      <div className="imgf-frame-copy">
-        <span>{u.bannerPreviewCategory}</span>
-        <b>{u.bannerPreviewTitle}</b>
-        <i>{u.bannerPreviewMeta}</i>
-      </div>
-    </div>
-  );
-}
-
 function BannerFrames({ src }: { src: string }) {
   const { t } = useI18n();
   const u = t.upload;
   return (
     <div className="imgf-frames">
       <figure>
-        <HeaderPreview src={src} />
+        <div className="imgf-frame page">
+          <img src={src} alt="" />
+        </div>
         <figcaption>{u.bannerPage}</figcaption>
-      </figure>
-      <figure>
-        <HeaderPreview src={src} mobile />
-        <figcaption>{u.bannerPageMobile}</figcaption>
       </figure>
       <figure>
         <div className="imgf-frame card">
           <img src={src} alt="" />
         </div>
         <figcaption>{u.bannerCard}</figcaption>
+      </figure>
+      <figure>
+        <div className="imgf-frame card mobile">
+          <img src={src} alt="" />
+        </div>
+        <figcaption>{u.bannerPageMobile}</figcaption>
       </figure>
     </div>
   );
