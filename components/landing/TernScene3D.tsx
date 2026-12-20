@@ -527,7 +527,7 @@ function wingFlexFrom(geometry: THREE.BufferGeometry, side: 1 | -1): WingFlex {
     reach[i] = r;
     u[i] = uu;
     lag[i] = 0.22 + 0.78 * Math.pow(uu, 1.15);
-    tip[i] = uu * uu * 0.05;
+    tip[i] = uu * uu * 0.058;
   }
   return { geometry, base, side, reach, u, lag, tip };
 }
@@ -1458,13 +1458,14 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
         ? 0
         : Math.max(THREE.MathUtils.smoothstep(rhythm, -0.5, 0.75), Math.min(1, Math.abs(smoothVelocity) * 38), (1 - arrive) * 0.85);
       flapEnergy = follow(flapEnergy, energyGoal, 1.8, dt);
-      wingPhase += dt * (reduceMotion ? 0 : THREE.MathUtils.lerp(11, 1.6, arrive));
-      const amplitude = (reduceMotion ? 0.03 : THREE.MathUtils.lerp(0.055, 0.34, flapEnergy)) + (1 - arrive) * 0.28;
+      // Cruise stays a slow living beat, a little stronger than the previous glide so the stroke reads from behind.
+      wingPhase += dt * (reduceMotion ? 0 : THREE.MathUtils.lerp(11, 2.15, arrive));
+      const amplitude = (reduceMotion ? 0.03 : THREE.MathUtils.lerp(0.08, 0.43, flapEnergy)) + (1 - arrive) * 0.28;
       wingTick += 1;
       const updateNormals = wingTick % quality.normalEvery === 0;
       for (const item of tern.flex) flexWing(item, amplitude, wingPhase, updateNormals);
 
-      const lift = reduceMotion ? 0 : -wingWave(wingPhase - 0.45) * 0.045 * flapEnergy;
+      const lift = reduceMotion ? 0 : -wingWave(wingPhase - 0.45) * 0.052 * flapEnergy;
       const floatY = (reduceMotion ? 0 : Math.sin(time * 1.05) * 0.05 * (1 - 0.4 * flapEnergy)) + lift;
       tern.root.position.set(ternPosition.x, ternPosition.y + floatY, ternPosition.z);
       side.crossVectors(heading, up).normalize();
@@ -1478,7 +1479,7 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
       bankVelocity += (18 * (bankGoal - bankAngle) - 12 * bankVelocity) * dt;
       bankAngle = THREE.MathUtils.clamp(bankAngle + bankVelocity * dt, -0.55, 0.55);
       bank.rotation.z = reduceMotion ? 0 : bankAngle;
-      const pitchGoal = THREE.MathUtils.clamp(-heading.y * 0.9, -0.4, 0.4) + (reduceMotion ? 0 : Math.cos(wingPhase - 0.45) * 0.03 * flapEnergy);
+      const pitchGoal = THREE.MathUtils.clamp(-heading.y * 0.9, -0.4, 0.4) + (reduceMotion ? 0 : Math.cos(wingPhase - 0.45) * 0.036 * flapEnergy);
       pitchAngle = follow(pitchAngle, pitchGoal, 4.5, dt);
       bank.rotation.x = pitchAngle;
 
