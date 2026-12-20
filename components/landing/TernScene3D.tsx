@@ -1383,8 +1383,8 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
     let flapEnergy = 0.12;
     let wingPhase = 0;
     let camBlend = 0;
+    let modelYaw = 0;
     const heading = new THREE.Vector3();
-    const camGoal = new THREE.Vector3();
     let initialised = false;
     let framesDrawn = 0;
     let show = 0;
@@ -1397,8 +1397,10 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
     const coverEl = document.querySelector(".intro-cover");
     const cover = () => Boolean(coverEl?.isConnected && coverEl.getAttribute("data-phase") === "on");
 
+    /** Scroll span of the opening hover, the half-turn, and the pull back into the chase. */
+    const OPENING_END = 0.28;
     /** 0 while the tern hovers facing the visitor, 1 once the half-turn into the clouds is done. */
-    const turnOf = (progressValue: number) => THREE.MathUtils.smoothstep(progressValue, 0, 0.16);
+    const turnOf = (progressValue: number) => THREE.MathUtils.smootherstep(progressValue, 0, OPENING_END);
     /** One wink: a smooth close, a clear hold, a smooth open. Returns 0..1 shut. */
     const winkShut = (started: number, nowT: number) => {
       const t = nowT - started;
@@ -1489,7 +1491,10 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
       ahead.copy(tern.root.position).add(heading);
       tern.root.lookAt(ahead);
       const faceYaw = THREE.MathUtils.lerp(0.85, 0.28, arrive);
-      tern.model.rotation.y = THREE.MathUtils.lerp(faceYaw, Math.PI, turn);
+      const yawGoal = THREE.MathUtils.lerp(faceYaw, Math.PI, turn);
+      // Ease yaw in time as well as scroll, so the half-turn stays continuous through a fast wheel tick.
+      modelYaw = initialised ? follow(modelYaw, yawGoal, 7.5, dt) : yawGoal;
+      tern.model.rotation.y = modelYaw;
 
       // Bank into each turn with a soft spring, and pitch with the climb.
       // The opening half-turn adds its own roll and a small nose-up, then hands back to the path.
@@ -1498,7 +1503,7 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
       bankVelocity += (18 * (bankGoal - bankAngle) - 12 * bankVelocity) * dt;
       bankAngle = THREE.MathUtils.clamp(bankAngle + bankVelocity * dt, -0.55, 0.55);
       const turnBank = reduceMotion ? 0 : Math.sin(turn * Math.PI) * 1.05;
-      const hoverCalm = THREE.MathUtils.smoothstep(smooth, 0.01, 0.14);
+      const hoverCalm = THREE.MathUtils.smoothstep(smooth, 0.01, OPENING_END);
       bank.rotation.z = (reduceMotion ? 0 : bankAngle * hoverCalm) + turnBank;
       const pitchGoal = THREE.MathUtils.clamp(-heading.y * 0.9, -0.4, 0.4) + (reduceMotion ? 0 : Math.cos(wingPhase - 0.45) * 0.03 * flapEnergy);
       pitchAngle = follow(pitchAngle, pitchGoal, 4.5, dt);
@@ -1531,7 +1536,7 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
       tern.streamers[1]!.rotation.x = 0.1;
 
       // Stage 1 keeps the tern in the open center. Stage 2 slides it into the gap beside the cards. Stage 3 lowers it under the hub type.
-      const greet = 1 - THREE.MathUtils.smoothstep(smooth, 0, 0.16);
+      const greet = 1 - THREE.MathUtils.smootherstep(smooth, 0, OPENING_END);
       const heroW = 1 - THREE.MathUtils.smoothstep(smooth, 0.16, 0.34);
       const casesW = THREE.MathUtils.smoothstep(smooth, 0.28, 0.42) * (1 - THREE.MathUtils.smoothstep(smooth, 0.56, 0.7));
       const hubW = THREE.MathUtils.smoothstep(smooth, 0.62, 0.78);
@@ -1547,13 +1552,13 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
       lookGoal.y += THREE.MathUtils.lerp(rig.drop + drop, rig.portrait ? 1.15 : 1.35, greet);
       if (!initialised) {
         camera.position.copy(camTarget);
-        camGoal.copy(camTarget);
         look.copy(lookGoal);
         initialised = true;
       } else {
-        camGoal.lerp(camTarget, 1 - Math.exp(-dt * 9));
-        camera.position.lerp(camGoal, 1 - Math.exp(-dt * 6));
-        look.lerp(lookGoal, 1 - Math.exp(-dt * 7));
+        // The tern already rides the critically damped scroll. Camera and look stay on that same
+        // progress, so chase distance and framing cannot drift apart on a fast flick either way.
+        camera.position.copy(camTarget);
+        look.copy(lookGoal);
       }
       camBlend = follow(camBlend, bankAngle * 0.03, 3, dt);
       camera.up.set(Math.sin(camBlend), Math.cos(camBlend), 0);
