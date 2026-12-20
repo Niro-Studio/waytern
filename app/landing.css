@@ -292,11 +292,11 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 .tf-3d .tf-sky::after { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 45% at 50% 78%, rgba(253, 113, 24, 0.45), transparent 70%); animation: tf-glow 2.4s ease-in-out infinite alternate; }
 @keyframes tf-glow { from { opacity: 0.35; } to { opacity: 0.9; } }
 @keyframes tf-fade { from { opacity: 0; } to { opacity: 1; } }
-.tf-stage[data-ready="false"] .tf-canvas { opacity: 0; }
-.tf-stage[data-ready="true"] .tf-canvas { animation: tf-fade 0.45s ease-out backwards; }
+.tf-stage[data-scene="loading"] .tf-canvas { opacity: 0; }
+.tf-stage[data-scene="drawn"] .tf-canvas { opacity: 1; }
 .tf-stage[data-ready="false"] .tf-stop, .tf-stage[data-ready="false"] .tf-hint { opacity: 0 !important; }
 .tf-stage[data-ready="true"] .tf-hint { animation: tf-fade 0.9s ease-out 0.8s backwards; }
-@media (prefers-reduced-motion: reduce) { .tf-3d .tf-sky::after, .tf-stage[data-ready="true"] .tf-canvas, .tf-stage[data-ready="true"] .tf-hint { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .tf-3d .tf-sky::after, .tf-stage[data-ready="true"] .tf-hint { animation: none; } }
 .tf-grain { position: absolute; inset: 0; z-index: 2; pointer-events: none; background-image: var(--lp-grain); background-size: 180px 180px; opacity: 0.3; mix-blend-mode: soft-light; }
 
 .tf-stop { z-index: 3; }
