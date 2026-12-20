@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { CaseGroup } from "@/lib/i18n";
 import { SplitText } from "@/components/landing/motion";
 import { ModalPortal, useModalLock, usePortalReady } from "@/components/Modal";
@@ -20,7 +20,8 @@ function useFlightMode(): [Mode, () => void] {
   useEffect(() => {
     setMode(reduce ? "static" : "3d");
   }, [reduce]);
-  return [mode, () => setMode("static")];
+  const fallback = useCallback(() => setMode("static"), []);
+  return [mode, fallback];
 }
 
 /** One beat of the story. It fades and lifts in and out as the scroll progress crosses its range. */
@@ -219,8 +220,9 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
   const whiteout = useTransform(scrollYProgress, [0.9, 1], [0, 1]);
   const story = t.story;
   // The intro cover (IntroCover) hides the page while the scene loads. The copy waits for its "reveal"
-  // so the headline animation plays when the cover lifts. A cap keeps the page usable without the cover.
+  // so the headline animation plays when the cover lifts. The canvas can show as soon as the scene has drawn.
   const [ready, setReady] = useState(false);
+  const [sceneDrawn, setSceneDrawn] = useState(false);
   const [sceneMounted, setSceneMounted] = useState(false);
   const [casesOpen, setCasesOpen] = useState(false);
   const moreRef = useRef<HTMLButtonElement>(null);
@@ -237,10 +239,8 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
     if (w.__tfReveal) setReady(true);
     const on = () => setReady(true);
     window.addEventListener("tf:reveal", on);
-    const cap = window.setTimeout(on, 6000);
     return () => {
       window.removeEventListener("tf:reveal", on);
-      window.clearTimeout(cap);
     };
   }, []);
   useEffect(() => {
@@ -287,7 +287,20 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
   const markReady = () => {
     (window as unknown as { __tfSceneReady?: boolean }).__tfSceneReady = true;
     window.dispatchEvent(new Event("tf:scene"));
+    setSceneDrawn(true);
   };
+  useEffect(() => {
+    if (mode === "static") markReady();
+  }, [mode]);
+  useEffect(() => {
+    if (mode !== "3d") return;
+    const cap = window.setTimeout(() => {
+      if ((window as unknown as { __tfSceneReady?: boolean }).__tfSceneReady) return;
+      markReady();
+      fallback();
+    }, 8000);
+    return () => window.clearTimeout(cap);
+  }, [fallback, mode]);
 
   const hero = (
     <div className="tf-copy tf-hero-copy">
@@ -367,7 +380,7 @@ export function TernFlightHero({ t }: { t: Dict["hero"] }) {
   return (
     <>
     <section className="tf tf-3d" data-mode="3d" ref={track}>
-      <div className="tf-stage" data-ready={ready ? "true" : "false"}>
+      <div className="tf-stage" data-ready={ready ? "true" : "false"} data-scene={sceneDrawn ? "drawn" : "loading"}>
         <div className="tf-sky" aria-hidden="true" />
         {sceneMounted ? <TernScene3D progress={scrollYProgress} onFail={() => { markReady(); fallback(); }} onReady={markReady} ariaLabel={story.sceneLabel} /> : null}
         <div className="tf-grain" aria-hidden="true" />

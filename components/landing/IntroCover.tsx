@@ -6,8 +6,9 @@ type Flags = { __tfReveal?: boolean; __tfSceneReady?: boolean };
 
 /**
  * A full screen brand cover over the landing (navbar included) while the 3D hero loads behind it.
- * It is part of the server HTML, so there is no flash of the bare page. It lifts once the scene has drawn
- * (with a short minimum so it reads as an intro), at most once per browser session.
+ * It is part of the server HTML, so there is no flash of the bare page. It lifts only after the scene
+ * has drawn, on the first visit and on every later load in the same browser session. The first visit
+ * keeps a short minimum so the cover still reads as an intro.
  */
 export function IntroCover() {
   const [phase, setPhase] = useState<"on" | "out" | "gone">("on");
@@ -22,11 +23,6 @@ export function IntroCover() {
     try {
       seen = sessionStorage.getItem("tf-intro") === "1";
     } catch {}
-    if (seen) {
-      reveal();
-      setPhase("gone");
-      return;
-    }
     const started = performance.now();
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let done = false;
@@ -41,12 +37,14 @@ export function IntroCover() {
       window.setTimeout(() => setPhase("gone"), 900);
     };
     const attempt = () => {
-      const wait = Math.max(0, (reduce ? 500 : 1700) - (performance.now() - started));
+      const minimum = reduce ? 500 : seen ? 0 : 1700;
+      const wait = Math.max(0, minimum - (performance.now() - started));
       window.setTimeout(lift, wait);
     };
     if (w.__tfSceneReady || reduce) attempt();
     window.addEventListener("tf:scene", attempt, { once: true });
-    const cap = window.setTimeout(lift, 5000);
+    // Last resort if the hero never signals. The hero itself falls back to the static story first.
+    const cap = window.setTimeout(lift, 12000);
     return () => {
       window.removeEventListener("tf:scene", attempt);
       window.clearTimeout(cap);
