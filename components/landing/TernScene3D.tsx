@@ -1287,8 +1287,9 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
     tern.root.remove(tern.model);
     bank.add(tern.model);
     tern.root.add(bank);
-    // Model forward is -z and lookAt aims +z, so yaw PI flies away from the camera.
-    // Scroll 0 starts near yaw 0 instead: the face points back at the visitor.
+    // Model forward is -z and lookAt aims +z, so yaw PI flies away from the camera
+    // along the spline. The first drawn frame already uses that flight heading.
+    tern.model.rotation.y = Math.PI;
 
     const clouds = buildClouds(path, cloudAtlas, quality.cloudCount, quality.fullLayers);
     scene.add(clouds.mesh);
@@ -1383,13 +1384,10 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
     let flapEnergy = 0.12;
     let wingPhase = 0;
     let camBlend = 0;
-    let modelYaw = 0;
     const heading = new THREE.Vector3();
     let initialised = false;
     let framesDrawn = 0;
     let show = 0;
-    let winkFrom = -1;
-    let nextWink = 1.2;
     let lastDraw = 0;
     let slowFrames = 0;
     let wingTick = 0;
@@ -1397,18 +1395,8 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
     const coverEl = document.querySelector(".intro-cover");
     const cover = () => Boolean(coverEl?.isConnected && coverEl.getAttribute("data-phase") === "on");
 
-    /** Scroll span of the opening hover, the half-turn, and the pull back into the chase. */
+    /** Scroll span of the opening chase framing before the camera pulls back along the path. */
     const OPENING_END = 0.28;
-    /** 0 while the tern hovers facing the visitor, 1 once the half-turn into the clouds is done. */
-    const turnOf = (progressValue: number) => THREE.MathUtils.smootherstep(progressValue, 0, OPENING_END);
-    /** One wink: a smooth close, a clear hold, a smooth open. Returns 0..1 shut. */
-    const winkShut = (started: number, nowT: number) => {
-      const t = nowT - started;
-      if (t < 0 || t > 0.55) return 0;
-      if (t < 0.14) return THREE.MathUtils.smoothstep(t, 0, 0.14);
-      if (t < 0.36) return 1;
-      return 1 - THREE.MathUtils.smoothstep(t, 0.36, 0.55);
-    };
 
     const arcPoint = (arc: number, out: THREE.Vector3) => {
       // Arc length parameter; before the start of the spline the flight line is extended straight back.
@@ -1424,7 +1412,8 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
       raf = requestAnimationFrame(frame);
       if (now - lastDraw < minFrame) return;
       const frameMs = now - last;
-      const dt = Math.min(0.05, frameMs / 1000);
+      // A resumed frame can arrive with a timestamp slightly before kick(), so keep dt from going negative.
+      const dt = Math.max(0, Math.min(0.05, frameMs / 1000));
       last = now;
       lastDraw = now;
       if (frameMs > Math.max(28, minFrame + 10)) {
@@ -1462,21 +1451,15 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
       if (!initialised) heading.copy(tangent);
       else heading.lerp(tangent, 1 - Math.exp(-dt * 7)).normalize();
 
-      // 0 at the opening hover, 1 after the banked half-turn into the flight line.
-      const turn = turnOf(smooth);
-      const facing = 1 - THREE.MathUtils.smoothstep(smooth, 0.012, 0.07);
-
-      // Arrival is a short glide with two wingbeats. After that the hover just breathes.
+      // Arrival is a short settle of the wingbeat. The tern is already on the flight heading.
       const arrive = reduceMotion ? 1 : THREE.MathUtils.smoothstep(show, 0.02, 0.9);
       const rhythm = Math.sin(time * 0.37) + 0.35 * Math.sin(time * 0.93 + 1.3);
-      const cruise = THREE.MathUtils.smoothstep(turn, 0.18, 0.72);
       const energyGoal = reduceMotion
         ? 0
-        : Math.max(THREE.MathUtils.smoothstep(rhythm, -0.5, 0.75) * THREE.MathUtils.lerp(0.16, 1, cruise), Math.min(1, Math.abs(smoothVelocity) * 38), (1 - arrive) * 0.85);
+        : Math.max(THREE.MathUtils.smoothstep(rhythm, -0.5, 0.75), Math.min(1, Math.abs(smoothVelocity) * 38), (1 - arrive) * 0.85);
       flapEnergy = follow(flapEnergy, energyGoal, 1.8, dt);
-      const sweep = reduceMotion ? 0 : Math.sin(turn * Math.PI);
-      wingPhase += dt * (reduceMotion ? 0 : THREE.MathUtils.lerp(11, 1.6, arrive) + sweep * 5);
-      const amplitude = (reduceMotion ? 0.03 : THREE.MathUtils.lerp(0.055, 0.34, flapEnergy)) + (1 - arrive) * 0.28 + sweep * 0.46;
+      wingPhase += dt * (reduceMotion ? 0 : THREE.MathUtils.lerp(11, 1.6, arrive));
+      const amplitude = (reduceMotion ? 0.03 : THREE.MathUtils.lerp(0.055, 0.34, flapEnergy)) + (1 - arrive) * 0.28;
       wingTick += 1;
       const updateNormals = wingTick % quality.normalEvery === 0;
       for (const item of tern.flex) flexWing(item, amplitude, wingPhase, updateNormals);
@@ -1484,52 +1467,32 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
       const lift = reduceMotion ? 0 : -wingWave(wingPhase - 0.45) * 0.045 * flapEnergy;
       const floatY = (reduceMotion ? 0 : Math.sin(time * 1.05) * 0.05 * (1 - 0.4 * flapEnergy)) + lift;
       tern.root.position.set(ternPosition.x, ternPosition.y + floatY, ternPosition.z);
-      const glide = (1 - arrive) * (1 - turn);
       side.crossVectors(heading, up).normalize();
-      tern.root.position.addScaledVector(side, glide * 1.25);
-      tern.root.position.y -= glide * 0.55;
       ahead.copy(tern.root.position).add(heading);
       tern.root.lookAt(ahead);
-      const faceYaw = THREE.MathUtils.lerp(0.85, 0.28, arrive);
-      const yawGoal = THREE.MathUtils.lerp(faceYaw, Math.PI, turn);
-      // Ease yaw in time as well as scroll, so the half-turn stays continuous through a fast wheel tick.
-      modelYaw = initialised ? follow(modelYaw, yawGoal, 7.5, dt) : yawGoal;
-      tern.model.rotation.y = modelYaw;
+      tern.model.rotation.y = Math.PI;
 
       // Bank into each turn with a soft spring, and pitch with the climb.
-      // The opening half-turn adds its own roll and a small nose-up, then hands back to the path.
       cross.crossVectors(tangent, tangentNext);
-      const bankGoal = THREE.MathUtils.clamp(-cross.y * 70, -0.65, 0.65) + (reduceMotion ? 0 : Math.sin(time * 0.8) * 0.03 * cruise);
+      const bankGoal = THREE.MathUtils.clamp(-cross.y * 70, -0.65, 0.65) + (reduceMotion ? 0 : Math.sin(time * 0.8) * 0.03);
       bankVelocity += (18 * (bankGoal - bankAngle) - 12 * bankVelocity) * dt;
       bankAngle = THREE.MathUtils.clamp(bankAngle + bankVelocity * dt, -0.55, 0.55);
-      const turnBank = reduceMotion ? 0 : Math.sin(turn * Math.PI) * 1.05;
-      const hoverCalm = THREE.MathUtils.smoothstep(smooth, 0.01, OPENING_END);
-      bank.rotation.z = (reduceMotion ? 0 : bankAngle * hoverCalm) + turnBank;
+      bank.rotation.z = reduceMotion ? 0 : bankAngle;
       const pitchGoal = THREE.MathUtils.clamp(-heading.y * 0.9, -0.4, 0.4) + (reduceMotion ? 0 : Math.cos(wingPhase - 0.45) * 0.03 * flapEnergy);
       pitchAngle = follow(pitchAngle, pitchGoal, 4.5, dt);
-      const turnPitch = reduceMotion ? 0 : Math.sin(turn * Math.PI) * 0.28;
-      bank.rotation.x = pitchAngle * THREE.MathUtils.lerp(reduceMotion ? 0 : 0.1, 1, turn) + turnPitch;
-
-      if (!reduceMotion && facing > 0.92 && arrive > 0.96 && show >= nextWink && show - winkFrom > 0.6) {
-        winkFrom = show;
-        nextWink = show + 4.5;
-      }
-      const shut = reduceMotion ? 0 : winkShut(winkFrom, show) * facing * arrive;
-      tern.winkEye.scale.y = THREE.MathUtils.lerp(1, 0.08, shut);
-      tern.winkLid.rotation.x = THREE.MathUtils.lerp(-0.25, -1.25, shut);
+      bank.rotation.x = pitchAngle;
 
       // Follow-through: the head lags the body and keeps looking where it is going, the tail swings the other way.
-      // A small tilt rides along with the wink, then settles.
       headYaw = follow(headYaw, -bankAngle * 0.45, 3.4, dt);
       headPitch = follow(headPitch, -pitchAngle * 0.7 + (reduceMotion ? 0 : Math.sin(wingPhase - 0.9) * 0.03 * flapEnergy), 3, dt);
-      tern.head.rotation.y = reduceMotion ? 0 : headYaw + sweep * 0.18;
+      tern.head.rotation.y = reduceMotion ? 0 : headYaw;
       tern.head.rotation.x = reduceMotion ? 0 : headPitch;
-      tern.head.rotation.z = reduceMotion ? 0 : -shut * 0.08;
+      tern.head.rotation.z = 0;
       tailYaw = follow(tailYaw, bankAngle * 0.5, 2.6, dt);
       tailPitch = follow(tailPitch, pitchAngle * 0.28 + (reduceMotion ? 0 : Math.sin(wingPhase - 1.6) * 0.04 * flapEnergy), 2.2, dt);
       tern.tailPivot.rotation.y = reduceMotion ? 0 : tailYaw;
       tern.tailPivot.rotation.x = reduceMotion ? 0 : tailPitch;
-      const tailSpread = 0.28 + flapEnergy * 0.08 + Math.abs(bankAngle) * 0.07 + cruise * 0.04;
+      const tailSpread = 0.32 + flapEnergy * 0.08 + Math.abs(bankAngle) * 0.07;
       tern.streamers[0]!.rotation.y = tailSpread;
       tern.streamers[1]!.rotation.y = -tailSpread;
       tern.streamers[0]!.rotation.x = 0.1;
@@ -1578,7 +1541,7 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
       hemi.groundColor.copy(colours.horizon).lerp(LINEN, 0.5);
       key.color.set(0xfff1de).lerp(SANDY, smooth * 0.7);
       key.intensity = 1.62 - smooth * 0.18;
-      viewFill.intensity = THREE.MathUtils.lerp(1.08, 0.58, turn);
+      viewFill.intensity = 0.58;
       rim.color.copy(SANDY).lerp(LINEN, 0.35 - smooth * 0.12);
       rim.intensity = 0.52 + colours.sun * 0.22;
       clouds.material.uniforms.uSun!.value = colours.sun;
@@ -1604,7 +1567,7 @@ export default function TernScene3D({ progress, onFail, onReady, ariaLabel }: { 
         near[i * 6 + 5] = sample.z - side.z * w;
       }
       ribbon.geometry.attributes.position!.needsUpdate = true;
-      ribbon.material.uniforms.uAlpha!.value = THREE.MathUtils.smoothstep(turn, 0.22, 0.7);
+      ribbon.material.uniforms.uAlpha!.value = 1;
 
       renderer.render(scene, camera);
       framesDrawn += 1;

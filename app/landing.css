@@ -283,7 +283,9 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 
 /* ---------- Tern flight hero (ATMOS style chase flight) ---------- */
 .tf { position: relative; color: #fff; background: var(--penn-fill); overflow-x: clip; }
-.tf-3d { height: 360vh; height: 360lvh; }
+/* Desktop travel is 680lvh (780 minus one stage), about 2.6x the previous 260lvh,
+   so a fast wheel still leaves time to follow the tern. Progress stays tied to scroll. */
+.tf-3d { height: 780vh; height: 780lvh; }
 .tf-stage { position: relative; isolation: isolate; overflow: clip; }
 .tf-3d .tf-stage { position: sticky; top: 0; height: 100vh; height: 100lvh; }
 .tf-sky { position: absolute; inset: 0; z-index: 0; background: linear-gradient(180deg, #0a1047 0%, #303880 55%, #ffa364 100%); }
@@ -410,11 +412,11 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 }
 
 /* Phones: the same three beats, stacked, with type that stays readable.
-   The pinned track is 2.5x the previous 220lvh of travel (320lvh minus one stage),
+   Travel is 1070lvh (1170 minus one stage), about 1.9x the previous 550lvh,
    so a quick swipe cannot skip the tern flight. Scroll progress still maps 0 to 1
    across the taller track, including after resize or orientation change. */
 @media (max-width: 767px) {
-  .tf-3d { height: 650vh; height: 650lvh; }
+  .tf-3d { height: 1170vh; height: 1170lvh; }
   .tf-3d .tf-stop { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 18px; padding: 104px 20px 28px; }
   .tf-3d .tf-stop-hero { align-items: center; padding-top: 112px; }
   .tf-3d .tf-hero-copy .tf-title { font-size: clamp(2rem, 9vw, 2.5rem); max-width: 14ch; }
