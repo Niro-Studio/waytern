@@ -19,8 +19,8 @@ import { isTravel, type ProofType } from "@/lib/categories";
 import { CountUp } from "@/components/landing/motion";
 import { LocalDate } from "@/components/LocalDate";
 import { CampaignTabs } from "@/components/CampaignTabs";
-import { CampaignBanner } from "@/components/CampaignBanner";
 import { CampaignAttachments, CampaignGallery, CampaignVideo } from "@/components/CampaignStory";
+import { campaignCoverSrc } from "@/lib/campaign-banner";
 import { SpotPickButton } from "@/components/SpotPickButton";
 import { OnChainBadges } from "@/components/OnChainBadges";
 import { getRegistryReputation } from "@/lib/stellar/waytern-registry";
@@ -83,6 +83,7 @@ export default async function CampaignPage({
   const cancelled = campaign.status === "cancelled";
   const d = APP[lang].desk;
   const percent = Math.max(0, Math.min(100, campaign.progress.percent));
+  const cover = campaignCoverSrc(campaign.coverUrl);
 
   const spotsPanel = (
     <div className="slots cp-slots">
@@ -290,12 +291,12 @@ export default async function CampaignPage({
         </div>
       ) : null}
 
-      <CampaignBanner src={campaign.coverUrl} alt={t.bannerAlt.replace("{title}", campaign.title)} />
-
-      <section className="cp-panel cp-compact">
+      <section className={`cp-panel cp-compact${cover ? " has-cover" : ""}`}>
+        {cover ? <img className="cp-panel-cover" src={cover} alt={t.bannerAlt.replace("{title}", campaign.title)} /> : null}
         <div className="cp-grain" aria-hidden="true" />
         <div className="cp-panel-in">
-          <div className="cp-cat-row">
+          <div className="cp-panel-copy">
+            <div className="cp-cat-row">
             <span className="cp-ic"><CategoryIcon category={campaign.category} size={22} /></span>
             <span className="cp-cat">{common.categories[campaign.category]}</span>
             {travel && route.to ? <span className="cp-route-line"><b>{route.from}</b><i /><CategoryIcon category="travel_to_event" size={16} /><i /><b>{route.to}</b></span> : null}
@@ -325,6 +326,7 @@ export default async function CampaignPage({
           <OnChainBadges data={creatorReputation} t={APP[lang].onchain} />
           {campaign.builder?.bio ? <p className="cp-bio">{campaign.builder.bio.length > 220 ? `${campaign.builder.bio.slice(0, 217).trimEnd()}...` : campaign.builder.bio}</p> : null}
           {campaign.builder ? <SocialPills links={campaign.builder.links} hint={t.opensNewTab} /> : null}
+          </div>
           <ShareButton url={shareUrl} title={campaign.title} />
         </div>
       </section>

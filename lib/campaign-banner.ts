@@ -1,12 +1,13 @@
 import { isDisplayableImage } from "@/lib/image-url";
 
 /**
- * Campaign banner size used on the campaign page and on campaign cards.
- * Both frames are 16:9, so a 1600 by 900 image fills them without a crop.
+ * Recommended campaign banner. The desktop campaign header is about 1120 by 358,
+ * which is 25:8. 1600 by 512 keeps that same shape at a sharp upload size.
+ * The phone header is taller, so the same image is cropped from the left and center.
  */
 export const CAMPAIGN_BANNER_WIDTH = 1600;
-export const CAMPAIGN_BANNER_HEIGHT = 900;
-export const CAMPAIGN_BANNER_RATIO = "16:9";
+export const CAMPAIGN_BANNER_HEIGHT = 512;
+export const CAMPAIGN_BANNER_RATIO = "25:8";
 export const CAMPAIGN_BANNER_ASPECT = CAMPAIGN_BANNER_WIDTH / CAMPAIGN_BANNER_HEIGHT;
 
 /** Gallery photos are shown at 4:3, or 16:9 when a campaign has a single photo. */

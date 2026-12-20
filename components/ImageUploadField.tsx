@@ -93,16 +93,33 @@ function BannerGuide({ id }: { id: string }) {
   );
 }
 
+function HeaderPreview({ src, mobile = false }: { src: string; mobile?: boolean }) {
+  const { t } = useI18n();
+  const u = t.upload;
+  return (
+    <div className={`imgf-frame page${mobile ? " mobile" : ""}`}>
+      <img src={src} alt="" />
+      <div className="imgf-frame-copy">
+        <span>{u.bannerPreviewCategory}</span>
+        <b>{u.bannerPreviewTitle}</b>
+        <i>{u.bannerPreviewMeta}</i>
+      </div>
+    </div>
+  );
+}
+
 function BannerFrames({ src }: { src: string }) {
   const { t } = useI18n();
   const u = t.upload;
   return (
     <div className="imgf-frames">
       <figure>
-        <div className="imgf-frame page">
-          <img src={src} alt="" />
-        </div>
+        <HeaderPreview src={src} />
         <figcaption>{u.bannerPage}</figcaption>
+      </figure>
+      <figure>
+        <HeaderPreview src={src} mobile />
+        <figcaption>{u.bannerPageMobile}</figcaption>
       </figure>
       <figure>
         <div className="imgf-frame card">
@@ -136,7 +153,7 @@ export function ImageUploadField({
   fieldName?: string;
   invalid?: boolean;
   error?: React.ReactNode;
-  /** Campaign cover: show 16:9 guidance and page/card previews. */
+  /** Campaign cover: show header-size guidance and header/card previews. */
   banner?: boolean;
 }) {
   const { t } = useI18n();

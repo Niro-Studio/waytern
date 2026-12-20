@@ -14,11 +14,11 @@ import { APP } from "@/lib/i18n-app";
 const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
 
 describe("campaign banner", () => {
-  it("recommends a 16:9 size that matches the campaign page and card frames", () => {
+  it("recommends a 25:8 size that matches the desktop campaign header", () => {
     expect(CAMPAIGN_BANNER_WIDTH).toBe(1600);
-    expect(CAMPAIGN_BANNER_HEIGHT).toBe(900);
-    expect(CAMPAIGN_BANNER_RATIO).toBe("16:9");
-    expect(CAMPAIGN_BANNER_ASPECT).toBeCloseTo(16 / 9);
+    expect(CAMPAIGN_BANNER_HEIGHT).toBe(512);
+    expect(CAMPAIGN_BANNER_RATIO).toBe("25:8");
+    expect(CAMPAIGN_BANNER_ASPECT).toBeCloseTo(25 / 8);
     expect(CAMPAIGN_GALLERY_WIDTH).toBe(1200);
     expect(CAMPAIGN_GALLERY_HEIGHT).toBe(900);
     expect(CAMPAIGN_GALLERY_RATIO).toBe("4:3");
@@ -42,7 +42,9 @@ describe("campaign banner", () => {
       expect(upload.bannerSize).toContain("{ratio}");
       expect(upload.bannerHint.length).toBeGreaterThan(20);
       expect(upload.bannerPage.length).toBeGreaterThan(3);
+      expect(upload.bannerPageMobile.length).toBeGreaterThan(3);
       expect(upload.bannerCard.length).toBeGreaterThan(3);
+      expect(upload.bannerPreviewTitle.length).toBeGreaterThan(3);
       expect(APP[lang].media.galleryHint).toContain("{w}");
       expect(APP[lang].media.galleryHint).toContain("{h}");
       expect(APP[lang].media.galleryHint).toContain("{ratio}");

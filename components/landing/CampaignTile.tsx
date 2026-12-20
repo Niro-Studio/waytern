@@ -22,7 +22,7 @@ export type TileText = {
   goal?: string;
 };
 
-/** Campaign card: 16:9 banner when a cover exists, otherwise the gradient header. */
+/** Campaign card: the uploaded banner fills the header when a cover exists, otherwise the gradient stays. */
 export function CampaignTile({ card, text }: { card: LandingCampaign; text: TileText }) {
   const { common, featured } = text;
   const percent = card.total > 0 ? Math.min(100, Math.round((card.raised / card.total) * 100)) : 0;
