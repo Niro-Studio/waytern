@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { campaigns, spots } from "@/lib/db/schema";
@@ -174,5 +175,15 @@ describe("campaign media on edit", () => {
     expect(row?.videoUrl).toBe("https://vimeo.com/123456789");
     expect(row?.galleryImages).toEqual([PNG]);
     expect(await errorCode(() => updateCampaign(db, { slug: campaign.slug, address: builder, body: { budgetUsdc: "1" } }, zeroProbe))).toBe("CAMPAIGN_LOCKED");
+  });
+});
+
+describe("gallery layout", () => {
+  it("lets photo buttons grow past the global 44px button height", () => {
+    const css = readFileSync("app/ui.css", "utf8");
+    const rule = css.match(/\.cs-gallery button \{[^}]+\}/)?.[0] ?? "";
+    expect(rule).toContain("height: auto");
+    expect(rule).toContain("min-height: 0");
+    expect(css).toMatch(/\.cs-gallery img \{[^}]*aspect-ratio: 4 \/ 3/);
   });
 });

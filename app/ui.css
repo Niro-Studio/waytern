@@ -799,8 +799,10 @@ a.person:hover b { color: #FD7118; }
 .cs-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .cs-gallery { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(2, 1fr); }
 @media (min-width: 720px) { .cs-gallery { grid-template-columns: repeat(3, 1fr); } .cs-gallery.n1 { grid-template-columns: 1fr; } .cs-gallery.n2 { grid-template-columns: repeat(2, 1fr); } }
-.cs-gallery button { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--surface-2); cursor: zoom-in; }
-.cs-gallery img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; transition: transform 0.4s ease; }
+.cs-gallery li { min-width: 0; }
+/* Gallery tiles are <button>s: undo the global pill button height so photos keep a readable crop. */
+.cs-gallery button { display: block; width: 100%; height: auto; min-height: 0; padding: 0; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--surface-2); color: inherit; cursor: zoom-in; white-space: normal; line-height: 0; }
+.cs-gallery img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; transition: transform 0.4s ease; }
 .cs-gallery button:hover img { transform: scale(1.03); }
 .cs-gallery.n1 img { aspect-ratio: 16 / 9; }
 .cs-dialog { border: 0; padding: 0; background: transparent; max-width: min(92vw, 1100px); max-height: 90vh; overflow: visible; }
