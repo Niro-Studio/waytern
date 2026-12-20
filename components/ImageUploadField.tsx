@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
+import { CampaignCardCover } from "@/components/CampaignCardCover";
 import { fill, useI18n } from "@/components/I18n";
 import { CAMPAIGN_BANNER_HEIGHT, CAMPAIGN_BANNER_RATIO, CAMPAIGN_BANNER_WIDTH } from "@/lib/campaign-banner";
 import { IMAGE_MIME_TYPES, isDisplayableImage } from "@/lib/image-url";
@@ -106,13 +107,13 @@ function BannerFrames({ src }: { src: string }) {
       </figure>
       <figure>
         <div className="imgf-frame card">
-          <img src={src} alt="" />
+          <CampaignCardCover src={src} />
         </div>
         <figcaption>{u.bannerCard}</figcaption>
       </figure>
       <figure>
         <div className="imgf-frame card mobile">
-          <img src={src} alt="" />
+          <CampaignCardCover src={src} />
         </div>
         <figcaption>{u.bannerPageMobile}</figcaption>
       </figure>
@@ -220,7 +221,11 @@ export function ImageUploadField({
             onChange={(event) => void take(event.target.files?.[0])}
           />
           {showPreview ? (
-            <img className={`imgf-preview${shape}`} src={value} alt={u.preview} />
+            banner ? (
+              <CampaignCardCover className={`imgf-preview${shape}`} src={value} alt={u.preview} />
+            ) : (
+              <img className={`imgf-preview${shape}`} src={value} alt={u.preview} />
+            )
           ) : (
             <span className={`imgf-empty${shape}`} aria-hidden="true">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">

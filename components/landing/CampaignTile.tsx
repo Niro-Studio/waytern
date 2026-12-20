@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { CampaignCardCover } from "@/components/CampaignCardCover";
 import { CategoryIcon } from "@/components/Icons2";
 import { CountUp, itemVariants } from "@/components/landing/motion";
 import { campaignCoverSrc } from "@/lib/campaign-banner";
@@ -22,7 +23,7 @@ export type TileText = {
   goal?: string;
 };
 
-/** Campaign card: the uploaded banner fills the header when a cover exists, otherwise the gradient stays. */
+/** Campaign card: cover image or gradient header, with the category icon, type tag and category label. */
 export function CampaignTile({ card, text }: { card: LandingCampaign; text: TileText }) {
   const { common, featured } = text;
   const percent = card.total > 0 ? Math.min(100, Math.round((card.raised / card.total) * 100)) : 0;
@@ -31,26 +32,16 @@ export function CampaignTile({ card, text }: { card: LandingCampaign; text: Tile
   const body = (
     <>
       <div className={`lp2-ct-head${cover ? " has-cover" : ""}`} style={cover ? undefined : { background: head }}>
-        {cover ? <img className="lp2-ct-cover" src={cover} alt="" loading="lazy" /> : null}
-        {cover ? null : (
-          <>
-            <div className="lp2-ct-grain" aria-hidden="true" />
-            <div className="lp2-tags">
-              <span className="lp2-tag solid">{common.types[card.kind]}</span>
-              {card.isExample ? <span className="lp2-tag solid">{featured.example}</span> : null}
-            </div>
-            <span className="lp2-ct-icon"><CategoryIcon category={card.category} size={30} /></span>
-            <span className="lp2-ct-cat">{common.categories[card.category]}</span>
-          </>
-        )}
+        {cover ? <CampaignCardCover className="lp2-ct-cover" src={cover} /> : null}
+        {cover ? null : <div className="lp2-ct-grain" aria-hidden="true" />}
+        <div className="lp2-tags">
+          <span className="lp2-tag solid">{common.types[card.kind]}</span>
+          {card.isExample ? <span className="lp2-tag solid">{featured.example}</span> : null}
+        </div>
+        <span className="lp2-ct-icon"><CategoryIcon category={card.category} size={30} /></span>
+        <span className="lp2-ct-cat">{common.categories[card.category]}</span>
       </div>
       <div className="lp2-ct-body">
-        {cover ? (
-          <p className="lp2-ct-meta">
-            <span>{common.categories[card.category]}</span>
-            {card.isExample ? <span>{featured.example}</span> : null}
-          </p>
-        ) : null}
         <h3>{card.title}</h3>
         <p className="lp2-owner">{[card.owner, card.place].filter(Boolean).join(" · ")}</p>
         {text.goal ? (
