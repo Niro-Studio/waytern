@@ -4,42 +4,78 @@
   <img src="docs/banner.png" alt="Waytern" width="100%" />
 </p>
 
-<p align="center">
-  <b>The interactive 3D sponsorship marketplace for creators, teams, and events on Stellar Mainnet.</b>
-</p>
+Every week, talented builders miss global events because sponsors cannot find them, or cannot trust a random payment link.
+
+**Waytern connects builders and communities with sponsors through milestone-based USDC sponsorships on Stellar Mainnet, without blind payment links.**
+
+## Live demo
+
+- **App:** [https://demo-waytern.vercel.app/](https://demo-waytern.vercel.app/)
+- **Mainnet proof:** [https://demo-waytern.vercel.app/proof](https://demo-waytern.vercel.app/proof)
+- **Preview:** [https://waytern-preview.vercel.app](https://waytern-preview.vercel.app)
 
 <p align="center">
   <img alt="Network: Stellar Mainnet (USDC)" src="https://img.shields.io/badge/Stellar%20Mainnet-USDC-303880?style=for-the-badge&logo=stellar&logoColor=white" />
-  <img alt="Tests: 283 app + 62 Rust" src="https://img.shields.io/badge/tests-283%20app%20%2B%2062%20Rust-FD7118?style=for-the-badge" />
+  <img alt="Tests: 290 app + 62 Rust" src="https://img.shields.io/badge/tests-290%20app%20%2B%2062%20Rust-FD7118?style=for-the-badge" />
   <img alt="Languages: EN and ES" src="https://img.shields.io/badge/i18n-EN%20%7C%20ES-0A1047?style=for-the-badge" />
 </p>
 
-**Sponsor real creators, teams, and events in 3D, with USDC released on Stellar Mainnet only when proof is verified.**
+[`waytern-registry` on Stellar Expert](https://stellar.expert/explorer/public/contract/CBHWVXPDAVVGGKWR76XZIHXFEXU7G2BQNIMI6555NHFNKCW2SQNAUSYD) · [ARCHITECTURE.md](ARCHITECTURE.md) · [SECURITY.md](SECURITY.md) · [LICENSE](LICENSE)
 
-[Live app](https://demo-waytern.vercel.app/) · [Mainnet proof](https://demo-waytern.vercel.app/proof) · [`waytern-registry` on Stellar Expert](https://stellar.expert/explorer/public/contract/CBHWVXPDAVVGGKWR76XZIHXFEXU7G2BQNIMI6555NHFNKCW2SQNAUSYD) · [ARCHITECTURE.md](ARCHITECTURE.md) · [SECURITY.md](SECURITY.md)
+Built for **Build Your Bridge** and **Stellar Hacks: Full Orbit**.
 
-Built for **Build Your Bridge** and **Stellar Hacks: Full Orbit**. Alternate app URL: https://waytern-preview.vercel.app.
+## The problem
 
-## The Problem, Market & Solution
+Individual builders need funding to travel to global events. Community organizers need funding to run those events. Today both sides still meet through informal posts and payment links: the sponsor pays up front, delivery is hard to verify, and a failed trip or workshop has no escrow and no transparent refund.
 
-### The Problem
+## Who it is for
 
-Creators, teams and events ask for sponsorship through informal payment links. Viral threads selling space on a laptop, a suitcase or a hoodie are the clearest example (one of them reached 10.4M views on X). The sponsor pays up front with no verifiable proof of delivery, and if something goes wrong there is no escrow and no transparent refund.
+- **Individual builders** traveling to a conference, hackathon, or meetup, who split flight, lodging, and ticket into milestones.
+- **Community organizers** funding an event or impact project with checkpoints sponsors can see.
+- **Sponsors** (brands, communities, and individuals) who want to back a real goal and release USDC only after proof is approved.
 
-### Who It Is For
+The app is bilingual (EN and ES). Creators can budget in local currency (`EUR`, `BRL`, `MXN`, `GBP`, `CAD`); every escrow still settles in `USDC`.
 
-- **Creators, students, teams, athletes and event organizers** who fund a real goal by selling physical or visual spots.
-- **Brands and communities** that want sponsorship they can measure and that stays protected until proof is approved.
+## What Waytern does
 
-The app is bilingual (EN and ES) and lets creators budget in local currency (`EUR`, `BRL`, `MXN`, `GBP`, `CAD`), always settled in `USDC`.
+A creator publishes a campaign and splits the goal into **spots** or **milestones**, each with a USDC price and a release condition. A sponsor picks one and pays in **Circle USDC**. The money waits in a non-custodial **Trustless Work** escrow on Stellar Mainnet and is released only after the sponsor approves the proof. **Reflector** oracles (CEX/DEX and Fiat FX, with a TWAP guard) price local currencies. Disputes resolve on chain. Creator and sponsor reputation is verifiable through our Soroban contract, [`waytern-registry`](contracts/waytern-registry/README.md). Waytern never holds the funds and never signs for anyone.
 
-### The Solution
+Campaigns can also sell visual spots on a 3D laptop, suitcase, t-shirt, jacket, banner, or lanyard.
 
-An interactive 3D marketplace (laptop, suitcase, t-shirt, jacket, banner, lanyard) backed by non-custodial **Trustless Work** escrows on Stellar Mainnet. A creator splits a goal into **spots**, each with a USDC price and a release condition. A sponsor picks a spot and pays in **Circle USDC**. The money waits in escrow and is released only after the sponsor approves the proof. **Reflector** oracles (CEX/DEX and Fiat FX, with a TWAP guard) price local currencies, disputes resolve on chain, and creator and sponsor reputation is verifiable through our own Soroban contract, [`waytern-registry`](contracts/waytern-registry/README.md). Waytern never holds the funds and never signs for anyone.
-
-### Business Model
+### Business model
 
 Waytern takes a **1.0%** fee and the Trustless Work protocol takes **0.3%**, so **1.3%** in total on each completed release. Both are collected on chain at release. This split was proven on Mainnet: a release of `$1.00 USDC` paid `$0.987` to the creator, `$0.010` to Waytern and `$0.003` to Trustless Work.
+
+## Stellar tools used
+
+| Tool | Role in Waytern |
+| --- | --- |
+| **Stellar Mainnet** | Production network for USDC sponsorships, Horizon, and Soroban RPC |
+| **Custom Soroban `waytern-registry`** | On-chain receipts, evidence hashes, and reputation. Never custodies USDC. Mainnet: [`CBHWVXPDAVVGGKWR76XZIHXFEXU7G2BQNIMI6555NHFNKCW2SQNAUSYD`](https://stellar.expert/explorer/public/contract/CBHWVXPDAVVGGKWR76XZIHXFEXU7G2BQNIMI6555NHFNKCW2SQNAUSYD) |
+| **Trustless Work** | Single-release and multi-release milestone escrows that hold and release USDC |
+| **Circle USDC (SAC)** | Settlement asset. Contract [`CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75`](https://stellar.expert/explorer/public/contract/CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75) |
+| **Reflector oracle** | XLM/USD and fiat FX (`EUR`, `BRL`, `MXN`, `GBP`, `CAD`) with a 1 hour TWAP and a stale-price guard |
+| **Freighter / Stellar Wallets Kit** | Sponsors, creators, and the dispute resolver sign in their own wallet |
+
+## How to run it locally
+
+Requirements: Node 22+, pnpm 10, Postgres 16 (or `docker compose up -d postgres`). Local development defaults to **Testnet** (`STELLAR_NETWORK=testnet`) with test USDC.
+
+```bash
+pnpm install --frozen-lockfile
+cp .env.example .env     # defaults to Testnet. Fill PLATFORM_ADDRESS (a public key) at least
+pnpm db:migrate
+pnpm dev                 # http://localhost:3000
+```
+
+Optional: `pnpm db:seed` inserts one labeled example campaign (testnet only). Check your work with the same commands CI runs:
+
+```bash
+pnpm typecheck && pnpm test && pnpm build   # 290 passing Vitest tests
+cargo test --manifest-path contracts/waytern-registry/Cargo.toml   # 62 passing Rust tests
+```
+
+`pnpm test` needs Postgres and uses `TEST_DATABASE_URL`, or `postgres://waytern:waytern@127.0.0.1:5432/waytern_test` by default. Environment variables are listed in the [technical reference](#technical-reference).
 
 ## Verify on Stellar Mainnet in 2 Minutes
 
@@ -119,25 +155,6 @@ Deployed on Stellar Mainnet at [`CBHWVXPDAVVGGKWR76XZIHXFEXU7G2BQNIMI6555NHFNKCW
 - **Network**: Stellar Mainnet in production (Testnet for development and previews) through Horizon and Soroban RPC, Circle USDC
 - **Tests**: Vitest and `cargo test`
 - **Hosting**: Vercel
-
-## Run Locally & Tests
-
-Requirements: Node 22+, pnpm 10, Postgres 16 (or `docker compose up -d postgres`). Local development defaults to **Testnet** (`STELLAR_NETWORK=testnet`) with test USDC.
-
-```bash
-pnpm install --frozen-lockfile
-cp .env.example .env     # defaults to Testnet. Fill PLATFORM_ADDRESS (a public key) at least
-pnpm db:migrate
-pnpm dev                 # http://localhost:3000
-```
-
-Optional: `pnpm db:seed` inserts one labeled example campaign (testnet only). Check your work with the same three commands CI runs:
-
-```bash
-pnpm typecheck && pnpm test && pnpm build   # 283 passing Vitest tests
-```
-
-`pnpm test` needs Postgres and uses `TEST_DATABASE_URL`, or `postgres://waytern:waytern@127.0.0.1:5432/waytern_test` by default. Environment variables are listed in the [technical reference](#technical-reference).
 
 <a id="technical-reference"></a>
 
@@ -313,6 +330,10 @@ Mainnet contracts are listed in [Verify on Stellar Mainnet in 2 Minutes](#verify
 ## Security
 
 See [SECURITY.md](SECURITY.md) for the pre-mainnet checklist and how to report a vulnerability. This code is not audited. Waytern does not custody funds and does not promise refunds beyond what a dispute resolver decides. The server never signs a user transaction and never stores a wallet secret.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
 
 ## Team
 
