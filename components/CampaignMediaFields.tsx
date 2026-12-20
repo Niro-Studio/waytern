@@ -3,6 +3,7 @@
 import { useId, useRef, useState } from "react";
 import { fill, useI18n } from "@/components/I18n";
 import { fileToDataUrl } from "@/components/ImageUploadField";
+import { CAMPAIGN_GALLERY_HEIGHT, CAMPAIGN_GALLERY_RATIO, CAMPAIGN_GALLERY_WIDTH } from "@/lib/campaign-banner";
 import { MAX_ATTACHMENTS, MAX_ATTACHMENT_LABEL, MAX_GALLERY_IMAGES, MAX_PDF_BYTES, parseVideoUrl, type Attachment } from "@/lib/campaign-media";
 
 export type CampaignMedia = { videoUrl: string; galleryImages: string[]; attachments: Attachment[] };
@@ -118,7 +119,7 @@ export function CampaignMediaFields({ value, onChange }: { value: CampaignMedia;
             {busy ? t.upload.working : m.addPhoto}
           </button>
         </div>
-        <span className="count">{m.galleryHint}</span>
+        <span className="count">{fill(m.galleryHint, { w: String(CAMPAIGN_GALLERY_WIDTH), h: String(CAMPAIGN_GALLERY_HEIGHT), ratio: CAMPAIGN_GALLERY_RATIO })}</span>
         {problem ? <span className="imgf-error" role="alert">{problem}</span> : null}
       </div>
 

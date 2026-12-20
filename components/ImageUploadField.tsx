@@ -1,13 +1,14 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { useI18n } from "@/components/I18n";
+import { fill, useI18n } from "@/components/I18n";
+import { CAMPAIGN_BANNER_HEIGHT, CAMPAIGN_BANNER_RATIO, CAMPAIGN_BANNER_WIDTH } from "@/lib/campaign-banner";
 import { IMAGE_MIME_TYPES, isDisplayableImage } from "@/lib/image-url";
 
 export type ImageKind = "cover" | "avatar" | "logo" | "gallery";
 
 /** Longest edge after the resize, and the size the compressor aims for. The server cap is 500 KB. */
-const MAX_EDGE: Record<ImageKind, number> = { cover: 1200, avatar: 512, logo: 512, gallery: 1400 };
+const MAX_EDGE: Record<ImageKind, number> = { cover: CAMPAIGN_BANNER_WIDTH, avatar: 512, logo: 512, gallery: 1400 };
 const TARGET_BYTES = 250 * 1024;
 
 const bytesOf = (dataUrl: string) => Math.round(((dataUrl.length - dataUrl.indexOf(",") - 1) * 3) / 4);
@@ -80,9 +81,43 @@ export async function fileToDataUrl(file: File, kind: ImageKind): Promise<string
   }
 }
 
+function BannerGuide({ id }: { id: string }) {
+  const { t } = useI18n();
+  const u = t.upload;
+  const vars = { w: CAMPAIGN_BANNER_WIDTH, h: CAMPAIGN_BANNER_HEIGHT, ratio: CAMPAIGN_BANNER_RATIO };
+  return (
+    <div className="imgf-guide" id={id}>
+      <p className="imgf-guide-size">{fill(u.bannerSize, vars)}</p>
+      <p className="imgf-guide-hint">{fill(u.bannerHint, vars)}</p>
+    </div>
+  );
+}
+
+function BannerFrames({ src }: { src: string }) {
+  const { t } = useI18n();
+  const u = t.upload;
+  return (
+    <div className="imgf-frames">
+      <figure>
+        <div className="imgf-frame page">
+          <img src={src} alt="" />
+        </div>
+        <figcaption>{u.bannerPage}</figcaption>
+      </figure>
+      <figure>
+        <div className="imgf-frame card">
+          <img src={src} alt="" />
+        </div>
+        <figcaption>{u.bannerCard}</figcaption>
+      </figure>
+    </div>
+  );
+}
+
 /**
  * Image input with a file picker, drag and drop (phone camera and gallery included), a live preview and
  * client side resizing. The value is a data URL, or an https link when the link toggle is used.
+ * Campaign banners also show the recommended pixels and a preview of the page and card frames.
  */
 export function ImageUploadField({
   value,
@@ -92,6 +127,7 @@ export function ImageUploadField({
   fieldName,
   invalid = false,
   error,
+  banner = false,
 }: {
   value: string;
   onChange: (next: string) => void;
@@ -100,6 +136,8 @@ export function ImageUploadField({
   fieldName?: string;
   invalid?: boolean;
   error?: React.ReactNode;
+  /** Campaign cover: show 16:9 guidance and page/card previews. */
+  banner?: boolean;
 }) {
   const { t } = useI18n();
   const u = t.upload;
@@ -126,10 +164,11 @@ export function ImageUploadField({
   }
 
   const showPreview = value.trim() !== "" && isDisplayableImage(value);
-  const shape = kind === "avatar" ? " round" : "";
+  const shape = kind === "avatar" ? " round" : banner ? " banner" : "";
+  const guideId = `${id}-guide`;
 
   return (
-    <div className="imgf" data-field={fieldName} aria-invalid={invalid || undefined}>
+    <div className={`imgf${banner ? " imgf-banner" : ""}`} data-field={fieldName} aria-invalid={invalid || undefined}>
       <div className="imgf-head">
         <span id={`${id}-label`} className="imgf-label">{label}</span>
         <button type="button" className="imgf-toggle" onClick={() => setMode(mode === "upload" ? "link" : "upload")}>
@@ -137,9 +176,12 @@ export function ImageUploadField({
         </button>
       </div>
 
+      {banner ? <BannerGuide id={guideId} /> : null}
+
       {mode === "link" ? (
         <input
           aria-labelledby={`${id}-label`}
+          aria-describedby={banner ? guideId : undefined}
           type="url"
           inputMode="url"
           placeholder="https://"
@@ -149,7 +191,7 @@ export function ImageUploadField({
         />
       ) : (
         <div
-          className={`imgf-drop${over ? " over" : ""}${showPreview ? " has" : ""}`}
+          className={`imgf-drop${over ? " over" : ""}${showPreview ? " has" : ""}${banner ? " banner" : ""}`}
           onDragOver={(event) => {
             event.preventDefault();
             setOver(true);
@@ -167,6 +209,7 @@ export function ImageUploadField({
             type="file"
             accept={IMAGE_MIME_TYPES.join(",")}
             aria-labelledby={`${id}-label`}
+            aria-describedby={banner ? guideId : undefined}
             tabIndex={-1}
             onChange={(event) => void take(event.target.files?.[0])}
           />
@@ -194,9 +237,10 @@ export function ImageUploadField({
           </span>
         </div>
       )}
-      {mode === "link" && showPreview ? (
+      {mode === "link" && showPreview && !banner ? (
         <img className={`imgf-preview${shape}`} src={value} alt={u.preview} />
       ) : null}
+      {banner && showPreview ? <BannerFrames src={value} /> : null}
       <span className="sr-only" role="status" aria-live="polite">{busy ? u.working : ""}</span>
       {problem ? <span className="imgf-error" role="alert">{problem}</span> : null}
       {error}

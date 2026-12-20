@@ -19,6 +19,7 @@ import { isTravel, type ProofType } from "@/lib/categories";
 import { CountUp } from "@/components/landing/motion";
 import { LocalDate } from "@/components/LocalDate";
 import { CampaignTabs } from "@/components/CampaignTabs";
+import { CampaignBanner } from "@/components/CampaignBanner";
 import { CampaignAttachments, CampaignGallery, CampaignVideo } from "@/components/CampaignStory";
 import { SpotPickButton } from "@/components/SpotPickButton";
 import { OnChainBadges } from "@/components/OnChainBadges";
@@ -288,6 +289,8 @@ export default async function CampaignPage({
           <span>{APP[lang].manage.cancelledBody}</span>
         </div>
       ) : null}
+
+      <CampaignBanner src={campaign.coverUrl} alt={t.bannerAlt.replace("{title}", campaign.title)} />
 
       <section className="cp-panel cp-compact">
         <div className="cp-grain" aria-hidden="true" />
