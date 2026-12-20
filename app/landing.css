@@ -429,7 +429,7 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
 }
 
 /* ---------- Intro cover: hides the landing (navbar included) while the 3D hero loads ---------- */
-.intro-cover { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, #0a1047 0%, #151d6b 55%, #303880 100%); transition: opacity 0.8s ease, visibility 0s linear 0.8s; }
+.intro-cover { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: #fff; transition: opacity 0.8s ease, visibility 0s linear 0.8s; }
 .intro-cover[data-phase="out"] { opacity: 0; visibility: hidden; pointer-events: none; }
 .intro-glow { position: absolute; width: min(70vw, 620px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(253, 113, 24, 0.38), transparent 68%); animation: intro-breathe 2.4s ease-in-out infinite alternate; }
 .intro-mark { position: relative; width: clamp(84px, 14vw, 132px); height: auto; animation: intro-rise 1s cubic-bezier(0.2, 0.7, 0.2, 1) both, intro-float 3s ease-in-out 1s infinite alternate; }
