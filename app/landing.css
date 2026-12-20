@@ -409,9 +409,12 @@ body:has(.lp2) > .wrap { width: 100%; max-width: none; margin: 0; } /* hero span
   .tf-marquee { margin: 20px 0 32px; gap: 18px; }
 }
 
-/* Phones: the same three beats, stacked, with type that stays readable. */
+/* Phones: the same three beats, stacked, with type that stays readable.
+   The pinned track is 2.5x the previous 220lvh of travel (320lvh minus one stage),
+   so a quick swipe cannot skip the tern flight. Scroll progress still maps 0 to 1
+   across the taller track, including after resize or orientation change. */
 @media (max-width: 767px) {
-  .tf-3d { height: 320vh; height: 320lvh; }
+  .tf-3d { height: 650vh; height: 650lvh; }
   .tf-3d .tf-stop { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 18px; padding: 104px 20px 28px; }
   .tf-3d .tf-stop-hero { align-items: center; padding-top: 112px; }
   .tf-3d .tf-hero-copy .tf-title { font-size: clamp(2rem, 9vw, 2.5rem); max-width: 14ch; }
